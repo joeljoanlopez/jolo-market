@@ -471,6 +471,7 @@ In production every setting lives in the root `.env`: the code is inside the ima
 | `CATALOG_HTTP_USER_AGENT` | no | User-Agent sent to the supermarkets. |
 | `TYPESENSE_URL` | no | Address of the search service (default `http://typesense:8108`, the `typesense` service). |
 | `RECEIPT_STORAGE_DIR` | no | Folder of the receipt photos inside the containers (default `/var/receipts`, where the `receipts` volume is mounted in `php` and `worker`). Leave it as is unless you mount the volume elsewhere. |
+| `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_API_KEY`, `RECEIPT_AI_TIMEOUT_SECONDS` | no | Local vision AI that reads receipts, OCR being the fallback (PD-113). Not used yet: the reader comes with E10.41 and E10.21 (PD-127). |
 | `SYMFONY_TRUSTED_PROXIES` | behind a proxy | `private_ranges` when a reverse proxy on the same host forwards to nginx (see below). |
 | `AUTO_DEPLOY` | no | `true` turns on [auto-deploy](#auto-deploy-optional). |
 

@@ -19,6 +19,10 @@ x-backend-environment: &backend-environment
   PRICE_HISTORY_RETENTION_MONTHS:
   PRICE_HISTORY_PRUNE_SCHEDULE:
   SYMFONY_TRUSTED_PROXIES:
+  RECEIPT_AI_BASE_URL:
+  RECEIPT_AI_MODEL:
+  RECEIPT_AI_API_KEY:
+  RECEIPT_AI_TIMEOUT_SECONDS:
 
 x-backend-build: &backend-build
   context: .

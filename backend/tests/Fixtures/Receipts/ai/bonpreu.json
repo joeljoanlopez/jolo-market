@@ -1,0 +1,33 @@
+{
+  "id": "qwen3.5-vision:2b-79fb929c-326e-42b0-8b16-82ed4b852a20",
+  "created": 1796051837,
+  "model": "qwen3.5-vision:2b",
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"date\": \"2023-11-27\",\n  \"totalCents\": 6494,\n  \"lines\": [\n    {\n      \"kind\": \"product\",\n      \"text\": \"PAPER DIN A4 ABACUS\",\n      \"unit\": \"units\",\n      \"quantity\": 2,\n      \"amountCents\": 595\n    },\n    {\n      \"kind\": \"discount\",\n      \"text\": \"- 50% PERNIL CUIT\",\n      \"unit\": null,\n      \"quantity\": null,\n      \"amountCents\": 123\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"PATATES RUULETES LLEN\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 299\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"GUANJALE FERRARINI\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 249\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"FORMATGE BONPREU CHE\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 200\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"QUEPIR KAIKU NATURAL\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 199\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"GRACKRS CRIS PRIS F\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 140\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"PATATES BONPREU GOUR\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 135\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"POLLASTRE SERRANO TO\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 223\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"POLLASTRE FORM SERRA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 225\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"OFE PRODUK VEGETAL SO\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 269\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"BARRETA CRISTALLINO\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 169\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"SNACKS BESTIAL COTNE\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 185\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"TASSA KASA GAT VERDA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 299\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"IGCURT CIKOS GREC MA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 299\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"MATÓ CADI\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 227\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"OUS SOLTIES BONPREU G\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 305\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"AERS AMB LLET GERVA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 89\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"REFRESCA FANTA CEX\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 130\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"PREPARAT BONPREU CRE\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 185\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"OFE PERNIL CUIT BONPRE\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 490\n    },\n    {\n      \"kind\": \"discount\",\n      \"text\": \"- 50% PERNIL CUIT\",\n      \"unit\": null,\n      \"quantity\": null,\n      \"amountCents\": 123\n    }\n  ]\n}"
+      }
+    }
+  ],
+  "object": "chat.completion",
+  "usage": {
+    "input_tokens": 817,
+    "output_tokens": 1262,
+    "total_tokens": 2079,
+    "prompt_tokens": 817,
+    "completion_tokens": 1262,
+    "response_token/s": 51.06,
+    "prompt_token/s": 311.13,
+    "total_duration": 27383455963,
+    "load_duration": 2080025,
+    "prompt_eval_count": 817,
+    "prompt_eval_duration": 2625870000,
+    "eval_count": 1262,
+    "eval_duration": 24717380000,
+    "approximate_total": "0h0m27s"
+  }
+}
