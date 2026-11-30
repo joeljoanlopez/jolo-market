@@ -26,6 +26,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E18 — Recipes](E18-list-recipes.md) | Each user keeps a recipe book (name plus free-text or product ingredients), shares recipes with a secret link and copies one to the items of a list they pick, skipping what is already there | E3, E4, E12 | Not started |
 | [E19 — Lidl in the catalog](E19-lidl-catalog.md) | Add Lidl as the fourth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13 | Blocked (question) |
 | [E20 — La Sirena in the catalog](E20-lasirena-catalog.md) | Add La Sirena as the fifth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13, E19 | Blocked (question) |
+| [E21 — Carrefour in the catalog](E21-carrefour-catalog.md) | Add Carrefour as the sixth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13, E19, E20 | Blocked (question) |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 
