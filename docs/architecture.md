@@ -169,6 +169,10 @@ Decisions confirmed by the product owner. Changing any of them requires asking f
 | PD-141 | **Lidl's brand color is yellow with a dark foreground**, with a dark-theme variant that reaches AA (extends PD-20 and PD-79). It stays apart from Aldi's navy and Bonpreu's orange. *(Confirmed by the product owner on 2026-11-30.)* |
 | PD-142 | **`lidl` joins the default of `ENABLED_SUPERMARKETS`** (`mercadona,aldi,bonpreu,lidl`) once its adapter exists. Operators of existing instances add it to their own `.env` by hand, and the README says so; nothing is imported until they do (PD-24). *(Confirmed by the product owner on 2026-11-30.)* |
 | PD-143 | **Lidl receipts are out of scope of E19.** A Lidl receipt is read by the AI reader (PD-112) or filled in by hand; an OCR parser for Lidl (PD-62) would be a separate epic and needs real receipt photos. *(Confirmed by the product owner on 2026-11-30.)* |
+| PD-144 | **La Sirena is a supermarket of the catalog** (slug `lasirena`, name "La Sirena"; E20, [issue #75](https://github.com/joeljoanlopez/jolo-market/issues/75)), extending PD-1 so its prices can be compared with the other chains. Its **data source is unknown**: E20 starts with a **spike** and the adapter is written **only after the product owner accepts the source** (as with PD-28, PD-31, PD-32 and PD-140). If the spike finds no viable source, E20 ends with the spike note. *(Confirmed by the product owner on 2026-11-30.)* |
+| PD-145 | **La Sirena's brand color is red with a white foreground**, with a dark-theme variant that reaches AA (extends PD-20 and PD-79). It stays apart from Mercadona's green, Bonpreu's orange, Aldi's navy and Lidl's yellow. *(Confirmed by the product owner on 2026-11-30.)* |
+| PD-146 | **`lasirena` joins the default of `ENABLED_SUPERMARKETS`** once its adapter exists (appended to the default of that moment). Operators of existing instances add it to their own `.env` by hand, and the README says so; nothing is imported until they do (PD-24). *(Confirmed by the product owner on 2026-11-30.)* |
+| PD-147 | **La Sirena receipts are out of scope of E20.** A La Sirena receipt is read by the AI reader (PD-112) or filled in by hand; an OCR parser for La Sirena (PD-62) would be a separate epic and needs real receipt photos. *(Confirmed by the product owner on 2026-11-30.)* |
 
 ## Stack
 
@@ -1017,5 +1021,6 @@ Symfony variables (`backend/.env`, committed with non-secret defaults; real valu
 These have **not** been decided. Implementation must stop and ask before coding any of them.
 
 - **OQ-13: what to import if Lidl publishes only rotating weekly offers or a partial catalog?** (Raised in [E19](epics/E19-lidl-catalog.md).) Affects what is ingested, how PD-22 and PD-25 apply (offers that vanish every week, runs with zero products) and what the comparison shows. Ask it when the spike (E19.1) has found the source.
+- **OQ-14: what to import if La Sirena publishes only rotating offers or a partial catalog?** (Raised in [E20](epics/E20-lasirena-catalog.md).) Affects what is ingested, how PD-22 and PD-25 apply (offers that vanish, runs with zero products) and what the comparison shows. Ask it when the spike (E20.1) has found the source.
 
 Once answered, move each item to [Product decisions](#product-decisions) with a new `PD-n` id.
