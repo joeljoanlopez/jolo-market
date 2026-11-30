@@ -22,4 +22,20 @@ final readonly class ReadReceiptData
         public array $lines,
     ) {
     }
+
+    /**
+     * Whether it has a total and its products minus discounts equal it (PD-153).
+     */
+    public function addsUp(): bool
+    {
+        if (null === $this->totalCents) {
+            return false;
+        }
+        $lines = 0;
+        foreach ($this->lines as $line) {
+            $lines += 'discount' === $line->kind ? -$line->amountCents : $line->amountCents;
+        }
+
+        return $lines === $this->totalCents;
+    }
 }

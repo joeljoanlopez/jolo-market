@@ -26,8 +26,15 @@ services:
     App\Receipts\Application\ReceiptSupermarkets: '@App\Receipts\Infrastructure\Catalog\CatalogReceiptSupermarkets'
     App\Receipts\Application\ReceiptUserDirectory: '@App\Receipts\Infrastructure\Identity\IdentityReceiptUserDirectory'
     App\Receipts\Application\ReceiptReadingQueue: '@App\Receipts\Infrastructure\Messenger\MessengerReceiptReadingQueue'
-    # Every reading fails until the AI and OCR readers exist (PD-127).
-    App\Receipts\Application\ReadReceipt\ReceiptReader: '@App\Receipts\Infrastructure\Reading\NoReceiptReader'
+    # The AI first, the OCR of the receipt's chain as fallback (PD-112, PD-153).
+    App\Receipts\Application\ReadReceipt\ReceiptReader: '@App\Receipts\Infrastructure\Reading\AiThenOcrReceiptReader'
+    App\Receipts\Infrastructure\Reading\AiThenOcrReceiptReader:
+        arguments:
+            $parsers:
+                mercadona: '@App\Receipts\Infrastructure\Reading\Parser\MercadonaReceiptParser'
+                bonpreu: '@App\Receipts\Infrastructure\Reading\Parser\BonpreuEsclatReceiptParser'
+                aldi: '@App\Receipts\Infrastructure\Reading\Parser\AldiReceiptParser'
+    App\Receipts\Infrastructure\Reading\Ocr\ReceiptOcr: '@App\Receipts\Infrastructure\Reading\Ocr\TesseractReceiptOcr'
 
 when@test:
     services:
@@ -49,6 +56,9 @@ when@test:
             public: true
         test.receipts.repository:
             alias: App\Receipts\Domain\Port\ReceiptRepository
+            public: true
+        test.receipts.reader:
+            alias: App\Receipts\Application\ReadReceipt\ReceiptReader
             public: true
         test.receipts.photo_storage:
             alias: App\Receipts\Domain\Port\ReceiptPhotoStorage
