@@ -88,12 +88,12 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 
 - [x] E10.17 Install Tesseract with the `spa` and `cat` data in the php image (dev and prod), pinned like the other versions, and record it in "Pinned versions". Add `TesseractReceiptOcr` with the preprocessing from E10.1. An integration test reads a fixture photo inside the container.
   - Note: ImageMagick (pinned too) does the preprocessing; `TesseractReceiptOcr` runs both through `symfony/process`. Its output for each fixture is recorded in `backend/tests/Fixtures/Receipts/ocr/` for the parser tests.
-- [ ] E10.18 Add `MercadonaReceiptParser` (OCR text → date, total, product lines with units or weight, discount lines). Unit tests run against the recorded OCR text of every Mercadona fixture, and unreadable parts are left out rather than guessed (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.19 Add `BonpreuEsclatReceiptParser`, the same way (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.20 Add `AldiReceiptParser`, the same way (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+- [x] E10.18 Add `MercadonaReceiptParser` (OCR text → date, total, product lines with units or weight, discount lines). Unit tests run against the recorded OCR text of every Mercadona fixture, and unreadable parts are left out rather than guessed (PD-62).
+  - Note: the recorded photo garbles the `TOTAL (€)` line, so the total is left out there; a clean total, multi-unit lines and the tax summary are covered with written text. The parsers share `PrintedText`, which keeps a line's words up to the first piece of OCR noise. Weight lines are not read yet (PD-152).
+- [x] E10.19 Add `BonpreuEsclatReceiptParser`, the same way (PD-62).
+  - Note: a quantity line `<n> unitats x <price>` sets the quantity of the product line above it; a discount line keeps its printed text without the leading dash.
+- [x] E10.20 Add `AldiReceiptParser`, the same way (PD-62).
+  - Note: a quantity line `<n> x <price> €` sets the quantity of the product line below it; the date is read from the card block, or from the invoice block when the card block has none.
 - [ ] E10.41 Add `OpenAiCompatibleReceiptAi` over `symfony/http-client`: it posts the photo (base64 data URL, sized as in E10.40), the supermarket, the prompt and the JSON schema of E10.40 to `RECEIPT_AI_BASE_URL/chat/completions` with `RECEIPT_AI_MODEL`, the optional Bearer `RECEIPT_AI_API_KEY` and `RECEIPT_AI_TIMEOUT_SECONDS`. It maps the answer to a read result, and treats a network error, a timeout, a non-2xx answer, or JSON that does not match the schema or the receipt rules (PD-66) as a failure. One attempt, no retry. Unit tests use `MockHttpClient` with the recorded answers of E10.40 and cover each failure (PD-112, PD-113).
   - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
 - [ ] E10.21 Add the `ReceiptReader` adapter, which reads with the AI first and the OCR as fallback (PD-112):
