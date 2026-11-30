@@ -1,0 +1,33 @@
+{
+  "id": "qwen3.5-vision:2b-b2fdec1d-e2d9-451c-9258-b2ff13b0d64a",
+  "created": 1796051804,
+  "model": "qwen3.5-vision:2b",
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"date\": \"2026-11-09\",\n  \"totalCents\": 4218,\n  \"lines\": [\n    {\n      \"kind\": \"product\",\n      \"text\": \"PIZZA PERNIL+FORMATG\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 290\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"POLLASTRE CERT E\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 878\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"FILET\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 437\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"COU LANT XOCOLATA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 200\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"CEBA TUB\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 150\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"ESPARREC VERD FI\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 300\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"FREGALL BLAU\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 90\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"LL T SENCERA S/LACT\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 618\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"SUC 100% TARONJA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 210\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"NEULES AMB XOCOLATA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 250\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"FORMATGE RATLLAT PIZ\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 160\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"FORMATGE DAUS AMANID\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 115\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"CARAMEL EUCALIPTUS\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 100\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"ESCUDELLA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 250\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"PERLES MOZZARELLA\",\n      \"unit\": \"units\",\n      \"quantity\": 1,\n      \"amountCents\": 190\n    }\n  ]\n}"
+      }
+    }
+  ],
+  "object": "chat.completion",
+  "usage": {
+    "input_tokens": 2322,
+    "output_tokens": 864,
+    "total_tokens": 3186,
+    "prompt_tokens": 2322,
+    "completion_tokens": 864,
+    "response_token/s": 51.12,
+    "prompt_token/s": 168.33,
+    "total_duration": 30839618094,
+    "load_duration": 7029134,
+    "prompt_eval_count": 2322,
+    "prompt_eval_duration": 13794077000,
+    "eval_count": 864,
+    "eval_duration": 16901337000,
+    "approximate_total": "0h0m30s"
+  }
+}

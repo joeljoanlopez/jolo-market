@@ -1,0 +1,10 @@
+# Override for the end-to-end stack (README → End-to-end tests): the receipt journey must read
+# with the OCR, never with the AI a developer may have set in backend/.env.local (PD-113, E10.37).
+# An environment variable that is set, even empty, wins over the .env files.
+services:
+  php:
+    environment:
+      RECEIPT_AI_BASE_URL: ""
+  worker:
+    environment:
+      RECEIPT_AI_BASE_URL: ""

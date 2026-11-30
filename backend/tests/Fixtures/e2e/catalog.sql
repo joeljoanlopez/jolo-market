@@ -9,6 +9,8 @@
 -- page shows a minimum of 0,89 €, a maximum of 0,99 € and a current price of 0,89 €. The dates are relative
 -- to now, so they always fall within the default period of 6 months (PD-48).
 
+-- The receipt memory of the e2e products goes first, so each run links them again from scratch (E10.37).
+DELETE FROM receipt_product_link WHERE product_id IN (SELECT id FROM product WHERE external_id LIKE 'e2e-%');
 DELETE FROM product WHERE external_id LIKE 'e2e-%';
 
 INSERT INTO product
@@ -44,7 +46,13 @@ VALUES
     (UUID_TO_BIN('01960000-0000-7000-8000-00000000000c'), 'mercadona', 'e2e-12', 'Pan de molde', 'Hacendado', 'Panadería', NULL,
      460, 'kg', 125, 272, 'kg', 1, '2026-11-09 05:00:00'),
     (UUID_TO_BIN('01960000-0000-7000-8000-00000000000d'), 'bonpreu', 'e2e-13', 'Pa de pagès', 'Bonpreu', 'Panadería', NULL,
-     500, 'kg', 180, 360, 'kg', 1, '2026-11-09 05:00:00');
+     500, 'kg', 180, 360, 'kg', 1, '2026-11-09 05:00:00'),
+    -- The receipt journey (E10.37): "POLLASTRE CERT E" of the Mercadona receipt suggests the chicken,
+    -- and "SUC 008 TARONJA" matches nothing, so the juice is linked through the search.
+    (UUID_TO_BIN('01960000-0000-7000-8000-00000000000e'), 'mercadona', 'e2e-14', 'Pollo certificado entero', NULL, 'Carne', NULL,
+     NULL, NULL, 878, NULL, NULL, 1, '2026-11-09 05:00:00'),
+    (UUID_TO_BIN('01960000-0000-7000-8000-00000000000f'), 'mercadona', 'e2e-15', 'Zumo de naranja exprimida', 'Hacendado', 'Zumos', NULL,
+     1000, 'l', 210, 210, 'l', 1, '2026-11-09 05:00:00');
 
 -- Deleting a product deletes its snapshots (ON DELETE CASCADE), so loading this file again starts from scratch.
 INSERT INTO price_snapshot (product_id, price_cents, unit_price_cents, unit_price_unit, captured_at)

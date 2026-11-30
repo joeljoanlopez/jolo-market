@@ -2,7 +2,7 @@
 
 **Goal:** the owner and the members of a shopping list upload the photo of a Mercadona, Bonpreu i Esclat or Aldi receipt. The server reads it with the instance's local AI, or with local OCR when the AI is not configured or fails, and a draft comes out of it. They review the draft, link each line to a product of that supermarket and confirm it. The list then shows what was bought and how much was spent each month, per supermarket. Lines that were linked once are linked by themselves next time.
 
-Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 to PD-71, PD-112 to PD-114, PD-127 to PD-130. Open questions: none.
+Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 to PD-71, PD-112 to PD-114, PD-127 to PD-130, PD-152, PD-153. Open questions: none.
 
 ## Acceptance criteria
 
@@ -17,19 +17,25 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 - Users who are not owner or member get `404` for the receipts, the spending and the photos of the list (PD-63).
 - Confirming a receipt changes neither the list items nor the catalog prices and price history (PD-67, PD-71).
 - `deploy/backup.sh` also saves the receipt photos, and the README explains how to restore them (PD-69).
-- When `RECEIPT_AI_BASE_URL` is set, the receipt is read by the AI. When the AI is not configured, cannot be reached, times out, answers with an error or returns JSON that does not match the schema, the receipt is read by the OCR instead. The receipt stores `readBy` (`ai`, `ocr` or `none`) (PD-112, PD-113, PD-114).
+- When `RECEIPT_AI_BASE_URL` is set, the receipt is read by the AI. When the AI is not configured, cannot be reached, times out, answers with an error or returns JSON that does not match the schema, the receipt is read by the OCR instead. When the AI answer has no total or does not add up, the OCR result is kept instead if that one adds up (PD-153). The receipt stores `readBy` (`ai`, `ocr` or `none`) (PD-112, PD-113, PD-114).
 - No test reaches the network. The AI reader is tested against recorded AI answers, and OCR and parsers against recorded photos (PD-62, PD-112).
 
 ## Tasks
 
 ### Spike
 
-- [ ] E10.1 Spike (one day): run Tesseract (`spa` + `cat`) on the sample receipts of each chain, choose the image preprocessing (grayscale, threshold, scaling) and check the text is good enough for a parser. Record what each chain prints (date, total, line, weight line, discount line) and the preprocessing in a note under this task.
+- [x] E10.1 Spike (one day): run Tesseract (`spa` + `cat`) on the sample receipts of each chain, choose the image preprocessing (grayscale, threshold, scaling) and check the text is good enough for a parser. Record what each chain prints (date, total, line, weight line, discount line) and the preprocessing in a note under this task.
   - Needs **2–3 real receipt photos per chain** from the product owner, with the card digits covered. They become the fixtures in `backend/tests/Fixtures/Receipts/`.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.40 Spike (one day): send the same sample photos to the product owner's local vision model through its OpenAI-compatible API with `response_format` `json_schema`. Write the JSON schema and the prompt (supermarket name, Spanish and Catalan receipts, amounts in cents, units or kg). Check whether the server honours `json_schema` and how long a receipt takes, and choose the image size sent. Record the model, server, schema, prompt, timings and the answers in a note under this task. The answers become the recorded fixtures of E10.41 (PD-112).
+  - Note: built on one receipt per chain (PD-152): a Mercadona photo, an Aldi photo and a Bonpreu digital ticket.
+  - Note (spike result): Tesseract 5.5.2 with Leptonica 1.87.0 (Alpine 3.24 packages), `spa+cat`, page segmentation `--psm 4`. Preprocessing with ImageMagick 7.1.2: grayscale, resize to 2000 px wide (up or down) and a local adaptive threshold (`-lat 40x40-8%`), which copes with crumpled paper and shadows. Raw photos and a global threshold read much worse. With it, Bonpreu reads 24 of its 25 amounts; Mercadona and Aldi read the date and the total, but about half of their line amounts come out garbled (`2,90` → `50`), and those lines are left out by the parsers.
+  - Note (what each chain prints):
+    - Mercadona: date `DD/MM/YYYY HH:MM OP:…` under the address; lines `<units> <TEXT> <amount>` with a decimal comma (multi-unit lines also print the unit price before the amount); `TOTAL (€) <amount>`. No weight or discount line in the fixture.
+    - Aldi: lines `<TEXT> <amount> € <tax code>`; a quantity line `<n> x <unit price> €` printed **above** its product line; `A PAGAR <amount> €`; date `DD/MM/YY HH:MM` in the card block and `Data: DD/MM/YYYY HH:MM:SS` in the invoice block.
+    - Bonpreu i Esclat: lines `<TEXT> <amount>` with a decimal point; a quantity line `<n> unitats x <unit price>` printed **below** its product line; a discount line `- <n>% <TEXT> -<amount>`; `TOTAL <amount>`; date `Data: DD-MM-YY`.
+- [x] E10.40 Spike (one day): send the same sample photos to the product owner's local vision model through its OpenAI-compatible API with `response_format` `json_schema`. Write the JSON schema and the prompt (supermarket name, Spanish and Catalan receipts, amounts in cents, units or kg). Check whether the server honours `json_schema` and how long a receipt takes, and choose the image size sent. Record the model, server, schema, prompt, timings and the answers in a note under this task. The answers become the recorded fixtures of E10.41 (PD-112).
   - Needs the product owner's model name and server (Ollama, llama.cpp, vLLM, LM Studio…) to run it.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+  - Note (spike result): server Open WebUI in front of Ollama; the OpenAI-compatible API is `<Open WebUI URL>/api/chat/completions` (so `RECEIPT_AI_BASE_URL` ends in `/api`), with an Open WebUI API key as Bearer. Model `qwen3.5-vision:2b`. The server honours `response_format` `json_schema`: every answer was JSON of the schema, although one gave `units` with a `null` quantity, which the adapter must reject (PD-66). The photo is sent as a JPEG data URL (quality 85) with its long side reduced to 1600 px (never enlarged): 2400 px doubled the time without reading better. A receipt takes 25–50 s, under the 120 s default timeout (PD-113). `temperature` 0.
+  - Note (answers): Mercadona: date, total and 15 lines right except one amount (`2,50` for `2,30`), so it does not add up by 20 cents. Aldi: date, total and amounts right, but the tax code `3` taken as the quantity. Bonpreu (420×969 px): wrong year (`2023`), invented and moved discounts, 46,66 € of lines for a 64,94 € total. This led to PD-153. A 4B model (`qwen3.5:4b`) read Aldi's amounts better but took 64 s. The schema, the prompt and the three answers are in `OpenAiCompatibleReceiptAi` and `backend/tests/Fixtures/Receipts/ai/`.
 
 ### Domain (Receipts)
 
@@ -80,22 +86,23 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 
 ### Infrastructure
 
-- [ ] E10.17 Install Tesseract with the `spa` and `cat` data in the php image (dev and prod), pinned like the other versions, and record it in "Pinned versions". Add `TesseractReceiptOcr` with the preprocessing from E10.1. An integration test reads a fixture photo inside the container.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.18 Add `MercadonaReceiptParser` (OCR text → date, total, product lines with units or weight, discount lines). Unit tests run against the recorded OCR text of every Mercadona fixture, and unreadable parts are left out rather than guessed (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.19 Add `BonpreuEsclatReceiptParser`, the same way (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.20 Add `AldiReceiptParser`, the same way (PD-62).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.41 Add `OpenAiCompatibleReceiptAi` over `symfony/http-client`: it posts the photo (base64 data URL, sized as in E10.40), the supermarket, the prompt and the JSON schema of E10.40 to `RECEIPT_AI_BASE_URL/chat/completions` with `RECEIPT_AI_MODEL`, the optional Bearer `RECEIPT_AI_API_KEY` and `RECEIPT_AI_TIMEOUT_SECONDS`. It maps the answer to a read result, and treats a network error, a timeout, a non-2xx answer, or JSON that does not match the schema or the receipt rules (PD-66) as a failure. One attempt, no retry. Unit tests use `MockHttpClient` with the recorded answers of E10.40 and cover each failure (PD-112, PD-113).
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
-- [ ] E10.21 Add the `ReceiptReader` adapter, which reads with the AI first and the OCR as fallback (PD-112):
+- [x] E10.17 Install Tesseract with the `spa` and `cat` data in the php image (dev and prod), pinned like the other versions, and record it in "Pinned versions". Add `TesseractReceiptOcr` with the preprocessing from E10.1. An integration test reads a fixture photo inside the container.
+  - Note: ImageMagick (pinned too) does the preprocessing; `TesseractReceiptOcr` runs both through `symfony/process`. Its output for each fixture is recorded in `backend/tests/Fixtures/Receipts/ocr/` for the parser tests.
+- [x] E10.18 Add `MercadonaReceiptParser` (OCR text → date, total, product lines with units or weight, discount lines). Unit tests run against the recorded OCR text of every Mercadona fixture, and unreadable parts are left out rather than guessed (PD-62).
+  - Note: the recorded photo garbles the `TOTAL (€)` line, so the total is left out there; a clean total, multi-unit lines and the tax summary are covered with written text. The parsers share `PrintedText`, which keeps a line's words up to the first piece of OCR noise. Weight lines are not read yet (PD-152).
+- [x] E10.19 Add `BonpreuEsclatReceiptParser`, the same way (PD-62).
+  - Note: a quantity line `<n> unitats x <price>` sets the quantity of the product line above it; a discount line keeps its printed text without the leading dash.
+- [x] E10.20 Add `AldiReceiptParser`, the same way (PD-62).
+  - Note: a quantity line `<n> x <price> €` sets the quantity of the product line below it; the date is read from the card block, or from the invoice block when the card block has none.
+- [x] E10.41 Add `OpenAiCompatibleReceiptAi` over `symfony/http-client`: it posts the photo (base64 data URL, sized as in E10.40), the supermarket, the prompt and the JSON schema of E10.40 to `RECEIPT_AI_BASE_URL/chat/completions` with `RECEIPT_AI_MODEL`, the optional Bearer `RECEIPT_AI_API_KEY` and `RECEIPT_AI_TIMEOUT_SECONDS`. It maps the answer to a read result, and treats a network error, a timeout, a non-2xx answer, or JSON that does not match the schema or the receipt rules (PD-66) as a failure. One attempt, no retry. Unit tests use `MockHttpClient` with the recorded answers of E10.40 and cover each failure (PD-112, PD-113).
+  - Note: `ImageMagickReceiptPhotoPreparer` makes the JPEG of E10.40 (1600 px at most, metadata stripped). The answer is checked field by field against the schema and the receipt value objects (a date in the future, `units` without a quantity or an extra field are failures). Failures are logged with their reason and the supermarket, never the receipt text.
+- [x] E10.21 Add the `ReceiptReader` adapter, which reads with the AI first and the OCR as fallback (PD-112):
   - When `RECEIPT_AI_BASE_URL` is set, it asks E10.41 and, on success, returns its result with `readBy` `AI`.
+  - When that result has no total or does not add up, it also runs the OCR and returns the OCR result if that one adds up, else the AI result (PD-153).
   - When the AI is not configured or fails, it runs the OCR and the parser of the receipt's supermarket, and returns `readBy` `OCR`.
   - When both fail, it is a failure (`readBy` `NONE`).
   - Every failure and the `readBy` are logged without the receipt text (PD-114). Unit tests use fakes of the AI and the OCR for every path.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+  - Note: `AiThenOcrReceiptReader` replaces `NoReceiptReader`. The parsers are mapped by supermarket id (`mercadona`, `bonpreu`, `aldi`); another supermarket has no OCR. An OCR text where the parser finds no date, no total and no line is a failure. "Adds up" (`ReadReceiptData::addsUp`) means a total equal to products minus discounts (PD-153).
 - [x] E10.22 Add `FilesystemReceiptPhotoStorage` under `RECEIPT_STORAGE_DIR` (one file per receipt id, never a name taken from the upload). Add a `receipts` volume to `compose.yaml` and `compose.prod.yaml`. Integration test against a temporary directory.
 - [x] E10.23 Add `symfony/messenger` with the Doctrine transport for `ReceiptReadingQueue` and the `ShoppingListDeleted` event, and a `worker` service (`messenger:consume`) in dev and prod. Every new development command or script gets the `make` question of PD-61.
   - Note: the `receipts` transport is `doctrine://default?queue_name=receipts`, with three retries and a `failed` transport; `messenger_messages` is created by a migration (no `auto_setup`). Tests use `in-memory://`. No new development command was added, so there was no `make` question. Until E10.21, the `ReceiptReader` is `NoReceiptReader`, which always fails (PD-127).
@@ -146,13 +153,13 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 
 ### End to end
 
-- [ ] E10.37 Playwright journey:
+- [x] E10.37 Playwright journey:
   1. In a list, upload a fixture receipt photo.
   2. See "Leyendo…" turn into a draft.
   3. Fix a line, accept a suggestion, link another line through the search, and confirm.
   4. See the receipt and the month's spending in the list.
   5. Upload the same photo again and see the line linked by the memory.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+  - Note: the journey uploads the Mercadona fixture, read by the OCR: the e2e stack has no AI (`compose.e2e.yaml`, and CI has no `.env.local`). It sets the total the OCR could not read, fixes a garbled line, accepts the suggestion of a new e2e product ("Pollo certificado entero") and links another ("Zumo de naranja exprimida") through the search. CI now starts the `worker` after the migrations. Loading the e2e catalog clears the receipt memory of its products, so the journey starts from scratch.
 
 ### Docs
 
@@ -162,10 +169,10 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
   - The receipt flow in "Key flows", with the AI first and the OCR fallback (PD-112).
   - The HTTP API, and the tables in "Persistence".
   - Note: the AI and OCR readers are documented as not built yet (PD-127); their details (schema, prompt, preprocessing) go in with E10.17–E10.21 and E10.41.
-- [ ] E10.39 Update the README:
+- [x] E10.39 Update the README:
   - Receipts API.
   - `RECEIPT_STORAGE_DIR` and the `receipts` volume in the `.env` reference.
   - `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_API_KEY` and `RECEIPT_AI_TIMEOUT_SECONDS`, how to point them at Ollama or another OpenAI-compatible server, and the warning that an AI not run by the operator sends the receipt photos out of the server (PD-113).
   - The `worker` service.
   - Backup and restore of the photos (PD-69).
-  - Note: done except the `RECEIPT_AI_*` part (variables, pointing them at Ollama or another OpenAI-compatible server, and the warning of PD-113): those variables do not exist until E10.41 and E10.21, so they are documented with them (PD-127). ❓ Waits for E10.41.
+  - Note: the `RECEIPT_AI_*` part was added with E10.41 and E10.21, in "Receipt reading with a local AI (optional)", with Ollama and Open WebUI examples.

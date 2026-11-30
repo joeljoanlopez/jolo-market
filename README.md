@@ -16,7 +16,7 @@ Self-hosted supermarket price comparator and shared shopping list, inspired by [
 - **Lists grouped by section**: a list shows its pending items under store sections (Fruta y verdura, Panadería, Lácteos y huevos… and "Otros" last), always in the same order, so you can shop section by section; checked items go to one block at the end. A product's section comes from its catalog category, and any member can move any pending item to another section with the small selector on its row ("Automática" sends a product back to its catalog section).
 - **Filter a list by supermarket**: chips above the items show only the products of one chain, with its estimated total, so you know what to buy in each store. The filter is your own view (it never changes the list) and lives in the URL (`?supermarket=`), so it survives a reload.
 - **Price history**: every catalog refresh stores a dated price snapshot. Each product has a page (`/product/:id`, linked from search results and lists) with a chart of its price over the last 30 days, 6 months, year or all of it, and its minimum, maximum and current price.
-- **Receipts and spending**: the members of a list upload the photo of a Mercadona, Bonpreu i Esclat or Aldi receipt (JPEG, PNG or WebP up to 10 MB) and pick its supermarket. They review it (date, total, product and discount lines), link each line to a product of that supermarket (accepting the suggestion, searching another one or leaving it unlinked) and confirm it. The list then shows its confirmed receipts and the total spent each month per supermarket, and a printed text linked once is linked by itself on the next receipts. Reading the photo automatically (local AI with an OCR fallback) is not built yet: every receipt starts as an empty draft to fill in by hand.
+- **Receipts and spending**: the members of a list upload the photo of a Mercadona, Bonpreu i Esclat or Aldi receipt (JPEG, PNG or WebP up to 10 MB) and pick its supermarket. They review it (date, total, product and discount lines), link each line to a product of that supermarket (accepting the suggestion, searching another one or leaving it unlinked) and confirm it. The list then shows its confirmed receipts and the total spent each month per supermarket, and a printed text linked once is linked by itself on the next receipts. The photo is read on the server: by your own local vision AI when you configure one, and otherwise (or when it fails) by Tesseract OCR with a parser per chain, so every receipt starts as a draft with what could be read.
 - **Dark mode**: the app follows the light or dark theme of your device, and the "Tema" dropdown in the header forces Claro or Oscuro. The choice is remembered in your browser.
 
 ### MVP scope
@@ -309,7 +309,7 @@ curl -b jar -H "$H" -H 'Content-Type: application/json' -X PUT -d '{"productId":
 curl -b jar -H "$H" -X POST http://localhost:8080/api/lists/<id>/receipts/<receiptId>/confirm   # 204; 422 without date or total
 ```
 
-A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. Until the AI and OCR readers are built, the worker turns every upload into an empty draft.
+A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. The worker reads with the AI of `RECEIPT_AI_BASE_URL` when it is set (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)), and with the OCR otherwise; it logs who read each receipt (`readBy`) and why a reader failed, never the receipt text. A receipt nobody could read becomes an empty draft to fill in by hand.
 
 ### Make targets
 
@@ -373,15 +373,18 @@ deploy/test.sh deploy/tests/auto-deploy.bats  # one file
 
 ### End-to-end tests
 
-Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets:
+Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets. Start the `worker` after the migrations: the receipt journey needs it to read the uploaded photo. [`compose.e2e.yaml`](compose.e2e.yaml) turns the receipt AI off in that stack, so the journey reads with the OCR even when your `backend/.env.local` sets `RECEIPT_AI_BASE_URL`:
 
 ```sh
-export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081
+export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081 COMPOSE_FILE=compose.yaml:compose.e2e.yaml
 docker compose up -d --wait nginx
 docker compose exec php bin/console doctrine:migrations:migrate --no-interaction
 docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' < backend/tests/Fixtures/e2e/catalog.sql
 docker compose exec php bin/console app:catalog:reindex-search   # search reads the index, not the database
+docker compose up -d --wait worker
 ```
+
+The receipt journey expects no receipt memory for the e2e products (PD-67); loading the e2e catalog clears it, so load it again before running that journey a second time.
 
 Install the browser once, then run the suite from `frontend/`:
 
@@ -471,8 +474,26 @@ In production every setting lives in the root `.env`: the code is inside the ima
 | `CATALOG_HTTP_USER_AGENT` | no | User-Agent sent to the supermarkets. |
 | `TYPESENSE_URL` | no | Address of the search service (default `http://typesense:8108`, the `typesense` service). |
 | `RECEIPT_STORAGE_DIR` | no | Folder of the receipt photos inside the containers (default `/var/receipts`, where the `receipts` volume is mounted in `php` and `worker`). Leave it as is unless you mount the volume elsewhere. |
+| `RECEIPT_AI_BASE_URL` | no | Base URL of an OpenAI-compatible server with a vision model, which reads receipts before the OCR (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)). Empty (the default) means OCR only. **Point it only at an AI you run:** the receipt photos are sent there. |
+| `RECEIPT_AI_MODEL` | with the AI | Name of the vision model on that server, for example `qwen3.5-vision:2b`. |
+| `RECEIPT_AI_API_KEY` | no | Sent as `Authorization: Bearer <key>` when set; Ollama needs none, Open WebUI does. |
+| `RECEIPT_AI_TIMEOUT_SECONDS` | no | How long one receipt may take before the OCR reads it instead (default `120`). |
 | `SYMFONY_TRUSTED_PROXIES` | behind a proxy | `private_ranges` when a reverse proxy on the same host forwards to nginx (see below). |
 | `AUTO_DEPLOY` | no | `true` turns on [auto-deploy](#auto-deploy-optional). |
+
+### Receipt reading with a local AI (optional)
+
+Receipts are read by Tesseract OCR, inside the php image, with a parser for Mercadona, Bonpreu i Esclat and Aldi. You can also point the instance at a **vision model you run yourself** on any OpenAI-compatible server (`POST <base URL>/chat/completions` with `response_format` `json_schema`): the worker then asks it first and uses the OCR only when the AI is not configured, fails, times out or answers with JSON that breaks the receipt rules, or when its answer does not add up and the OCR's does (PD-112, PD-153). Receipts of other supermarkets can only be read by the AI.
+
+| Server | `RECEIPT_AI_BASE_URL` | `RECEIPT_AI_API_KEY` |
+| --- | --- | --- |
+| Ollama on the same host | `http://host.docker.internal:11434/v1` | empty |
+| Open WebUI in front of Ollama | `https://<your Open WebUI>/api` | an API key from Open WebUI (Settings → Account) |
+| llama.cpp, vLLM, LM Studio | its OpenAI-compatible base URL, ending before `/chat/completions` | if the server asks for one |
+
+Set `RECEIPT_AI_MODEL` to a model that accepts images. A small model is fast but makes mistakes the review has to fix; a receipt took 25–50 s with a 2B model on the product owner's server. In development these variables go in `backend/.env.local`; in production, in the root `.env`. Restart `worker` after changing them.
+
+**Privacy:** the receipt photo, resized to 1600 px and without metadata, is sent to that URL. The URL is not checked, so point it only at an AI that runs on hardware you control; a hosted AI would receive every receipt photo.
 
 ### First start
 

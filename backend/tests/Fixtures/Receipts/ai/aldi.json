@@ -1,0 +1,33 @@
+{
+  "id": "qwen3.5-vision:2b-1edfcd34-586e-4634-bf59-5336fde536e1",
+  "created": 1796051810,
+  "model": "qwen3.5-vision:2b",
+  "choices": [
+    {
+      "index": 0,
+      "logprobs": null,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"date\": \"2026-11-23\",\n  \"totalCents\": 1091,\n  \"lines\": [\n    {\n      \"kind\": \"product\",\n      \"text\": \"BOMBONES 70% CACAO\",\n      \"unit\": \"units\",\n      \"quantity\": 2,\n      \"amountCents\": 289\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"SUC TARONJA AMB POLPA\",\n      \"unit\": \"units\",\n      \"quantity\": 3,\n      \"amountCents\": 358\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"BOMBONS NEW DELICE\",\n      \"unit\": \"units\",\n      \"quantity\": 3,\n      \"amountCents\": 379\n    },\n    {\n      \"kind\": \"product\",\n      \"text\": \"CROISSANT DE CREMA CAC\",\n      \"unit\": \"units\",\n      \"quantity\": 3,\n      \"amountCents\": 65\n    }\n  ]\n}"
+      }
+    }
+  ],
+  "object": "chat.completion",
+  "usage": {
+    "input_tokens": 2322,
+    "output_tokens": 268,
+    "total_tokens": 2590,
+    "prompt_tokens": 2322,
+    "completion_tokens": 268,
+    "response_token/s": 50.75,
+    "prompt_token/s": 75869.96,
+    "total_duration": 5439008263,
+    "load_duration": 10256532,
+    "prompt_eval_count": 2322,
+    "prompt_eval_duration": 30605000,
+    "eval_count": 268,
+    "eval_duration": 5280946000,
+    "approximate_total": "0h0m5s"
+  }
+}
