@@ -86,8 +86,8 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 
 ### Infrastructure
 
-- [ ] E10.17 Install Tesseract with the `spa` and `cat` data in the php image (dev and prod), pinned like the other versions, and record it in "Pinned versions". Add `TesseractReceiptOcr` with the preprocessing from E10.1. An integration test reads a fixture photo inside the container.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+- [x] E10.17 Install Tesseract with the `spa` and `cat` data in the php image (dev and prod), pinned like the other versions, and record it in "Pinned versions". Add `TesseractReceiptOcr` with the preprocessing from E10.1. An integration test reads a fixture photo inside the container.
+  - Note: ImageMagick (pinned too) does the preprocessing; `TesseractReceiptOcr` runs both through `symfony/process`. Its output for each fixture is recorded in `backend/tests/Fixtures/Receipts/ocr/` for the parser tests.
 - [ ] E10.18 Add `MercadonaReceiptParser` (OCR text → date, total, product lines with units or weight, discount lines). Unit tests run against the recorded OCR text of every Mercadona fixture, and unreadable parts are left out rather than guessed (PD-62).
   - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
 - [ ] E10.19 Add `BonpreuEsclatReceiptParser`, the same way (PD-62).
