@@ -11,6 +11,16 @@ services:
         arguments:
             $directory: '%env(string:RECEIPT_STORAGE_DIR)%'
 
+    # The optional local AI (PD-112, PD-113): an empty base URL leaves it unconfigured.
+    App\Receipts\Infrastructure\Reading\Ai\OpenAiCompatibleReceiptAi:
+        arguments:
+            $baseUrl: '%env(string:RECEIPT_AI_BASE_URL)%'
+            $model: '%env(string:RECEIPT_AI_MODEL)%'
+            $apiKey: '%env(string:RECEIPT_AI_API_KEY)%'
+            $timeoutSeconds: '%env(int:RECEIPT_AI_TIMEOUT_SECONDS)%'
+    App\Receipts\Infrastructure\Reading\Ai\ReceiptAi: '@App\Receipts\Infrastructure\Reading\Ai\OpenAiCompatibleReceiptAi'
+    App\Receipts\Infrastructure\Reading\Ai\ReceiptPhotoPreparer: '@App\Receipts\Infrastructure\Reading\Ai\ImageMagickReceiptPhotoPreparer'
+
     App\Receipts\Application\ListAccess: '@App\Receipts\Infrastructure\ShoppingList\ShoppingListListAccess'
     App\Receipts\Application\ReceiptProductCatalog: '@App\Receipts\Infrastructure\Catalog\CatalogReceiptProductCatalog'
     App\Receipts\Application\ReceiptSupermarkets: '@App\Receipts\Infrastructure\Catalog\CatalogReceiptSupermarkets'
