@@ -24,6 +24,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E16 — Bilingual search with Typesense](E16-bilingual-search.md) | Search in Spanish or Catalan finds every supermarket's products through a Typesense index with a Spanish ↔ Catalan dictionary, and falls back to typo-tolerant matching | E2, E6 | Done |
 | [E17 — Totals count pending items only](E17-pending-totals.md) | Checking an item as bought lowers its supermarket's total and chip total; the totals count only what is still to buy | E4, E13 | Done |
 | [E18 — Recipes](E18-list-recipes.md) | Each user keeps a recipe book (name plus free-text or product ingredients), shares recipes with a secret link and copies one to the items of a list they pick, skipping what is already there | E3, E4, E12 | Not started |
+| [E19 — Lidl in the catalog](E19-lidl-catalog.md) | Add Lidl as the fourth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13 | Blocked (question) |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 
