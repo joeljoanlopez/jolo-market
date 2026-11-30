@@ -23,6 +23,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E15 — Product images in lists](E15-list-product-images.md) | Product items of a list and the add-item suggestions show the catalog image (48 px, link to the product page in the list); a broken image falls back to the placeholder everywhere | E2, E4, E12 | Done |
 | [E16 — Bilingual search with Typesense](E16-bilingual-search.md) | Search in Spanish or Catalan finds every supermarket's products through a Typesense index with a Spanish ↔ Catalan dictionary, and falls back to typo-tolerant matching | E2, E6 | Done |
 | [E17 — Totals count pending items only](E17-pending-totals.md) | Checking an item as bought lowers its supermarket's total and chip total; the totals count only what is still to buy | E4, E13 | Done |
+| [E18 — Recipes in a list](E18-list-recipes.md) | The owner and members of a list keep recipes (a name plus free-text or product ingredients) and copy one to the list items in one click, skipping what is already there | E4, E12 | Not started |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 
