@@ -178,6 +178,9 @@ jobs:
           docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' < backend/tests/Fixtures/e2e/catalog.sql
           # The catalog arrives after php started, so its index is built here (PD-100).
           docker compose exec -T php bin/console app:catalog:reindex-search --no-interaction
+          # Reads the uploaded receipts (E10.37) once its queue table exists. No AI is configured,
+          # so it uses the OCR (PD-113).
+          docker compose up -d --wait worker
 
       - name: Wait for the SPA and the API
         run: |

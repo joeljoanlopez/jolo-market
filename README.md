@@ -373,15 +373,18 @@ deploy/test.sh deploy/tests/auto-deploy.bats  # one file
 
 ### End-to-end tests
 
-Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets:
+Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets. Start the `worker` after the migrations: the receipt journey needs it to read the uploaded photo. [`compose.e2e.yaml`](compose.e2e.yaml) turns the receipt AI off in that stack, so the journey reads with the OCR even when your `backend/.env.local` sets `RECEIPT_AI_BASE_URL`:
 
 ```sh
-export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081
+export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081 COMPOSE_FILE=compose.yaml:compose.e2e.yaml
 docker compose up -d --wait nginx
 docker compose exec php bin/console doctrine:migrations:migrate --no-interaction
 docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' < backend/tests/Fixtures/e2e/catalog.sql
 docker compose exec php bin/console app:catalog:reindex-search   # search reads the index, not the database
+docker compose up -d --wait worker
 ```
+
+The receipt journey expects no receipt memory for the e2e products (PD-67); loading the e2e catalog clears it, so load it again before running that journey a second time.
 
 Install the browser once, then run the suite from `frontend/`:
 

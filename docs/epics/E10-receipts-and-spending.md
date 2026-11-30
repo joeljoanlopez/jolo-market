@@ -153,13 +153,13 @@ Related decisions: PD-7, PD-15, PD-19, PD-22, PD-24, PD-42, PD-43, PD-44, PD-62 
 
 ### End to end
 
-- [ ] E10.37 Playwright journey:
+- [x] E10.37 Playwright journey:
   1. In a list, upload a fixture receipt photo.
   2. See "Leyendo…" turn into a draft.
   3. Fix a line, accept a suggestion, link another line through the search, and confirm.
   4. See the receipt and the month's spending in the list.
   5. Upload the same photo again and see the line linked by the memory.
-  - Note: not done yet (PD-127): no real receipt photos or access to the local AI yet. ❓ Needs the photos and the model.
+  - Note: the journey uploads the Mercadona fixture, read by the OCR: the e2e stack has no AI (`compose.e2e.yaml`, and CI has no `.env.local`). It sets the total the OCR could not read, fixes a garbled line, accepts the suggestion of a new e2e product ("Pollo certificado entero") and links another ("Zumo de naranja exprimida") through the search. CI now starts the `worker` after the migrations. Loading the e2e catalog clears the receipt memory of its products, so the journey starts from scratch.
 
 ### Docs
 
