@@ -1,9 +1,8 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { formatPrice } from '../src/features/catalog/domain/format';
 import es from '../src/shared/i18n/locales/es.json' with { type: 'json' };
-import { csrfHeaders } from './support/session';
-import { totpCode } from './support/totp';
+import { createActiveUser } from './support/users';
 
 // E4.26. User A is the e2e admin (the saved session); user B is created for this run.
 test.setTimeout(120_000);
@@ -11,31 +10,6 @@ test.setTimeout(120_000);
 const lists = es.lists;
 // Polling runs every 5 s (PD-7); leave room for one missed tick.
 const POLL = { timeout: 12_000 };
-
-/** Creates a USER through the admin API and activates it, which logs `userApi` in with 2FA. */
-async function createActiveUser(adminApi: APIRequestContext, userApi: APIRequestContext) {
-  const username = `e2e-member-${String(Date.now() % 1_000_000)}`;
-  const created = await adminApi.post('/api/admin/users', {
-    headers: csrfHeaders,
-    data: { username, role: 'USER' },
-  });
-  expect(created.status(), await created.text()).toBe(201);
-  const { activationToken } = (await created.json()) as { activationToken: string };
-
-  const enrolled = await userApi.post('/api/auth/activation/password', {
-    headers: csrfHeaders,
-    data: { token: activationToken, password: 'Member-Password-123!' },
-  });
-  expect(enrolled.status(), await enrolled.text()).toBe(200);
-  const { secret } = (await enrolled.json()) as { secret: string };
-
-  const activated = await userApi.post('/api/auth/activation/totp', {
-    headers: csrfHeaders,
-    data: { token: activationToken, code: totpCode(secret) },
-  });
-  expect(activated.status(), await activated.text()).toBe(200);
-  return username;
-}
 
 function item(page: Page, name: string) {
   return page
