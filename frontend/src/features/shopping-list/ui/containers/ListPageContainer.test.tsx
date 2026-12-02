@@ -1359,3 +1359,15 @@ describe('ListPageContainer: the "Comprado" group (E22.15, PD-167)', () => {
     expect(within(list).getByText('2')).toBeVisible();
   });
 });
+
+describe('ListPageContainer: add field on a phone (E22.17)', () => {
+  it('keeps the add form stuck to the top of the screen below md only (PD-80)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    const form = (await screen.findByLabelText(copy.add.text)).closest('form');
+
+    expect(form?.parentElement).toHaveClass('sticky', 'top-0', 'md:static');
+  });
+});

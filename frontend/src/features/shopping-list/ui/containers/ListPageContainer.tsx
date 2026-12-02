@@ -157,23 +157,25 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
       />
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
-          <AddItemForm
-            {...addition.form}
-            pending={items.adding}
-            error={items.addError === null ? null : addErrors[items.addError]}
-            onSubmit={() => {
-              items.add(
-                { type: 'text', text: addition.form.text, quantity: addition.quantity },
-                addition.reset,
-              );
-            }}
-            onPickProduct={(product) => {
-              items.add(
-                { type: 'product', productId: product.id, quantity: addition.quantity },
-                addition.reset,
-              );
-            }}
-          />
+          <div className="sticky top-0 z-10 -mx-4 bg-surface px-4 py-2 md:static md:mx-0 md:p-0">
+            <AddItemForm
+              {...addition.form}
+              pending={items.adding}
+              error={items.addError === null ? null : addErrors[items.addError]}
+              onSubmit={() => {
+                items.add(
+                  { type: 'text', text: addition.form.text, quantity: addition.quantity },
+                  addition.reset,
+                );
+              }}
+              onPickProduct={(product) => {
+                items.add(
+                  { type: 'product', productId: product.id, quantity: addition.quantity },
+                  addition.reset,
+                );
+              }}
+            />
+          </div>
           {items.failed ? <Alert>{t('lists.page.itemFailed')}</Alert> : null}
           <SupermarketFilter
             chips={supermarketChips(list)}
