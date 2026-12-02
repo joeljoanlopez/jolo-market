@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import {
@@ -35,14 +36,19 @@ export function ProfilePageContainer() {
 function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <Card
+      as="section"
+      variant="elevated"
+      aria-labelledby={titleId}
+      className="flex flex-col gap-4 p-4"
+    >
       <span id={titleId}>
         <Text as="h2" size="xl" weight="bold">
           {title}
         </Text>
       </span>
       {children}
-    </section>
+    </Card>
   );
 }
 

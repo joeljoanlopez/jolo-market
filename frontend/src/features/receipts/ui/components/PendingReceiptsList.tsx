@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { SupermarketBadge } from '@/features/catalog/ui/components/SupermarketBadge';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import type { ReceiptSummary } from '../../domain/receipt';
@@ -30,9 +31,11 @@ export function PendingReceiptsList({ receipts, reviewHref }: PendingReceiptsLis
       </span>
       <ul aria-labelledby={titleId} className="flex flex-col gap-2">
         {receipts.map((receipt) => (
-          <li
+          <Card
+            as="li"
             key={receipt.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background p-3"
+            variant="elevated"
+            className="flex flex-wrap items-center justify-between gap-2 p-3"
           >
             <div className="flex flex-wrap items-center gap-2">
               <SupermarketBadge
@@ -54,7 +57,7 @@ export function PendingReceiptsList({ receipts, reviewHref }: PendingReceiptsLis
             >
               {receipt.uploader.username}
             </Link>
-          </li>
+          </Card>
         ))}
       </ul>
     </div>

@@ -30,4 +30,14 @@ describe('Select', () => {
     expect(screen.getByRole('combobox')).toHaveClass('h-8', 'text-sm', 'w-auto');
     expect(screen.getByRole('combobox')).not.toHaveClass('w-full');
   });
+
+  it('is at least 44 px high on a phone', () => {
+    render(
+      <Select aria-label="Rol">
+        <option>A</option>
+      </Select>,
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Rol' })).toHaveClass('h-11');
+  });
 });

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
+
 import { useCurrentUser } from '../../application/useCurrentUser';
 import { useLogin, type LoginError } from '../../application/useLogin';
 import { safeRedirectTarget } from '../../domain/redirectTarget';
@@ -31,7 +33,7 @@ export function LoginPageContainer() {
   const error = login.error === null ? null : errorMessages[login.error];
 
   return (
-    <section className="mx-auto flex max-w-sm flex-col">
+    <Card as="section" variant="elevated" className="mx-auto flex max-w-sm flex-col p-4">
       {login.step === 'credentials' ? (
         <LoginCredentialsForm
           username={username}
@@ -60,6 +62,6 @@ export function LoginPageContainer() {
           }}
         />
       )}
-    </section>
+    </Card>
   );
 }

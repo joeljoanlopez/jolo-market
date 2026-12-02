@@ -26,4 +26,10 @@ describe('Input', () => {
     expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('textbox')).toHaveClass('border-danger');
   });
+
+  it('is at least 44 px high on a phone', () => {
+    render(<Input aria-label="Nombre" />);
+
+    expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveClass('h-11');
+  });
 });
