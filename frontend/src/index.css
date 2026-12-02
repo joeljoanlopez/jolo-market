@@ -123,3 +123,8 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Keeps a bar fixed to the bottom clear of the home indicator of a phone (E22.8). */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}

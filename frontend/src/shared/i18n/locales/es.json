@@ -476,5 +476,12 @@
       "closeSearch": "Cerrar la búsqueda",
       "discountAmount": "−{{amount}}"
     }
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "lists": "Listas",
+    "search": "Buscar",
+    "profile": "Perfil",
+    "searchField": "Buscar productos"
   }
 }
