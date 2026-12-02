@@ -75,6 +75,39 @@ describe('AddToListContainer (search results)', () => {
 });
 
 describe('AddToListContainer (search results with a list, PD-82)', () => {
+  it('keeps every add action at least 44 px high on a phone (PD-158)', async () => {
+    const lists = new FakeShoppingLists();
+    const target = lists.seed({ name: 'Cena' });
+    renderSearch(lists);
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Añadir Leche entera a una lista' }),
+    );
+    const picker = await screen.findByRole('group', { name: 'Añadir Leche entera a una lista' });
+    expect(within(picker).getByRole('button', { name: copy.submit })).toHaveClass('h-11');
+    expect(within(picker).getByRole('button', { name: copy.cancel })).toHaveClass('h-11');
+    expect(target.items).toEqual([]);
+  });
+
+  it('keeps the closed add action at least 44 px high', async () => {
+    renderSearch(new FakeShoppingLists());
+
+    expect(
+      await screen.findByRole('button', { name: 'Añadir Leche entera a una lista' }),
+    ).toHaveClass('h-11');
+  });
+
+  it('keeps the direct add action at least 44 px high', async () => {
+    const lists = new FakeShoppingLists();
+    const target = lists.seed({ name: 'Cena' });
+    renderSearch(lists, `/search?q=leche&list=${target.id}`);
+
+    expect(await screen.findByRole('button', { name: 'Añadir Leche entera a Cena' })).toHaveClass(
+      'h-11',
+    );
+  });
+
   it('adds straight to the list of the URL, without the picker', async () => {
     const lists = new FakeShoppingLists();
     lists.seed({ name: 'Compra semanal' });

@@ -25,6 +25,7 @@
       "title": "Buscar productos",
       "label": "Buscar productos",
       "supermarket": "Supermercado",
+      "filters": "Filtros",
       "allSupermarkets": "Todos",
       "idle": "Escribe al menos 2 caracteres para buscar.",
       "loading": "Buscando…",

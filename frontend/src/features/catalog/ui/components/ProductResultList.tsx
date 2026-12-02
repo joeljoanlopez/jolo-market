@@ -21,7 +21,7 @@ export function ProductResultList({
   const { t } = useTranslation();
 
   return (
-    <ul aria-label={t('catalog.search.results')} className="flex flex-col gap-2">
+    <ul aria-label={t('catalog.search.results')} className="grid grid-cols-1 gap-3 md:grid-cols-3">
       {products.map((product) => (
         <li key={product.id}>
           <ProductCard

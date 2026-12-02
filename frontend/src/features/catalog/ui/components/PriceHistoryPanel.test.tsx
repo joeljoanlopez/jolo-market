@@ -88,4 +88,17 @@ describe('PriceHistoryPanel', () => {
 
     expect(onPeriodChange).toHaveBeenCalledWith('30d');
   });
+
+  it('is an elevated card (PD-158)', () => {
+    renderWithProviders(
+      <PriceHistoryPanel
+        state={{ status: 'loading' }}
+        period="6m"
+        onPeriodChange={vi.fn()}
+        currentPriceCents={125}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: es.catalog.history.title })).toHaveClass('shadow-md');
+  });
 });

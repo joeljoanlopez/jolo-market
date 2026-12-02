@@ -29,7 +29,7 @@ export function PriceTag({ priceCents, unitPrice, highlighted = false }: PriceTa
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Text as="span" size="lg" weight="bold">
+      <Text as="span" size="2xl" weight="bold">
         {formatPrice(priceCents)}
       </Text>
       {unitPrice === null ? (
@@ -42,9 +42,9 @@ export function PriceTag({ priceCents, unitPrice, highlighted = false }: PriceTa
         </span>
       )}
       {highlighted && (
-        <Text as="span" size="xs" weight="medium">
+        <span className="rounded-full bg-primary px-2 font-sans text-xs font-bold text-primary-foreground">
           {t('catalog.product.cheapest')}
-        </Text>
+        </span>
       )}
     </div>
   );

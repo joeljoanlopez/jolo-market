@@ -29,4 +29,13 @@ describe('PriceHistoryPeriodSelector', () => {
 
     expect(onChange).toHaveBeenCalledWith('1y');
   });
+
+  it('spreads the periods across the width with thumb-sized buttons (PD-158)', () => {
+    renderWithProviders(<PriceHistoryPeriodSelector value="6m" onChange={vi.fn()} />);
+
+    expect(screen.getByRole('group', { name: 'Periodo' })).toHaveClass('grid', 'grid-cols-4');
+    for (const name of ['30 días', '6 meses', '1 año', 'Todo']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('h-11');
+    }
+  });
 });

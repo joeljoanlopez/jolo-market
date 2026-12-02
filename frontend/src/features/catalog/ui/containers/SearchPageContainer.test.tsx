@@ -72,8 +72,11 @@ function searchBox(): HTMLElement {
   return screen.getByRole('searchbox', { name: es.catalog.search.label });
 }
 
-function filter(): HTMLElement {
-  return screen.getByRole('combobox', { name: es.catalog.search.supermarket });
+function chip(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: es.catalog.search.supermarket })).getByRole(
+    'button',
+    { name },
+  );
 }
 
 async function results(): Promise<string[]> {
@@ -197,20 +200,40 @@ describe('SearchPageContainer', () => {
     const router = renderAt('/search?q=leche&page=2');
     await results();
 
-    await userEvent.selectOptions(filter(), 'Aldi');
+    await userEvent.click(chip('Aldi'));
     expect(urlOf(router)).toBe('?q=leche&supermarket=aldi');
     expect(await results()).toEqual(['Leche 1A', 'Leche 1B']);
     expect(catalog.searches.at(-1)).toEqual({ q: 'leche', supermarket: 'aldi' });
 
-    await userEvent.selectOptions(filter(), es.catalog.search.allSupermarkets);
+    await userEvent.click(chip(es.catalog.search.allSupermarkets));
     expect(urlOf(router)).toBe('?q=leche');
+  });
+
+  it('puts the filters in a column beside the results from md up, and stacks them on a phone (PD-156)', async () => {
+    renderAt('/search?q=leche');
+    await results();
+
+    const filters = screen.getByRole('complementary', { name: es.catalog.search.filters });
+    expect(
+      within(filters).getByRole('group', { name: es.catalog.search.supermarket }),
+    ).toBeInTheDocument();
+    expect(filters.parentElement).toHaveClass('flex-col', 'md:flex-row');
+  });
+
+  it('shows the results in one column on a phone and in three from md up (PD-156)', async () => {
+    renderAt('/search?q=leche');
+
+    expect(await screen.findByRole('list', { name: es.catalog.search.results })).toHaveClass(
+      'grid-cols-1',
+      'md:grid-cols-3',
+    );
   });
 
   it('reads the filter from the URL', async () => {
     renderAt('/search?q=leche&supermarket=aldi');
 
     await results();
-    expect(filter()).toHaveValue('aldi');
+    expect(chip('Aldi')).toHaveAttribute('aria-pressed', 'true');
     expect(catalog.searches).toEqual([{ q: 'leche', supermarket: 'aldi' }]);
   });
 
@@ -241,14 +264,14 @@ describe('SearchPageContainer', () => {
   it('restores the text of the URL when going back', async () => {
     const router = renderAt('/search?q=leche');
     await results();
-    await userEvent.selectOptions(filter(), 'Aldi');
+    await userEvent.click(chip('Aldi'));
     await userEvent.type(searchBox(), 's');
 
     await act(() => router.navigate(-1));
 
     expect(urlOf(router)).toBe('?q=leche');
     expect(searchBox()).toHaveValue('leche');
-    expect(filter()).toHaveValue('');
+    expect(chip(es.catalog.search.allSupermarkets)).toHaveAttribute('aria-pressed', 'true');
   });
 
   describe('with a list to add to (PD-82)', () => {
@@ -259,7 +282,7 @@ describe('SearchPageContainer', () => {
       await userEvent.type(searchBox(), 's');
       expect(urlOf(router)).toBe('?q=leches&list=l1');
 
-      await userEvent.selectOptions(filter(), 'Aldi');
+      await userEvent.click(chip('Aldi'));
       expect(urlOf(router)).toBe('?q=leches&supermarket=aldi&list=l1');
 
       await userEvent.click(await screen.findByRole('button', { name: es.catalog.search.next }));

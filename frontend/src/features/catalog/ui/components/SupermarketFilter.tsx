@@ -1,8 +1,6 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Label } from '@/shared/ui/atoms/Label/Label';
-import { Select } from '@/shared/ui/atoms/Select/Select';
+import { Button } from '@/shared/ui/atoms/Button/Button';
 
 import type { Supermarket } from '../../domain/product';
 
@@ -13,27 +11,33 @@ interface SupermarketFilterProps {
   onChange: (supermarket: string | undefined) => void;
 }
 
+/**
+ * "Todos" and one chip per supermarket; the chosen one is pressed (PD-33). Below `md` the chips
+ * are a row that scrolls on its own; from `md` up they are the filters column (PD-156, PD-158).
+ */
 export function SupermarketFilter({ supermarkets, value, onChange }: SupermarketFilterProps) {
   const { t } = useTranslation();
-  const id = useId();
+  const options = [{ id: undefined, name: t('catalog.search.allSupermarkets') }, ...supermarkets];
 
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{t('catalog.search.supermarket')}</Label>
-      <Select
-        id={id}
-        value={value ?? ''}
-        onChange={(event) => {
-          onChange(event.target.value === '' ? undefined : event.target.value);
-        }}
-      >
-        <option value="">{t('catalog.search.allSupermarkets')}</option>
-        {supermarkets.map((supermarket) => (
-          <option key={supermarket.id} value={supermarket.id}>
-            {supermarket.name}
-          </option>
-        ))}
-      </Select>
+    <div
+      role="group"
+      aria-label={t('catalog.search.supermarket')}
+      className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:items-stretch md:overflow-visible"
+    >
+      {options.map((option) => (
+        <Button
+          key={option.id ?? 'all'}
+          variant={option.id === value ? 'primary' : 'secondary'}
+          aria-pressed={option.id === value}
+          className="h-11 shrink-0 md:justify-start"
+          onClick={() => {
+            onChange(option.id);
+          }}
+        >
+          {option.name}
+        </Button>
+      ))}
     </div>
   );
 }

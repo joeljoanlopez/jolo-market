@@ -20,18 +20,31 @@ type CardProps = VariantProps<typeof cardVariants> & {
   /** Renders the card as a link, which is what makes an interactive card focusable. */
   href?: string;
   className?: string;
+  'aria-labelledby'?: string;
+  'aria-busy'?: boolean;
   children: ReactNode;
 };
 
-export function Card({ as: Element = 'div', href, variant, className, children }: CardProps) {
+export function Card({
+  as: Element = 'div',
+  href,
+  variant,
+  className,
+  children,
+  ...aria
+}: CardProps) {
   const classes = cn(cardVariants({ variant }), className);
 
   if (href !== undefined) {
     return (
-      <a href={href} className={classes}>
+      <a href={href} className={classes} {...aria}>
         {children}
       </a>
     );
   }
-  return <Element className={classes}>{children}</Element>;
+  return (
+    <Element className={classes} {...aria}>
+      {children}
+    </Element>
+  );
 }
