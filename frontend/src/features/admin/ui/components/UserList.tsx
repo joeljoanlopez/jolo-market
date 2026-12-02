@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import type { AdminUser } from '../../domain/adminUser';
@@ -18,10 +19,7 @@ export function UserList({ users, renderActions }: UserListProps) {
   return (
     <ul aria-label={t('admin.users.list')} className="flex flex-col gap-3">
       {users.map((user) => (
-        <li
-          key={user.id}
-          className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4"
-        >
+        <Card as="li" key={user.id} variant="elevated" className="flex flex-col gap-2 p-4">
           <Text as="h3" size="lg" weight="bold">
             {user.username}
           </Text>
@@ -34,7 +32,7 @@ export function UserList({ users, renderActions }: UserListProps) {
             </Text>
           )}
           {renderActions?.(user)}
-        </li>
+        </Card>
       ))}
     </ul>
   );

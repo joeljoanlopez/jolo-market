@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatPrice } from '@/features/catalog/domain/format';
 import { Button } from '@/shared/ui/atoms/Button/Button';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatLineQuantity, type LineProduct, type ReceiptLine } from '../../domain/receipt';
@@ -48,7 +49,7 @@ export function ReceiptLineRow({
   );
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3">
+    <Card as="li" variant="elevated" className="flex flex-col gap-2 p-3">
       {editing ? (
         children
       ) : (
@@ -128,6 +129,6 @@ export function ReceiptLineRow({
           {children}
         </>
       )}
-    </li>
+    </Card>
   );
 }

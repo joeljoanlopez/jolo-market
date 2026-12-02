@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { formatPrice } from '@/features/catalog/domain/format';
 import { SupermarketBadge } from '@/features/catalog/ui/components/SupermarketBadge';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatReceiptDate, type ReceiptSummary } from '../../domain/receipt';
@@ -35,9 +36,11 @@ export function ConfirmedReceiptsList({ receipts, reviewHref }: ConfirmedReceipt
           {receipts.map((receipt) => {
             const date = receipt.date === null ? '' : formatReceiptDate(receipt.date);
             return (
-              <li
+              <Card
+                as="li"
                 key={receipt.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background p-3"
+                variant="elevated"
+                className="flex flex-wrap items-center justify-between gap-2 p-3"
               >
                 <div className="flex flex-col items-start gap-1">
                   <Link
@@ -60,7 +63,7 @@ export function ConfirmedReceiptsList({ receipts, reviewHref }: ConfirmedReceipt
                 <Text as="span" size="lg" weight="bold">
                   {formatPrice(receipt.totalCents ?? 0)}
                 </Text>
-              </li>
+              </Card>
             );
           })}
         </ul>

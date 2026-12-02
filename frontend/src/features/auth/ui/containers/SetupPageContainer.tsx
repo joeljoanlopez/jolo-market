@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { useCompleteSetup, useSetupStatus, type SetupError } from '../../application/useSetup';
@@ -36,7 +37,7 @@ export function SetupPageContainer() {
   };
 
   return (
-    <section className="mx-auto flex max-w-sm flex-col">
+    <Card as="section" variant="elevated" className="mx-auto flex max-w-sm flex-col p-4">
       <SetupForm
         code={code}
         username={username}
@@ -48,6 +49,6 @@ export function SetupPageContainer() {
           setup.submit(code, username);
         }}
       />
-    </section>
+    </Card>
   );
 }

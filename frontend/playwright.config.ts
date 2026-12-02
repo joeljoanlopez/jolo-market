@@ -27,5 +27,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: storageStatePath },
       dependencies: ['session'],
     },
+    // PD-161: a phone viewport that runs only the journeys tagged `@mobile` (E22.23), to keep the
+    // CI time. The desktop project above keeps running every test, tagged or not.
+    {
+      name: 'mobile',
+      grep: /@mobile/,
+      testIgnore: /onboarding\.spec\.ts/,
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 360, height: 800 },
+        storageState: storageStatePath,
+      },
+      dependencies: ['session'],
+    },
   ],
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
@@ -33,27 +34,31 @@ export function ActivationPageContainer() {
       );
     case 'checkFailed':
       return (
-        <section className="mx-auto flex max-w-sm flex-col items-start gap-3">
+        <Card
+          as="section"
+          variant="elevated"
+          className="mx-auto flex max-w-sm flex-col items-start gap-3 p-4"
+        >
           <Text>{t('auth.activation.checkFailed')}</Text>
           <Button variant="secondary" onClick={activation.retry}>
             {t('auth.activation.retry')}
           </Button>
-        </section>
+        </Card>
       );
     case 'activated':
       return <Navigate to="/" replace />;
     case 'invalid':
       return (
-        <section className="mx-auto flex max-w-sm flex-col gap-2">
+        <Card as="section" variant="elevated" className="mx-auto flex max-w-sm flex-col gap-2 p-4">
           <Text as="h1" size="2xl" weight="bold">
             {t('auth.activation.invalidTitle')}
           </Text>
           <Text tone="muted">{t('auth.activation.invalid')}</Text>
-        </section>
+        </Card>
       );
     case 'password':
       return (
-        <section className="mx-auto flex max-w-sm flex-col gap-4">
+        <Card as="section" variant="elevated" className="mx-auto flex max-w-sm flex-col gap-4 p-4">
           <Text as="h1" size="2xl" weight="bold">
             {t('auth.activation.title')}
           </Text>
@@ -68,11 +73,11 @@ export function ActivationPageContainer() {
               activation.submitPassword(password);
             }}
           />
-        </section>
+        </Card>
       );
     case 'totp':
       return (
-        <section className="mx-auto flex max-w-sm flex-col gap-4">
+        <Card as="section" variant="elevated" className="mx-auto flex max-w-sm flex-col gap-4 p-4">
           <Text as="h1" size="2xl" weight="bold">
             {t('auth.activation.totpTitle')}
           </Text>
@@ -87,7 +92,7 @@ export function ActivationPageContainer() {
               activation.submitCode(code);
             }}
           />
-        </section>
+        </Card>
       );
   }
 }

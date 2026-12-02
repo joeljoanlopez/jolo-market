@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import es from '@/shared/i18n/locales/es.json';
-import { FAKE_ACTIVATION_TOKEN, FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
+import { FAKE_ACTIVATION_TOKEN, FakeAuthGateway, admin, maria } from '@/test/FakeAuthGateway';
 import { FakeSystemColorScheme } from '@/test/FakeSystemColorScheme';
 import { FakeViewport } from '@/test/FakeViewport';
 import { InMemoryThemePreferenceStore } from '@/test/InMemoryThemePreferenceStore';
@@ -40,6 +40,26 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: es.notFound.title }),
     ).toBeInTheDocument();
+  });
+
+  describe('pages inside the shell (E22.21, PD-154)', () => {
+    it('shows the profile page under the navigation', async () => {
+      renderLoggedInAt('/profile');
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: es.auth.profile.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: es.nav.label })).toBeInTheDocument();
+    });
+
+    it('shows the users administration page under the navigation', async () => {
+      renderApp('/admin/users', { auth: FakeAuthGateway.loggedInAs(admin) });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: es.admin.users.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: es.nav.label })).toBeInTheDocument();
+    });
   });
 
   describe('navigation (PD-155)', () => {

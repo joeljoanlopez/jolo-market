@@ -72,4 +72,16 @@ describe('Button', () => {
 
     expect(screen.getByRole('button')).toHaveClass('w-full');
   });
+
+  it('is at least 44 px high on a phone in every size', () => {
+    render(
+      <>
+        <Button>Normal</Button>
+        <Button size="sm">Pequeño</Button>
+      </>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveClass('h-11');
+    expect(screen.getByRole('button', { name: 'Pequeño' })).toHaveClass('h-11');
+  });
 });

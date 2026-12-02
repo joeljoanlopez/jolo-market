@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatPrice } from '@/features/catalog/domain/format';
 import { SupermarketBadge } from '@/features/catalog/ui/components/SupermarketBadge';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatMonth, type MonthlySpending as Month } from '../../domain/receipt';
@@ -23,10 +24,7 @@ export function MonthlySpending({ months }: { months: Month[] }) {
         months.map((month) => {
           const name = formatMonth(month.month);
           return (
-            <div
-              key={month.month}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
-            >
+            <Card key={month.month} variant="elevated" className="flex flex-col gap-2 p-3">
               <h4 className="flex items-center justify-between gap-2 font-sans">
                 <Text as="span" weight="medium">
                   {name}
@@ -56,7 +54,7 @@ export function MonthlySpending({ months }: { months: Month[] }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           );
         })
       )}
