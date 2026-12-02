@@ -40,6 +40,7 @@ test('a member uploads a receipt, reviews and confirms it, sees the spending, an
   // 1. In a new list, upload the Mercadona receipt.
   const listName = `Tiques e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: es.lists.create.open }).click();
   await page.getByLabel(es.lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: es.lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);

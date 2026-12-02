@@ -57,6 +57,7 @@ test('two users share a list through its link, see each other’s changes, and a
   // 1. A creates a list and adds an item.
   const listName = `Compra e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
@@ -119,6 +120,7 @@ test('a user adds catalog products from inside a list, by click, by keyboard and
 }) => {
   const listName = `Productos e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
@@ -178,6 +180,7 @@ test('a user filters a list by supermarket, keeps the filter on reload and goes 
 }) => {
   const listName = `Filtro e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
@@ -238,6 +241,7 @@ test('a user sees product images in the suggestions and the list, and opens a pr
   const noImage = es.catalog.product.noImage;
   const listName = `Imágenes e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
@@ -284,6 +288,7 @@ test('a user sees a list grouped by section, moves an item to another section an
   const sections = lists.sections;
   const listName = `Secciones e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
@@ -329,6 +334,7 @@ test('a user checks a product and sees the total of its supermarket drop to zero
 }) => {
   const listName = `Pendiente e2e ${String(Date.now() % 1_000_000)}`;
   await page.goto('/');
+  await page.getByRole('button', { name: lists.create.open }).click();
   await page.getByLabel(lists.create.name, { exact: true }).fill(listName);
   await page.getByRole('button', { name: lists.create.submit }).click();
   await expect(page).toHaveURL(/\/lists\/[^/]+$/);
