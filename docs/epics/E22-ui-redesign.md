@@ -2,9 +2,9 @@
 
 **Goal:** any user finds the app easy to use on a phone and on a PC. A clear navigation (a bottom tab bar on phones, a top bar on PCs), two-column layouts where the width allows it, compact rows with thumb-sized controls and a less flat look (elevation, layered surfaces, icons, empty states) replace today's single narrow column of text links and bordered boxes. The design system, the shell and four key screens are redesigned: home / my lists, the open list, search and the product page. Receipts, profile, administration and login inherit the new base.
 
-Related decisions: PD-8, PD-15, PD-20, PD-22, PD-33, PD-48, PD-74, PD-75, PD-76, PD-77, PD-79, PD-80, PD-81, PD-84, PD-86, PD-92, PD-93, PD-97, PD-117, PD-120, PD-154, PD-155, PD-156, PD-157, PD-158, PD-159, PD-160, PD-161, PD-162, PD-163, PD-164.
+Related decisions: PD-8, PD-15, PD-20, PD-22, PD-33, PD-48, PD-74, PD-75, PD-76, PD-77, PD-79, PD-80, PD-81, PD-84, PD-86, PD-92, PD-93, PD-97, PD-117, PD-120, PD-154, PD-155, PD-156, PD-157, PD-158, PD-159, PD-160, PD-161, PD-162, PD-163, PD-164, PD-167, PD-168.
 
-Mockups agreed with the product owner on 2026-12-02 (home, open list, search and menus, on a phone and on a PC, light and dark). The shell and the open list build on [E14](E14-list-sections.md) (sections), which is still in progress: phase C starts after E14 is merged.
+Mockups agreed with the product owner on 2026-12-02 (home, open list, search and menus, on a phone and on a PC, light and dark). The shell and the open list build on [E14](E14-list-sections.md) (sections), which is merged.
 
 ## Acceptance criteria
 
