@@ -126,6 +126,7 @@ jobs:
         env:
           # Required by compose.prod.yaml even to build; nothing runs here.
           APP_SECRET: ci-build-only
+          TYPESENSE_API_KEY: ci-build-only
 
   e2e:
     name: End-to-end (Playwright)
