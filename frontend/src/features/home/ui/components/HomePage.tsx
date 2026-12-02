@@ -6,7 +6,11 @@ import { MyListsContainer } from '@/features/shopping-list/ui/containers/MyLists
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { SearchBox } from '@/shared/ui/molecules/SearchBox/SearchBox';
 
-export function HomePage() {
+interface HomePageProps {
+  username: string;
+}
+
+export function HomePage({ username }: HomePageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [text, setText] = useState('');
@@ -14,6 +18,7 @@ export function HomePage() {
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
+        <Text tone="muted">{t('home.greeting', { username })}</Text>
         <Text as="h1" size="2xl" weight="bold">
           {t('home.title')}
         </Text>

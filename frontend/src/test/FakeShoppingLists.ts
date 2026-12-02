@@ -94,6 +94,7 @@ export class FakeShoppingLists implements ShoppingLists {
         role: this.isOwner(list) ? ('owner' as const) : ('member' as const),
         ownerUsername: list.owner.username,
         itemCount: list.items.length,
+        checkedCount: list.items.filter((item) => item.checked).length,
         updatedAt: list.updatedAt,
       }));
     return Promise.resolve(mine);

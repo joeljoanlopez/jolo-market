@@ -130,7 +130,7 @@ function recordRequests() {
 }
 
 describe('shoppingListApi', () => {
-  it('lists my lists, with the role in each', async () => {
+  it('lists my lists, with the role and the checked count of each', async () => {
     server.use(
       http.get(`${baseUrl}/api/lists`, () =>
         HttpResponse.json([
@@ -140,6 +140,7 @@ describe('shoppingListApi', () => {
             role: 'owner',
             ownerUsername: 'maria',
             itemCount: 3,
+            checkedCount: 2,
             updatedAt: '2026-11-11T10:00:00+00:00',
           },
           {
@@ -148,6 +149,7 @@ describe('shoppingListApi', () => {
             role: 'member',
             ownerUsername: 'joan',
             itemCount: 0,
+            checkedCount: 0,
             updatedAt: '2026-11-10T10:00:00+00:00',
           },
         ]),
@@ -161,6 +163,7 @@ describe('shoppingListApi', () => {
         role: 'owner',
         ownerUsername: 'maria',
         itemCount: 3,
+        checkedCount: 2,
         updatedAt: new Date('2026-11-11T10:00:00Z'),
       },
       {
@@ -169,6 +172,7 @@ describe('shoppingListApi', () => {
         role: 'member',
         ownerUsername: 'joan',
         itemCount: 0,
+        checkedCount: 0,
         updatedAt: new Date('2026-11-10T10:00:00Z'),
       },
     ]);
