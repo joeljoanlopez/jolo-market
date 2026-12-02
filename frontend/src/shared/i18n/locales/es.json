@@ -260,6 +260,10 @@
       "loadFailed": "No se ha podido cargar la lista.",
       "retry": "Reintentar",
       "ownedBy": "Lista de {{username}}",
+      "breadcrumb": "Ruta de navegación",
+      "breadcrumbLists": "Listas",
+      "share": "Compartir la lista",
+      "panel": "Resumen y ajustes de la lista",
       "items": "Elementos de la lista",
       "empty": "La lista está vacía. Añade lo que necesites.",
       "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."

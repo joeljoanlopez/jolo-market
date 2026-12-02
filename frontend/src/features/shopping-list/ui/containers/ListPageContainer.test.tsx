@@ -10,6 +10,7 @@ import es from '@/shared/i18n/locales/es.json';
 import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeProductCatalog } from '@/test/FakeProductCatalog';
 import { FakeShoppingLists, JOAN, MILK, type StoredList } from '@/test/FakeShoppingLists';
+import { FakeViewport } from '@/test/FakeViewport';
 import { LIST_REFRESH_INTERVAL_MS } from '@/features/shopping-list/application/useShoppingList';
 import type { ListItem, ListProduct } from '@/features/shopping-list/domain/shoppingList';
 import { locationOf, renderApp } from '@/test/renderApp';
@@ -282,7 +283,7 @@ describe('ListPageContainer', () => {
     expect(await screen.findByLabelText(copy.share.label)).toHaveValue(link);
     await user.click(screen.getByRole('button', { name: copy.share.copy }));
 
-    expect(await screen.findByText(copy.share.copied)).toBeVisible();
+    expect(await screen.findAllByText(copy.share.copied)).not.toHaveLength(0);
     await expect(navigator.clipboard.readText()).resolves.toBe(link);
   });
 
@@ -1067,5 +1068,98 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
 
     expect(await shownItemNames()).toEqual(['Leche entera']);
     expect(screen.getByRole('checkbox', { name: 'Leche entera' })).toBeChecked();
+  });
+});
+
+describe('ListPageContainer: layout (E22.13)', () => {
+  function renderOn(lists: FakeShoppingLists, listId: string, desktop: boolean) {
+    return renderApp(`/lists/${listId}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(desktop),
+    });
+  }
+
+  it('shows a breadcrumb back to the lists, the name, the owner and the progress (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [{ ...product('bread', 0, BREAD), checked: true }, product('milk', 1, MILK)],
+    });
+    renderOn(lists, stored.id, false);
+
+    const breadcrumb = await screen.findByRole('navigation', { name: copy.page.breadcrumb });
+    expect(
+      within(breadcrumb).getByRole('link', { name: copy.page.breadcrumbLists }),
+    ).toHaveAttribute('href', '/');
+    expect(within(breadcrumb).getByText('Compra semanal')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 1, name: 'Compra semanal' })).toBeVisible();
+    expect(screen.getByText('Lista de maria')).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Progreso de Compra semanal' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
+    expect(screen.getByText('1 de 2 comprados')).toBeVisible();
+  });
+
+  it.each([
+    ['a phone', false],
+    ['a PC', true],
+  ])(
+    'keeps members, share link, receipts and list actions reachable on %s',
+    async (_name, desktop) => {
+      const lists = new FakeShoppingLists();
+      const stored = lists.seed({ members: [JOAN] });
+      renderOn(lists, stored.id, desktop);
+
+      const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+      expect(within(panel).getByRole('region', { name: copy.members.title })).toBeVisible();
+      expect(within(panel).getByLabelText(copy.share.label)).toBeVisible();
+      expect(
+        await within(panel).findByRole('region', { name: es.receipts.section.title }),
+      ).toBeVisible();
+      expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+    },
+  );
+
+  it('shows the panel after the items in the page order', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderOn(lists, stored.id, false);
+
+    const items = await itemList();
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+
+    expect(items.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('lets the owner copy the link from an icon in the header on a phone (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed();
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: copy.page.share }));
+
+    expect(await screen.findAllByText(copy.share.copied)).not.toHaveLength(0);
+    await expect(navigator.clipboard.readText()).resolves.toBe(
+      `${window.location.origin}/join/${stored.shareToken}`,
+    );
+  });
+
+  it('shows no header share icon on a PC (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const owned = lists.seed();
+    renderOn(lists, owned.id, true);
+    await screen.findByRole('heading', { level: 1, name: 'Compra semanal' });
+    expect(screen.queryByRole('button', { name: copy.page.share })).not.toBeInTheDocument();
+  });
+
+  it('shows a member no header share icon (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedSharedByJoan(lists);
+    renderOn(lists, stored.id, false);
+
+    await screen.findByRole('heading', { level: 1, name: 'Compra semanal' });
+    expect(screen.queryByRole('button', { name: copy.page.share })).not.toBeInTheDocument();
   });
 });
