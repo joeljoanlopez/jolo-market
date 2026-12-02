@@ -16,6 +16,7 @@ import type { ListItem, ListProduct } from '@/features/shopping-list/domain/shop
 import { locationOf, renderApp } from '@/test/renderApp';
 
 const copy = es.lists;
+const pendingToggleName = new RegExp(`^${es.lists.totals.pending}`, 'u');
 
 function renderList(
   lists: FakeShoppingLists,
@@ -206,6 +207,7 @@ describe('ListPageContainer', () => {
     });
     renderList(lists, stored.id);
 
+    await userEvent.click(await screen.findByRole('button', { name: pendingToggleName }));
     const totals = await screen.findByRole('region', { name: copy.totals.title });
     expect(within(totals).getByText('Mercadona')).toBeVisible();
     expect(totals).toHaveTextContent(asShown(formatPrice(250)));
@@ -1030,7 +1032,11 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
   it('lowers the row total and the chip total when an item is checked, and restores them when it is unchecked (PD-120)', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ items: [product('milk', 0, MILK, 2), product('oil', 1, OIL)] });
-    renderAt(lists, `/lists/${stored.id}`);
+    renderApp(`/lists/${stored.id}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(true),
+    });
     const user = userEvent.setup();
     expect(await totalsRow('Mercadona')).toHaveTextContent(asShown(formatPrice(250)));
 
@@ -1053,7 +1059,11 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
   it('keeps a fully bought supermarket at 0 with its checked items under its chip (PD-84, PD-85, PD-121)', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ items: [product('milk', 0, MILK), product('oil', 1, OIL)] });
-    renderAt(lists, `/lists/${stored.id}`);
+    renderApp(`/lists/${stored.id}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(true),
+    });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Leche entera' }));
@@ -1161,5 +1171,101 @@ describe('ListPageContainer: layout (E22.13)', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Compra semanal' });
     expect(screen.queryByRole('button', { name: copy.page.share })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListPageContainer: pending totals (E22.14)', () => {
+  function seedTwoSupermarkets(lists: FakeShoppingLists, overrides: Partial<StoredList> = {}) {
+    return lists.seed({
+      items: [product('milk', 0, MILK, 2), product('oil', 1, OIL)],
+      ...overrides,
+    });
+  }
+
+  function renderOn(lists: FakeShoppingLists, listId: string, desktop: boolean) {
+    return renderApp(`/lists/${listId}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(desktop),
+    });
+  }
+
+  it('shows the pending total and a row per supermarket in the side panel on a PC (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, true);
+
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+    const totals = within(panel).getByRole('region', { name: copy.totals.title });
+    expect(within(totals).getByText(copy.totals.pending)).toBeVisible();
+    expect(totals).toHaveTextContent(asShown(formatPrice(1050)));
+    expect(within(totals).getByText('Mercadona').closest('li')).toHaveTextContent(
+      asShown(formatPrice(250)),
+    );
+    expect(within(totals).getByText('Bonpreu').closest('li')).toHaveTextContent(
+      asShown(formatPrice(800)),
+    );
+    expect(
+      within(panel).queryByRole('button', { name: pendingToggleName }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows only the pending total on a phone until the bar is expanded (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    const toggle = await screen.findByRole('button', { name: pendingToggleName });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent(asShown(formatPrice(1050)));
+    const bar = screen.getByRole('region', { name: copy.totals.title });
+    expect(within(bar).queryByText('Bonpreu')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('complementary', { name: copy.page.panel })).queryByRole('region', {
+        name: copy.totals.title,
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(bar).getByText('Bonpreu').closest('li')).toHaveTextContent(
+      asShown(formatPrice(800)),
+    );
+    await user.click(toggle);
+    expect(within(bar).queryByText('Bonpreu')).not.toBeInTheDocument();
+  });
+
+  it('keeps the note about unpriced items in the breakdown on a phone (PD-22, PD-120)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists, {
+      items: [product('milk', 0, MILK), product('gone', 1, { ...OIL, available: false })],
+    });
+    renderOn(lists, stored.id, false);
+
+    await userEvent.click(await screen.findByRole('button', { name: pendingToggleName }));
+
+    expect(screen.getByText(/Aceite de oliva/u, { selector: 'p' })).toHaveTextContent(
+      'No se incluyen en el total',
+    );
+  });
+
+  it('lowers the pending total when an item is checked (PD-120)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('button', { name: pendingToggleName })).toHaveTextContent(
+      asShown(formatPrice(1050)),
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Aceite de oliva' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: pendingToggleName })).toHaveTextContent(
+        asShown(formatPrice(250)),
+      );
+    });
   });
 });

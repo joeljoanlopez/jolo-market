@@ -11,6 +11,7 @@ import type { Product } from '@/features/catalog/domain/product';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { cn } from '@/shared/ui/lib/cn';
 import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useListItems, type AddItemError } from '../../application/useListItems';
@@ -132,10 +133,19 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
   const desktop = useIsDesktop();
   const shareLink = useShareLink(list);
 
+  const totals = (
+    <SupermarketTotals
+      compact={!desktop}
+      totals={list.totals}
+      excluded={unpricedItems(list.items).map(
+        (item) => item.product.name ?? t('lists.item.unknownProduct'),
+      )}
+    />
+  );
   const checkedCount = list.items.filter((item) => item.checked).length;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className={cn('flex flex-col gap-6', !desktop && 'pb-16')}>
       <ListHeader
         name={list.name}
         ownerUsername={list.owner.username}
@@ -200,12 +210,7 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
           aria-label={t('lists.page.panel')}
           className="flex flex-col gap-6 md:sticky md:top-20"
         >
-          <SupermarketTotals
-            totals={list.totals}
-            excluded={unpricedItems(list.items).map(
-              (item) => item.product.name ?? t('lists.item.unknownProduct'),
-            )}
-          />
+          {desktop ? totals : null}
           {owner && shareLink !== null ? (
             <ShareLinkButton
               link={shareLink.link}
@@ -239,6 +244,7 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
           />
         </aside>
       </div>
+      {desktop ? null : totals}
     </section>
   );
 }

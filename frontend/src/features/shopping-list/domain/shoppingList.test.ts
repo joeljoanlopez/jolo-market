@@ -6,6 +6,7 @@ import {
   isValidListName,
   isValidQuantity,
   joinPath,
+  pendingTotalCents,
   unpricedItems,
   withItemChecked,
   type ListItem,
@@ -110,5 +111,15 @@ describe('shoppingList domain', () => {
     expect(isValidQuantity(0)).toBe(false);
     expect(isValidQuantity(100)).toBe(false);
     expect(isValidQuantity(1.5)).toBe(false);
+  });
+
+  it('adds up the pending total of every supermarket (PD-120)', () => {
+    const totals = [
+      { supermarketId: 'mercadona', supermarketName: 'Mercadona', totalCents: 250, itemCount: 1 },
+      { supermarketId: 'bonpreu', supermarketName: 'Bonpreu', totalCents: 800, itemCount: 1 },
+    ];
+
+    expect(pendingTotalCents(totals)).toBe(1050);
+    expect(pendingTotalCents([])).toBe(0);
   });
 });
