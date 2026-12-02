@@ -7,6 +7,7 @@ namespace App\ShoppingList\Application\GetMyLists;
 use App\Shared\Domain\ValueObject\UserId;
 use App\ShoppingList\Application\GetList\ListView;
 use App\ShoppingList\Application\UserDirectory;
+use App\ShoppingList\Domain\Model\ListItem;
 use App\ShoppingList\Domain\Model\ShoppingList;
 use App\ShoppingList\Domain\Port\ShoppingListRepository;
 
@@ -47,6 +48,7 @@ final readonly class GetMyListsHandler
                 $list->isOwnedBy($actor) ? ListView::OWNER : ListView::MEMBER,
                 $usernames[$list->ownerId()->value()] ?? '',
                 \count($list->items()),
+                \count(array_filter($list->items(), static fn (ListItem $item): bool => $item->isChecked())),
                 $list->updatedAt(),
             ),
             $lists,

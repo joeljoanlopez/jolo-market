@@ -2,7 +2,7 @@
 
 **Goal:** any user finds the app easy to use on a phone and on a PC. A clear navigation (a bottom tab bar on phones, a top bar on PCs), two-column layouts where the width allows it, compact rows with thumb-sized controls and a less flat look (elevation, layered surfaces, icons, empty states) replace today's single narrow column of text links and bordered boxes. The design system, the shell and four key screens are redesigned: home / my lists, the open list, search and the product page. Receipts, profile, administration and login inherit the new base.
 
-Related decisions: PD-8, PD-15, PD-20, PD-22, PD-33, PD-48, PD-74, PD-75, PD-76, PD-77, PD-79, PD-80, PD-81, PD-84, PD-86, PD-92, PD-93, PD-97, PD-117, PD-120, PD-154, PD-155, PD-156, PD-157, PD-158, PD-159, PD-160, PD-161, PD-162, PD-163.
+Related decisions: PD-8, PD-15, PD-20, PD-22, PD-33, PD-48, PD-74, PD-75, PD-76, PD-77, PD-79, PD-80, PD-81, PD-84, PD-86, PD-92, PD-93, PD-97, PD-117, PD-120, PD-154, PD-155, PD-156, PD-157, PD-158, PD-159, PD-160, PD-161, PD-162, PD-163, PD-164.
 
 Mockups agreed with the product owner on 2026-12-02 (home, open list, search and menus, on a phone and on a PC, light and dark). The shell and the open list build on [E14](E14-list-sections.md) (sections), which is still in progress: phase C starts after E14 is merged.
 
@@ -45,10 +45,10 @@ Phase A is delivered in its own pull request (PD-162). The end-to-end specs `onb
 
 ### B. Home (backend and frontend)
 
-- [ ] E22.9 Add `checkedCount` to `MyListSummary` and make `GetMyListsHandler` count the checked items of each list (PD-160). Test with the in-memory fakes: a list with some checked items, one with none, one empty and one fully checked.
-- [ ] E22.10 Return `checkedCount` from `GET /api/lists` (`ListsController`, `ListJson`). Test the endpoint, and update the `GET /api/lists` row of `docs/architecture.md` and the README endpoint example in the same change (PD-160).
-- [ ] E22.11 Add `checkedCount` to the frontend `ListSummary`, its API mapping and `FakeShoppingLists` (PD-160). Test the mapping.
-- [ ] E22.12 Redesign `HomePage` and `MyListsList`: a greeting with the username, a prominent search field, a "Nueva lista" button, and the lists as cards in a one-column stack on a phone and a three-column grid from `md` up, each with name, role and "x de y comprados" with a progress bar (PD-160). A list without items shows "Lista vacía" and no bar; a fully checked list shows a full bar and the "Completa" badge. With no lists, show the `EmptyState` with "Crear mi primera lista". Add the copy to `es.json`. Test each state in `MyListsContainer`.
+- [x] E22.9 Add `checkedCount` to `MyListSummary` and make `GetMyListsHandler` count the checked items of each list (PD-160). Test with the in-memory fakes: a list with some checked items, one with none, one empty and one fully checked.
+- [x] E22.10 Return `checkedCount` from `GET /api/lists` (`ListsController`, `ListJson`). Test the endpoint, and update the `GET /api/lists` row of `docs/architecture.md` and the README endpoint example in the same change (PD-160).
+- [x] E22.11 Add `checkedCount` to the frontend `ListSummary`, its API mapping and `FakeShoppingLists` (PD-160). Test the mapping.
+- [x] E22.12 Redesign `HomePage` and `MyListsList`: a greeting with the username, a prominent search field, a "Nueva lista" button that reveals the create form with its field focused (PD-164), and the lists as cards in a one-column stack on a phone and a three-column grid from `md` up, each with name, role and "x de y comprados" with a progress bar (PD-160). A list without items shows "Lista vacía" and no bar; a fully checked list shows a full bar and the "Completa" badge. With no lists, show the `EmptyState` with "Crear mi primera lista". Add the copy to `es.json`. Test each state in `MyListsContainer`.
 
 ### C. Open list (frontend, after E14)
 

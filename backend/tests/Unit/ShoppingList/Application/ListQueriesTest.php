@@ -215,9 +215,31 @@ final class ListQueriesTest extends ShoppingListHandlersTestCase
         $lists = (new GetMyListsHandler($this->lists, $this->directory))(new GetMyListsQuery(self::MARIA));
 
         self::assertEquals([
-            new MyListSummary($mine, 'Mía', 'owner', 'maria', 2, self::at('2026-11-11 12:00:00')),
-            new MyListSummary($joans, 'De Joan', 'member', 'joan', 0, self::at('2026-11-11 11:00:00')),
+            new MyListSummary($mine, 'Mía', 'owner', 'maria', 2, 0, self::at('2026-11-11 12:00:00')),
+            new MyListSummary($joans, 'De Joan', 'member', 'joan', 0, 0, self::at('2026-11-11 11:00:00')),
         ], $lists);
+    }
+
+    #[Test]
+    public function my_lists_count_the_checked_items_of_each_list(): void
+    {
+        $partly = $this->createList(self::MARIA, 'Parcial');
+        $bread = $this->addText($partly, 'pan');
+        $this->addText($partly, 'huevos');
+        $this->check($partly, $bread);
+        $untouched = $this->createList(self::MARIA, 'Sin marcar');
+        $this->addText($untouched, 'sal');
+        $this->createList(self::MARIA, 'Vacía');
+        $done = $this->createList(self::MARIA, 'Completa');
+        $this->check($done, $this->addText($done, 'agua'));
+        $this->check($done, $this->addText($done, 'vino'));
+
+        $counts = [];
+        foreach ((new GetMyListsHandler($this->lists, $this->directory))(new GetMyListsQuery(self::MARIA)) as $summary) {
+            $counts[$summary->name] = [$summary->itemCount, $summary->checkedCount];
+        }
+
+        self::assertEquals(['Parcial' => [2, 1], 'Sin marcar' => [1, 0], 'Vacía' => [0, 0], 'Completa' => [2, 2]], $counts);
     }
 
     #[Test]
