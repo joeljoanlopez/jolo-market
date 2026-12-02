@@ -275,7 +275,8 @@ test('a user sees product images in the suggestions and the list, and opens a pr
   await page.goBack();
   await expect(page).toHaveURL(listUrl);
   await addItem(page, 'pan', '1');
-  await expect(row(page, 'pan').getByRole('img', { includeHidden: true })).toHaveCount(0);
+  // The row's "⋯" icon is an svg too, so only the product image and its placeholder count.
+  await expect(row(page, 'pan').locator('img, [role="img"]')).toHaveCount(0);
 });
 
 function section(page: Page, name: string) {
