@@ -31,7 +31,7 @@ The epic is delivered in five phases, one pull request each (PD-162). Each phase
 
 ### A. Design system and shell (frontend)
 
-- [ ] E22.1 Add the elevation tokens to `frontend/src/index.css` (three shadow levels, light and dark) and the larger radius used by cards and sheets (PD-158). Extend the contrast test in `shared/ui/theme.test.ts` so every elevated surface pair (`foreground` and `muted` on `surface` and on `background`) reaches 4.5:1 in both themes. If a current pair fails, stop and ask before changing a color.
+- [x] E22.1 Add the elevation tokens to `frontend/src/index.css` (three shadow levels, light and dark) and the larger radius used by cards and sheets (PD-158). Extend the contrast test in `shared/ui/theme.test.ts` so every elevated surface pair (`foreground` and `muted` on `surface` and on `background`) reaches 4.5:1 in both themes. If a current pair fails, stop and ask before changing a color.
 - [ ] E22.2 Add `lucide-react` with a pinned version and the `shared/ui/atoms/Icon` atom: sizes `sm`, `md` and `lg` as `cva` variants over the spacing tokens, `aria-hidden` by default, an accessible `label` when the icon is the only content (PD-157). Test the sizes, the default `aria-hidden` and the label.
 - [ ] E22.3 Add a `Card` atom with `cva` variants (`flat`, `elevated`, `interactive`) and replace the repeated `rounded-lg border border-border bg-background` class combinations in the key screens with it as each phase touches them (PD-158). Test that each variant renders its classes and that `interactive` is focusable when it is a link.
 - [ ] E22.4 Add an `EmptyState` molecule with an icon, a title, an optional description and an optional action (PD-158). Test that the action is rendered and fires its handler.

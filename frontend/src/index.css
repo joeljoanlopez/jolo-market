@@ -10,6 +10,7 @@
   --font-*: initial;
   --text-*: initial;
   --radius-*: initial;
+  --shadow-*: initial;
 
   /* Neutrals */
   --color-background: #ffffff;
@@ -63,7 +64,13 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
   --radius-full: 9999px;
+
+  /* Elevation (PD-158): cards, menus and sheets over the `surface` background. */
+  --shadow-sm: 0 1px 2px 0 rgb(16 24 40 / 0.06), 0 1px 3px 0 rgb(16 24 40 / 0.1);
+  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.1), 0 2px 4px -2px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 24px -4px rgb(16 24 40 / 0.14), 0 4px 8px -4px rgb(16 24 40 / 0.08);
 }
 
 /* Native controls (inputs, selects, scrollbars) follow the active theme. */
@@ -102,6 +109,11 @@
   --color-bonpreu-foreground: #1b1f24;
   --color-aldi: #5b8fe0;
   --color-aldi-foreground: #0a1630;
+
+  /* Shadows barely show on dark surfaces, so they are deeper there. */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 12px 24px -4px rgb(0 0 0 / 0.6), 0 4px 8px -4px rgb(0 0 0 / 0.5);
 }
 
 @layer base {
