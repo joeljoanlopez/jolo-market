@@ -1,17 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { formatPrice } from '@/features/catalog/domain/format';
 import { productPath } from '@/features/catalog/domain/productPath';
 import { ProductImage } from '@/features/catalog/ui/components/ProductImage';
-import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Checkbox } from '@/shared/ui/atoms/Checkbox/Checkbox';
-import { Select } from '@/shared/ui/atoms/Select/Select';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { cn } from '@/shared/ui/lib/cn';
 
-import { SECTIONS, isSectionId, type SectionId } from '../../domain/sections';
+import type { SectionId } from '../../domain/sections';
 import type { ListItem, ProductItem } from '../../domain/shoppingList';
+import { ListItemMenu } from './ListItemMenu';
 
 interface ListItemRowProps {
   item: ListItem;
@@ -23,7 +22,7 @@ interface ListItemRowProps {
   onSectionChange: (section: SectionId | null) => void;
 }
 
-/** One item: check it, see its quantity and, for a product, its price or that it is unavailable. */
+/** One item: check it, see its quantity and price and reach the rest in its "⋯" menu (PD-159). */
 export function ListItemRow({
   item,
   supermarketName,
@@ -32,24 +31,29 @@ export function ListItemRow({
   onSectionChange,
 }: ListItemRowProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const name = itemName(item) ?? t('lists.item.unknownProduct');
+  const price = item.type === 'product' ? shownPrice(item.product) : null;
+  const secondary = item.type === 'product' ? secondaryLine(item.product, supermarketName) : '';
 
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-border bg-background p-3">
-      <Checkbox
-        aria-label={name}
-        checked={item.checked}
-        onChange={(event) => {
-          onCheckedChange(event.target.checked);
-        }}
-      />
+    <li className="flex items-center gap-2 py-1">
+      <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+        <Checkbox
+          aria-label={name}
+          checked={item.checked}
+          onChange={(event) => {
+            onCheckedChange(event.target.checked);
+          }}
+        />
+      </label>
       {item.type === 'product' ? (
         <ItemImage item={item} name={name} />
       ) : (
         // Same width as the image, so free text lines up with the product names (PD-97).
         <div aria-hidden="true" className="w-12 shrink-0" />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Text as="span" weight="medium" className={cn(item.checked && 'text-muted line-through')}>
           {item.type === 'product' && item.product.name !== null ? (
             <Link to={productPath(item.product.id)} className="underline-offset-2 hover:underline">
@@ -59,73 +63,41 @@ export function ListItemRow({
             name
           )}
         </Text>
-        <Text as="span" size="sm" tone="muted">
-          {t('lists.item.quantity', { count: item.quantity })}
-          {item.type === 'product' ? productDetails(item.product, supermarketName) : null}
-        </Text>
+        {secondary === '' ? null : (
+          <Text as="span" size="sm" tone="muted">
+            {secondary}
+          </Text>
+        )}
         {item.type === 'product' && !item.product.available ? (
           <Text as="span" size="sm" tone="danger" weight="medium">
             {t('lists.item.unavailable')}
           </Text>
         ) : null}
-        {item.checked ? null : (
-          <SectionSelect item={item} name={name} onSectionChange={onSectionChange} />
+      </div>
+      <div className="flex shrink-0 flex-col items-end">
+        <Text as="span" size="sm" tone="muted">
+          {t('lists.item.quantity', { count: item.quantity })}
+        </Text>
+        {price === null ? null : (
+          <Text as="span" size="sm" weight="medium">
+            {price}
+          </Text>
         )}
       </div>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={t('lists.item.remove', { name })}
-        onClick={onRemove}
-      >
-        {t('lists.item.removeShort')}
-      </Button>
+      <ListItemMenu
+        item={item}
+        name={name}
+        onViewProduct={
+          item.type === 'product' && item.product.name !== null
+            ? () => {
+                void navigate(productPath(item.product.id));
+              }
+            : null
+        }
+        onRemove={onRemove}
+        onSectionChange={onSectionChange}
+      />
     </li>
-  );
-}
-
-/** The value of the "Automática" option of a product item. */
-const AUTOMATIC = '';
-
-/**
- * The section of a pending item (PD-92, PD-117). A product can follow its catalog section
- * ("Automática"); a free-text item without a choice is in "Otros", so choosing "Otros" removes it.
- */
-function SectionSelect({
-  item,
-  name,
-  onSectionChange,
-}: {
-  item: ListItem;
-  name: string;
-  onSectionChange: (section: SectionId | null) => void;
-}) {
-  const { t } = useTranslation();
-  const defaultValue = item.type === 'product' ? AUTOMATIC : 'other';
-
-  return (
-    <Select
-      size="sm"
-      aria-label={t('lists.item.section', { name })}
-      value={item.sectionOverride ?? defaultValue}
-      onChange={(event) => {
-        const value = event.target.value;
-        onSectionChange(value === defaultValue || !isSectionId(value) ? null : value);
-      }}
-    >
-      {item.type === 'product' ? (
-        <option value={AUTOMATIC}>
-          {t('lists.item.automaticSection', {
-            section: t(`lists.sections.${item.product.section}`),
-          })}
-        </option>
-      ) : null}
-      {SECTIONS.map((section) => (
-        <option key={section} value={section}>
-          {t(`lists.sections.${section}`)}
-        </option>
-      ))}
-    </Select>
   );
 }
 
@@ -153,11 +125,12 @@ function itemName(item: ListItem): string | null {
   return item.type === 'text' ? item.text : item.product.name;
 }
 
-function productDetails(product: ProductItem['product'], supermarketName: string | null): string {
-  const parts = [
-    product.brand,
-    supermarketName,
-    product.available && product.priceCents !== null ? formatPrice(product.priceCents) : null,
-  ].filter((part) => part !== null);
-  return parts.map((part) => ` · ${part}`).join('');
+/** The unit price of an available product with a price. */
+function shownPrice(product: ProductItem['product']): string | null {
+  return product.available && product.priceCents !== null ? formatPrice(product.priceCents) : null;
+}
+
+/** Brand and supermarket, when known. */
+function secondaryLine(product: ProductItem['product'], supermarketName: string | null): string {
+  return [product.brand, supermarketName].filter((part) => part !== null).join(' · ');
 }

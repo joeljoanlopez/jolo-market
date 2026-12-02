@@ -59,4 +59,35 @@ describe('Menu', () => {
 
     expect(onSelect).toHaveBeenCalledOnce();
   });
+
+  it('marks the chosen action as a checked radio item', () => {
+    render(
+      <Menu
+        label="Sección"
+        actions={[
+          { label: 'Automática', onSelect: vi.fn(), selected: false },
+          { label: 'Panadería', onSelect: vi.fn(), selected: true },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('menuitemradio', { name: 'Panadería' })).toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: 'Automática' })).not.toBeChecked();
+  });
+
+  it('moves between radio items with the arrow keys', async () => {
+    render(
+      <Menu
+        label="Sección"
+        actions={[
+          { label: 'Automática', onSelect: vi.fn(), selected: false },
+          { label: 'Panadería', onSelect: vi.fn(), selected: true },
+        ]}
+      />,
+    );
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(screen.getByRole('menuitemradio', { name: 'Panadería' })).toHaveFocus();
+  });
 });

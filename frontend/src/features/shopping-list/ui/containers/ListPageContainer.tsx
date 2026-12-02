@@ -9,6 +9,7 @@ import {
 import { useSupermarkets } from '@/features/catalog/application/useSupermarkets';
 import type { Product } from '@/features/catalog/domain/product';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { cn } from '@/shared/ui/lib/cn';
@@ -45,6 +46,7 @@ import { ListItemRow } from '../components/ListItemRow';
 import { ListNotFound } from '../components/ListNotFound';
 import { SectionHeader } from '../components/SectionHeader';
 import { MembersPanel } from '../components/MembersPanel';
+import { PurchasedGroup } from '../components/PurchasedGroup';
 import { ShareLinkButton } from '../components/ShareLinkButton';
 import { SupermarketFilter } from '../components/SupermarketFilter';
 import { SupermarketTotals } from '../components/SupermarketTotals';
@@ -188,20 +190,27 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
           ) : (
             <ul aria-label={t('lists.page.items')} className="flex flex-col gap-4">
               {grouped.sections.map((group) => (
-                <li key={group.section} className="flex flex-col gap-2">
-                  <SectionHeader section={group.section} />
+                <Card
+                  key={group.section}
+                  as="li"
+                  variant="elevated"
+                  className="flex flex-col gap-1 p-3"
+                >
+                  <SectionHeader section={group.section} count={group.items.length} />
                   <ul
                     aria-label={t(`lists.sections.${group.section}`)}
-                    className="flex flex-col gap-2"
+                    className="flex flex-col divide-y divide-border"
                   >
                     {group.items.map(row)}
                   </ul>
-                </li>
+                </Card>
               ))}
               {grouped.checked.length === 0 ? null : (
-                <li>
-                  <ul className="flex flex-col gap-2">{grouped.checked.map(row)}</ul>
-                </li>
+                <Card as="li" variant="elevated" className="p-3">
+                  <PurchasedGroup count={grouped.checked.length}>
+                    {grouped.checked.map(row)}
+                  </PurchasedGroup>
+                </Card>
               )}
             </ul>
           )}

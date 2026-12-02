@@ -34,6 +34,14 @@ function seedSharedByJoan(lists: FakeShoppingLists, overrides: Partial<StoredLis
   return lists.seed({ owner: JOAN, members: [lists.currentUser], ...overrides });
 }
 
+/** Opens the folded "Comprado" group, when the list has checked items (PD-167). */
+async function expandPurchased(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = await screen.findByRole('button', { name: /^Comprado/u });
+  if (toggle.getAttribute('aria-expanded') === 'false') {
+    await user.click(toggle);
+  }
+}
+
 async function itemList() {
   return screen.findByRole('list', { name: copy.page.items });
 }
@@ -84,6 +92,7 @@ describe('ListPageContainer', () => {
     renderList(lists, stored.id);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Compra semanal' })).toBeVisible();
+    await expandPurchased(userEvent.setup());
     const boxes = within(await itemList()).getAllByRole('checkbox');
     expect(boxes.map((box) => box.getAttribute('aria-label'))).toEqual(['huevos', 'fruta', 'pan']);
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, true]);
@@ -137,6 +146,7 @@ describe('ListPageContainer', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'pan' }));
 
+    await expandPurchased(user);
     await waitFor(() => {
       expect(screen.getByRole('checkbox', { name: 'pan' })).toBeChecked();
     });
@@ -164,7 +174,8 @@ describe('ListPageContainer', () => {
     renderList(lists, stored.id);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Quitar pan' }));
+    await openRowMenu(user, 'pan');
+    await user.click(screen.getByRole('menuitem', { name: copy.item.removeFromList }));
 
     expect(await screen.findByText(copy.page.empty)).toBeVisible();
   });
@@ -888,8 +899,21 @@ async function namesIn(section: string) {
     .map((box) => box.getAttribute('aria-label'));
 }
 
-function sectionSelect(name: string) {
-  return screen.findByRole('combobox', { name: copy.item.section.replace('{{name}}', name) });
+async function openRowMenu(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(
+    await screen.findByRole('button', { name: copy.item.menu.replace('{{name}}', name) }),
+  );
+}
+
+/** Opens the row menu of an item and picks one of its sections, by name. */
+async function chooseSection(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  section: string | RegExp,
+) {
+  await openRowMenu(user, name);
+  await user.click(screen.getByRole('menuitem', { name: copy.item.changeSection }));
+  await user.click(screen.getByRole('menuitemradio', { name: section }));
 }
 
 const BREAD: ListProduct = {
@@ -937,6 +961,7 @@ describe('ListPageContainer: sections (E14)', () => {
     renderAt(lists, `/lists/${stored.id}`);
 
     expect(await sectionHeaders()).toEqual([sectionCopy['dairy-and-eggs']]);
+    await expandPurchased(userEvent.setup());
     expect(await shownItemNames()).toEqual(['Leche entera', 'Pan de molde', 'servilletas']);
   });
 
@@ -946,7 +971,7 @@ describe('ListPageContainer: sections (E14)', () => {
     renderAt(lists, `/lists/${stored.id}`);
     const user = userEvent.setup();
 
-    await user.selectOptions(await sectionSelect('pan'), 'bakery');
+    await chooseSection(user, 'pan', sectionCopy.bakery);
 
     await waitFor(async () => {
       expect(await sectionHeaders()).toEqual([sectionCopy.bakery, sectionCopy['dairy-and-eggs']]);
@@ -964,7 +989,7 @@ describe('ListPageContainer: sections (E14)', () => {
     const user = userEvent.setup();
     expect(await sectionHeaders()).toEqual([sectionCopy.drinks]);
 
-    await user.selectOptions(await sectionSelect('Leche entera'), '');
+    await chooseSection(user, 'Leche entera', /Automática/u);
 
     await waitFor(async () => {
       expect(await sectionHeaders()).toEqual([sectionCopy['dairy-and-eggs']]);
@@ -1048,6 +1073,7 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
     expect(await totalsRow('Mercadona')).toHaveTextContent(asShown(formatPrice(0)));
     expect(await chip('Bonpreu')).toHaveTextContent(asShown(formatPrice(800)));
 
+    await expandPurchased(user);
     await user.click(await screen.findByRole('checkbox', { name: 'Leche entera' }));
 
     await waitFor(async () => {
@@ -1076,6 +1102,7 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
 
     await user.click(await chip('Mercadona'));
 
+    await expandPurchased(user);
     expect(await shownItemNames()).toEqual(['Leche entera']);
     expect(screen.getByRole('checkbox', { name: 'Leche entera' })).toBeChecked();
   });
@@ -1267,5 +1294,68 @@ describe('ListPageContainer: pending totals (E22.14)', () => {
         asShown(formatPrice(250)),
       );
     });
+  });
+});
+
+describe('ListPageContainer: the "Comprado" group (E22.15, PD-167)', () => {
+  const groupToggle = (count: number) =>
+    screen.findByRole('button', { name: copy.page.purchased.replace('{{count}}', String(count)) });
+
+  it('folds the checked items in a collapsed group at the end, with their count', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [
+        { ...product('bread', 0, BREAD), checked: true },
+        product('milk', 1, MILK),
+        { ...text('napkins', 2, 'servilletas'), checked: true },
+      ],
+    });
+    renderAt(lists, `/lists/${stored.id}`);
+    const user = userEvent.setup();
+
+    const toggle = await groupToggle(2);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(await shownItemNames()).toEqual(['Leche entera', 'Pan de molde', 'servilletas']);
+    await user.click(toggle);
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+  });
+
+  it('shows no group while nothing is checked', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    await itemList();
+
+    expect(screen.queryByRole('button', { name: /^Comprado/u })).not.toBeInTheDocument();
+  });
+
+  it('moves an item into the folded group when it is checked and updates the count', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('bread', 0, BREAD), product('milk', 1, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Pan de molde' }));
+
+    expect(await groupToggle(1)).toHaveAttribute('aria-expanded', 'false');
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+  });
+
+  it('shows the count of items per section in its header', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [product('milk', 0, MILK), product('yogurt', 1, { ...MILK, id: 'y', name: 'Yogur' })],
+    });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    const list = await itemList();
+
+    expect(within(list).getByText('2')).toBeVisible();
   });
 });

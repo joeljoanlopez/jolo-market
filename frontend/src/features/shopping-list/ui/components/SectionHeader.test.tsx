@@ -7,11 +7,12 @@ import { renderWithProviders } from '@/test/render';
 import { SectionHeader } from './SectionHeader';
 
 describe('SectionHeader', () => {
-  it('shows only the Spanish name of the section as a heading (PD-93)', () => {
-    renderWithProviders(<SectionHeader section="dairy-and-eggs" />);
+  it('shows the Spanish name of the section as a heading, next to its item count (PD-93)', () => {
+    renderWithProviders(<SectionHeader section="dairy-and-eggs" count={3} />);
 
     expect(
       screen.getByRole('heading', { level: 2, name: es.lists.sections['dairy-and-eggs'] }),
     ).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeVisible();
   });
 });

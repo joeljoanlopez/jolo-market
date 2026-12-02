@@ -264,6 +264,7 @@
       "breadcrumbLists": "Listas",
       "share": "Compartir la lista",
       "panel": "Resumen y ajustes de la lista",
+      "purchased": "Comprado ({{count}})",
       "items": "Elementos de la lista",
       "empty": "La lista está vacía. Añade lo que necesites.",
       "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."
@@ -283,9 +284,14 @@
       "quantity": "× {{count}}",
       "unavailable": "No disponible",
       "unknownProduct": "Producto retirado del catálogo",
-      "remove": "Quitar {{name}}",
-      "removeShort": "Quitar",
-      "section": "Sección de {{name}}",
+      "menu": "Acciones de {{name}}",
+      "menuLabel": "Acciones del elemento",
+      "menuClose": "Cerrar",
+      "changeSection": "Cambiar de sección",
+      "sectionMenuLabel": "Sección",
+      "back": "Volver",
+      "viewProduct": "Ver producto",
+      "removeFromList": "Quitar de la lista",
       "automaticSection": "Automática ({{section}})"
     },
     "sections": {
