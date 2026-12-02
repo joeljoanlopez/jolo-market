@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -29,7 +29,9 @@ describe('UserMenuContainer', () => {
     renderApp('/', { auth: FakeAuthGateway.loggedInAs(maria) });
     await openMenu();
 
-    expect(screen.getByRole('link', { name: copy.profile })).toHaveAttribute('href', '/profile');
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', { name: copy.profile }),
+    ).toHaveAttribute('href', '/profile');
   });
 
   it('shows the administration entry to an ADMIN only (PD-15)', async () => {

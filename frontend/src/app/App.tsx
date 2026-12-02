@@ -22,6 +22,9 @@ import type { ThemePreferenceStore } from '@/features/theme/application/ThemePre
 import { createLocalStorageThemePreferenceStore } from '@/features/theme/infrastructure/localStorageThemePreferenceStore';
 import { createMatchMediaSystemColorScheme } from '@/features/theme/infrastructure/matchMediaSystemColorScheme';
 import { createHttpClient } from '@/shared/http/httpClient';
+import { createMatchMediaViewport } from '@/shared/ui/viewport/matchMediaViewport';
+import type { Viewport } from '@/shared/ui/viewport/Viewport';
+import { ViewportContext } from '@/shared/ui/viewport/viewportContext';
 
 interface AppProps {
   router: ReturnType<typeof createBrowserRouter>;
@@ -38,6 +41,8 @@ interface AppProps {
   themePreferenceStore?: ThemePreferenceStore;
   /** Defaults to the browser's prefers-color-scheme; tests pass a fake. */
   systemColorScheme?: SystemColorScheme;
+  /** Defaults to the browser's window and the `md` breakpoint; tests pass a fake. */
+  viewport?: Viewport;
 }
 
 /** Root component. Dependencies are injected so tests can use a memory router. */
@@ -52,6 +57,7 @@ export function App({
   receipts,
   themePreferenceStore,
   systemColorScheme,
+  viewport,
 }: AppProps) {
   const [lists] = useState(
     () =>
@@ -64,6 +70,7 @@ export function App({
     () => themePreferenceStore ?? createLocalStorageThemePreferenceStore(),
   );
   const [systemScheme] = useState(() => systemColorScheme ?? createMatchMediaSystemColorScheme());
+  const [browserViewport] = useState(() => viewport ?? createMatchMediaViewport());
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -74,7 +81,9 @@ export function App({
               <ShoppingListsContext value={lists}>
                 <ReceiptsApiContext value={receiptsApi}>
                   <ThemePreferenceProvider store={themeStore} systemColorScheme={systemScheme}>
-                    <RouterProvider router={router} />
+                    <ViewportContext value={browserViewport}>
+                      <RouterProvider router={router} />
+                    </ViewportContext>
                   </ThemePreferenceProvider>
                 </ReceiptsApiContext>
               </ShoppingListsContext>
