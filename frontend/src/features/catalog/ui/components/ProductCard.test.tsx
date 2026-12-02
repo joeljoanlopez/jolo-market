@@ -63,4 +63,22 @@ describe('ProductCard', () => {
 
     expect(screen.getByText(es.catalog.product.cheapest)).toBeInTheDocument();
   });
+
+  it('frames the cheapest card with a border of its own (PD-33)', () => {
+    const { rerender } = renderWithProviders(<ProductCard product={aProduct()} highlighted />);
+    expect(screen.getByRole('article')).toHaveClass('border-2', 'border-primary');
+
+    rerender(
+      <MemoryRouter>
+        <ProductCard product={aProduct()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('article')).not.toHaveClass('border-primary');
+  });
+
+  it('puts the price first with more weight than the rest of the card', () => {
+    renderWithProviders(<ProductCard product={aProduct()} />);
+
+    expect(screen.getByText(asShown(formatPrice(125)))).toHaveClass('text-2xl', 'font-bold');
+  });
 });

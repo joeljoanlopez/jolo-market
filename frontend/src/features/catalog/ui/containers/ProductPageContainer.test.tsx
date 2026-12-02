@@ -91,6 +91,18 @@ describe('ProductPageContainer (/product/:productId)', () => {
     expect(screen.queryByRole('button', { name: /a una lista/u })).not.toBeInTheDocument();
   });
 
+  it('keeps the price history of an unavailable product', async () => {
+    renderPage(
+      catalogWith(testProductDetail({ available: false }), [
+        point('2026-11-01', 120),
+        point('2026-11-02', 140),
+      ]),
+    );
+
+    expect(await screen.findByText(es.catalog.detail.unavailable)).toBeVisible();
+    expect(await screen.findByRole('img', { name: /^Precio del 01\/11\/2026/u })).toBeVisible();
+  });
+
   it('shows that an unknown product was not found', async () => {
     renderPage(new FakeProductCatalog(), '/product/unknown');
 

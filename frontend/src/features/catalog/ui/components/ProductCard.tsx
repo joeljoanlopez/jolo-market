@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { cn } from '@/shared/ui/lib/cn';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatPackaging } from '../../domain/format';
@@ -25,7 +27,11 @@ export function ProductCard({ product, highlighted = false, actions }: ProductCa
   const unitSymbols = useUnitSymbols();
 
   return (
-    <article className="flex gap-3 rounded-lg border border-border bg-background p-3">
+    <Card
+      as="article"
+      variant="elevated"
+      className={cn('flex gap-3 p-3', highlighted && 'border-2 border-primary')}
+    >
       <ProductImage src={product.imageUrl} name={product.name} size="md" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <Text as="h2" weight="medium">
@@ -51,6 +57,6 @@ export function ProductCard({ product, highlighted = false, actions }: ProductCa
         unitPrice={product.unitPrice}
         highlighted={highlighted}
       />
-    </article>
+    </Card>
   );
 }

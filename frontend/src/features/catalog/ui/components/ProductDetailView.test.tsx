@@ -65,4 +65,26 @@ describe('ProductDetailView', () => {
 
     expect(screen.getByText(es.catalog.detail.unavailable)).toBeInTheDocument();
   });
+
+  it('stacks the image above the details on a phone and puts them side by side from sm up', () => {
+    renderWithProviders(
+      <ProductDetailView product={testProductDetail()}>
+        <p>Historial</p>
+      </ProductDetailView>,
+    );
+
+    expect(screen.getByRole('article').firstElementChild).toHaveClass('flex-col', 'sm:flex-row');
+  });
+
+  it('shows the details of an unavailable product in a card, with its history below', () => {
+    renderWithProviders(
+      <ProductDetailView product={testProductDetail({ available: false })}>
+        <p>Historial</p>
+      </ProductDetailView>,
+    );
+
+    expect(screen.getByRole('article').firstElementChild).toHaveClass('shadow-md');
+    expect(screen.getByText(es.catalog.detail.unavailable)).toBeInTheDocument();
+    expect(screen.getByText('Historial')).toBeInTheDocument();
+  });
 });

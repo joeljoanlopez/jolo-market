@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatPackaging } from '../../domain/format';
@@ -25,7 +26,7 @@ export function ProductDetailView({ product, actions, children }: ProductDetailV
 
   return (
     <article className="flex flex-col gap-6">
-      <div className="flex gap-4">
+      <Card variant="elevated" className="flex flex-col gap-4 p-4 sm:flex-row">
         <ProductImage src={product.imageUrl} name={product.name} size="lg" loading="eager" />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <Text as="h1" size="2xl" weight="bold">
@@ -50,7 +51,7 @@ export function ProductDetailView({ product, actions, children }: ProductDetailV
           {actions}
         </div>
         <PriceTag priceCents={product.priceCents} unitPrice={product.unitPrice} />
-      </div>
+      </Card>
       {children}
     </article>
   );

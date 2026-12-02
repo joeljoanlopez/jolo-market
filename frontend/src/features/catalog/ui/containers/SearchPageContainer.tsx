@@ -74,59 +74,70 @@ export function SearchPageContainer({
           go({ q, supermarket: url.supermarket, page: undefined }, { replace: true });
         }}
       />
-      <SupermarketFilter
-        supermarkets={supermarkets}
-        value={url.supermarket}
-        onChange={(supermarket) => {
-          go({ q: text.value, supermarket, page: undefined });
-        }}
-      />
-      {search.status === 'idle' && <Text tone="muted">{t('catalog.search.idle')}</Text>}
-      {search.status === 'loading' && (
-        <div role="status">
-          <Text tone="muted">{t('catalog.search.loading')}</Text>
-        </div>
-      )}
-      {search.status === 'error' && (
-        <div role="alert" className="flex flex-col items-start gap-2">
-          <Text>{t('catalog.search.error')}</Text>
-          <Button variant="secondary" onClick={search.retry}>
-            {t('catalog.search.retry')}
-          </Button>
-        </div>
-      )}
-      {search.status === 'success' && search.data.total === 0 && (
-        <Text>{t('catalog.search.empty', { query: text.value.trim() })}</Text>
-      )}
-      {search.status === 'success' && search.data.total > 0 && (
-        <div aria-busy={search.isFetching} className="flex flex-col gap-4">
-          {search.data.approximate && (
-            // Only here: the list suggestions show the same results without a notice (PD-104).
-            <Text>{t('catalog.search.approximate', { query: text.value.trim() })}</Text>
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <aside
+          aria-label={t('catalog.search.filters')}
+          className="md:sticky md:top-20 md:w-56 md:shrink-0"
+        >
+          <SupermarketFilter
+            supermarkets={supermarkets}
+            value={url.supermarket}
+            onChange={(supermarket) => {
+              go({ q: text.value, supermarket, page: undefined });
+            }}
+          />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {search.status === 'idle' && <Text tone="muted">{t('catalog.search.idle')}</Text>}
+          {search.status === 'loading' && (
+            <div role="status">
+              <Text tone="muted">{t('catalog.search.loading')}</Text>
+            </div>
           )}
-          <Text tone="muted">{t('catalog.search.total', { count: search.data.total })}</Text>
-          <ProductResultList
-            products={search.data.items}
-            cheapestUnitPriceCents={search.data.cheapestUnitPriceCents}
-            {...(renderProductActions === undefined
-              ? {}
-              : { renderActions: (product: Product) => renderProductActions(product, url.list) })}
-          />
-          <Pagination
-            page={search.data.page}
-            pageCount={pageCount}
-            onPageChange={(page) => {
-              go({ q: text.value, supermarket: url.supermarket, page });
-            }}
-            labels={{
-              label: t('catalog.search.pagination'),
-              previous: t('catalog.search.previous'),
-              next: t('catalog.search.next'),
-              status: t('catalog.search.pageStatus', { page: search.data.page, pageCount }),
-            }}
-          />
+          {search.status === 'error' && (
+            <div role="alert" className="flex flex-col items-start gap-2">
+              <Text>{t('catalog.search.error')}</Text>
+              <Button variant="secondary" onClick={search.retry}>
+                {t('catalog.search.retry')}
+              </Button>
+            </div>
+          )}
+          {search.status === 'success' && search.data.total === 0 && (
+            <Text>{t('catalog.search.empty', { query: text.value.trim() })}</Text>
+          )}
+          {search.status === 'success' && search.data.total > 0 && (
+            <div aria-busy={search.isFetching} className="flex flex-col gap-4">
+              {search.data.approximate && (
+                // Only here: the list suggestions show the same results without a notice (PD-104).
+                <Text>{t('catalog.search.approximate', { query: text.value.trim() })}</Text>
+              )}
+              <Text tone="muted">{t('catalog.search.total', { count: search.data.total })}</Text>
+              <ProductResultList
+                products={search.data.items}
+                cheapestUnitPriceCents={search.data.cheapestUnitPriceCents}
+                {...(renderProductActions === undefined
+                  ? {}
+                  : {
+                      renderActions: (product: Product) => renderProductActions(product, url.list),
+                    })}
+              />
+              <Pagination
+                page={search.data.page}
+                pageCount={pageCount}
+                onPageChange={(page) => {
+                  go({ q: text.value, supermarket: url.supermarket, page });
+                }}
+                labels={{
+                  label: t('catalog.search.pagination'),
+                  previous: t('catalog.search.previous'),
+                  next: t('catalog.search.next'),
+                  status: t('catalog.search.pageStatus', { page: search.data.page, pageCount }),
+                }}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

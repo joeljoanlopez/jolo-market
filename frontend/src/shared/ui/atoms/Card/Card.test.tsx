@@ -63,4 +63,15 @@ describe('Card', () => {
 
     expect(screen.getByText('Leche')).toHaveClass('p-4');
   });
+
+  it('names a section card and reports it busy', () => {
+    render(
+      <Card as="section" aria-labelledby="title" aria-busy>
+        <h2 id="title">Historial</h2>
+      </Card>,
+    );
+
+    const region = screen.getByRole('region', { name: 'Historial' });
+    expect(region).toHaveAttribute('aria-busy', 'true');
+  });
 });

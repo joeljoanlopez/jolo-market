@@ -61,9 +61,12 @@ Phase A is delivered in its own pull request (PD-162). The end-to-end specs `onb
 
 ### D. Search and product page (frontend)
 
-- [ ] E22.18 Redesign `SearchPageContainer`: from `md` up, a filters column (supermarket) and a three-column grid of product cards; on a phone, the chips row (scrolling horizontally) and one card per product with its add action (PD-156). Keep the URL as the source of truth (`q`, `supermarket`, `page`) and the loading, empty, approximate and error states. Test the filter, the paging and every state.
-- [ ] E22.19 Redesign `ProductCard`, `PriceTag` and `SupermarketBadge`: more weight on the price and the unit price, the cheapest of each unit highlighted with a border and the "Más barato" label (PD-33), and the add action at least 44 px. Test the highlight and the label.
-- [ ] E22.20 Redesign the product page (`ProductDetailView`, `PriceSummary`, `PriceHistoryPanel`, `PriceHistoryChart`, the period selector) with the new cards and a full-width chart that fits a phone, with the period selector reachable with a thumb (PD-158). Test the layout hooks that exist today (period change, summary) and add one for the unavailable product state.
+Phase D is delivered in its own pull request (PD-162).
+
+- [x] E22.18 Redesign `SearchPageContainer`: from `md` up, a filters column (supermarket) and a three-column grid of product cards; on a phone, the chips row (scrolling horizontally) and one card per product with its add action (PD-156). Keep the URL as the source of truth (`q`, `supermarket`, `page`) and the loading, empty, approximate and error states. Test the filter, the paging and every state.
+  - Note: the supermarket filter is now a group of pressed chips ("Todos" first) instead of a select, in a `Filtros` aside beside the results from `md` up. The add-to-list actions of the shopping-list feature are 44 px high.
+- [x] E22.19 Redesign `ProductCard`, `PriceTag` and `SupermarketBadge`: more weight on the price and the unit price, the cheapest of each unit highlighted with a border and the "Más barato" label (PD-33), and the add action at least 44 px. Test the highlight and the label.
+- [x] E22.20 Redesign the product page (`ProductDetailView`, `PriceSummary`, `PriceHistoryPanel`, `PriceHistoryChart`, the period selector) with the new cards and a full-width chart that fits a phone, with the period selector reachable with a thumb (PD-158). Test the layout hooks that exist today (period change, summary) and add one for the unavailable product state.
 
 ### E. The rest, journeys and docs
 

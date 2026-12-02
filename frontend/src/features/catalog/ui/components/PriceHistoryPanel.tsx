@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import type { PriceHistoryState } from '../../application/usePriceHistory';
@@ -29,10 +30,12 @@ export function PriceHistoryPanel({
   const titleId = useId();
 
   return (
-    <section
+    <Card
+      as="section"
+      variant="elevated"
       aria-labelledby={titleId}
       aria-busy={state.status === 'success' && state.isFetching}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 p-4"
     >
       <Text as="h2" size="xl" weight="bold">
         <span id={titleId}>{t('catalog.history.title')}</span>
@@ -60,6 +63,6 @@ export function PriceHistoryPanel({
           />
         </>
       )}
-    </section>
+    </Card>
   );
 }

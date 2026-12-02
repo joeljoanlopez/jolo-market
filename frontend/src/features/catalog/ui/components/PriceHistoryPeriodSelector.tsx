@@ -14,11 +14,11 @@ export function PriceHistoryPeriodSelector({ value, onChange }: PriceHistoryPeri
   const { t } = useTranslation();
 
   return (
-    <div role="group" aria-label={t('catalog.history.periods')} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t('catalog.history.periods')} className="grid grid-cols-4 gap-2">
       {PRICE_HISTORY_PERIODS.map((period) => (
         <Button
           key={period}
-          size="sm"
+          className="h-11 px-2"
           variant={period === value ? 'primary' : 'secondary'}
           aria-pressed={period === value}
           onClick={() => {

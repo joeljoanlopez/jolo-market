@@ -79,13 +79,13 @@ export function AddToListPicker({
               ))}
             </Select>
           </div>
-          <Button type="submit" size="sm" disabled={pending}>
+          <Button type="submit" size="sm" className="h-11" disabled={pending}>
             {t('lists.addToList.submit')}
           </Button>
         </form>
       ) : null}
       <div>
-        <Button variant="secondary" size="sm" onClick={onCancel}>
+        <Button variant="secondary" size="sm" className="h-11" onClick={onCancel}>
           {t('lists.addToList.cancel')}
         </Button>
       </div>
@@ -115,6 +115,7 @@ export function AddToListButton({
     <Button
       variant="secondary"
       size="sm"
+      className="h-11"
       aria-label={t('lists.addToList.openLabel', { name: productName })}
       onClick={onOpen}
     >
@@ -146,6 +147,7 @@ export function AddToTargetListButton({
       <Button
         variant="secondary"
         size="sm"
+        className="h-11"
         aria-label={t('lists.addToList.addToTargetLabel', { name: productName, list: listName })}
         disabled={pending}
         onClick={onAdd}
