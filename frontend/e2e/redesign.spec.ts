@@ -88,7 +88,7 @@ test(
     const userPage = await context.newPage();
     await userPage.emulateMedia({ colorScheme: 'light' });
     await userPage.goto('/');
-    await expect(userPage.getByRole('heading', { level: 1, name: /^Hola, / })).toBeVisible();
+    await expect(userPage.getByRole('heading', { level: 1, name: es.home.title })).toBeVisible();
 
     await userMenuButton(userPage).click();
     await userPage
