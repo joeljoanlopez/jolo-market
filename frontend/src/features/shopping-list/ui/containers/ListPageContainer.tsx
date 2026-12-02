@@ -9,8 +9,11 @@ import {
 import { useSupermarkets } from '@/features/catalog/application/useSupermarkets';
 import type { Product } from '@/features/catalog/domain/product';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
+import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { cn } from '@/shared/ui/lib/cn';
+import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useListItems, type AddItemError } from '../../application/useListItems';
 import { useListManagement, type ListAction } from '../../application/useListManagement';
@@ -38,10 +41,12 @@ import {
 } from '../../domain/supermarketFilter';
 import { AddItemForm, type OpenSuggestions } from '../components/AddItemForm';
 import { ListActions } from '../components/ListActions';
+import { ListHeader } from '../components/ListHeader';
 import { ListItemRow } from '../components/ListItemRow';
 import { ListNotFound } from '../components/ListNotFound';
 import { SectionHeader } from '../components/SectionHeader';
 import { MembersPanel } from '../components/MembersPanel';
+import { PurchasedGroup } from '../components/PurchasedGroup';
 import { ShareLinkButton } from '../components/ShareLinkButton';
 import { SupermarketFilter } from '../components/SupermarketFilter';
 import { SupermarketTotals } from '../components/SupermarketTotals';
@@ -127,95 +132,130 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
   );
   const hidden = filter.selected === null ? 0 : hiddenWithoutSupermarket(list.items);
   const owner = isOwner(list);
+  const desktop = useIsDesktop();
+  const shareLink = useShareLink(list);
+
+  const totals = (
+    <SupermarketTotals
+      compact={!desktop}
+      totals={list.totals}
+      excluded={unpricedItems(list.items).map(
+        (item) => item.product.name ?? t('lists.item.unknownProduct'),
+      )}
+    />
+  );
+  const checkedCount = list.items.filter((item) => item.checked).length;
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Text as="h1" size="2xl" weight="bold">
-          {list.name}
-        </Text>
-        <Text tone="muted">{t('lists.page.ownedBy', { username: list.owner.username })}</Text>
-      </div>
-      {owner && list.shareToken !== null ? (
-        <ShareLinkContainer key={list.shareToken} shareToken={list.shareToken} />
-      ) : null}
-      <AddItemForm
-        {...addition.form}
-        pending={items.adding}
-        error={items.addError === null ? null : addErrors[items.addError]}
-        onSubmit={() => {
-          items.add(
-            { type: 'text', text: addition.form.text, quantity: addition.quantity },
-            addition.reset,
-          );
-        }}
-        onPickProduct={(product) => {
-          items.add(
-            { type: 'product', productId: product.id, quantity: addition.quantity },
-            addition.reset,
-          );
-        }}
+    <section className={cn('flex flex-col gap-6', !desktop && 'pb-16')}>
+      <ListHeader
+        name={list.name}
+        ownerUsername={list.owner.username}
+        checked={checkedCount}
+        total={list.items.length}
+        share={owner && !desktop && shareLink !== null ? shareLink : null}
       />
-      {items.failed ? <Alert>{t('lists.page.itemFailed')}</Alert> : null}
-      <SupermarketFilter
-        chips={supermarketChips(list)}
-        selected={filter.selected}
-        onSelect={filter.select}
-      />
-      {hidden === 0 ? null : (
-        <Text size="sm" tone="muted">
-          {t('lists.filter.hidden', { count: hidden })}
-        </Text>
-      )}
-      {shown.length === 0 ? (
-        <Text tone="muted">{t('lists.page.empty')}</Text>
-      ) : (
-        <ul aria-label={t('lists.page.items')} className="flex flex-col gap-4">
-          {grouped.sections.map((group) => (
-            <li key={group.section} className="flex flex-col gap-2">
-              <SectionHeader section={group.section} />
-              <ul aria-label={t(`lists.sections.${group.section}`)} className="flex flex-col gap-2">
-                {group.items.map(row)}
-              </ul>
-            </li>
-          ))}
-          {grouped.checked.length === 0 ? null : (
-            <li>
-              <ul className="flex flex-col gap-2">{grouped.checked.map(row)}</ul>
-            </li>
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="sticky top-0 z-10 -mx-4 bg-surface px-4 py-2 md:static md:mx-0 md:p-0">
+            <AddItemForm
+              {...addition.form}
+              pending={items.adding}
+              error={items.addError === null ? null : addErrors[items.addError]}
+              onSubmit={() => {
+                items.add(
+                  { type: 'text', text: addition.form.text, quantity: addition.quantity },
+                  addition.reset,
+                );
+              }}
+              onPickProduct={(product) => {
+                items.add(
+                  { type: 'product', productId: product.id, quantity: addition.quantity },
+                  addition.reset,
+                );
+              }}
+            />
+          </div>
+          {items.failed ? <Alert>{t('lists.page.itemFailed')}</Alert> : null}
+          <SupermarketFilter
+            chips={supermarketChips(list)}
+            selected={filter.selected}
+            onSelect={filter.select}
+          />
+          {hidden === 0 ? null : (
+            <Text size="sm" tone="muted">
+              {t('lists.filter.hidden', { count: hidden })}
+            </Text>
           )}
-        </ul>
-      )}
-      <SupermarketTotals
-        totals={list.totals}
-        excluded={unpricedItems(list.items).map(
-          (item) => item.product.name ?? t('lists.item.unknownProduct'),
-        )}
-      />
-      {extras}
-      {management.failedAction === null ? null : (
-        <Alert>{actionErrors[management.failedAction]}</Alert>
-      )}
-      {owner ? (
-        <MembersPanel
-          owner={list.owner}
-          members={list.members}
-          pending={management.pending}
-          onRemoveMember={management.removeMember}
-          onRegenerateLink={management.regenerateLink}
-        />
-      ) : null}
-      <ListActions
-        listName={list.name}
-        role={list.role}
-        pending={management.pending}
-        onDelete={() => {
-          management.deleteList(goHome);
-        }}
-        onLeave={() => {
-          management.leaveList(goHome);
-        }}
-      />
+          {shown.length === 0 ? (
+            <Text tone="muted">{t('lists.page.empty')}</Text>
+          ) : (
+            <ul aria-label={t('lists.page.items')} className="flex flex-col gap-4">
+              {grouped.sections.map((group) => (
+                <Card
+                  key={group.section}
+                  as="li"
+                  variant="elevated"
+                  className="flex flex-col gap-1 p-3"
+                >
+                  <SectionHeader section={group.section} count={group.items.length} />
+                  <ul
+                    aria-label={t(`lists.sections.${group.section}`)}
+                    className="flex flex-col divide-y divide-border"
+                  >
+                    {group.items.map(row)}
+                  </ul>
+                </Card>
+              ))}
+              {grouped.checked.length === 0 ? null : (
+                <Card as="li" variant="elevated" className="p-3">
+                  <PurchasedGroup count={grouped.checked.length}>
+                    {grouped.checked.map(row)}
+                  </PurchasedGroup>
+                </Card>
+              )}
+            </ul>
+          )}
+        </div>
+        <aside
+          aria-label={t('lists.page.panel')}
+          className="flex flex-col gap-6 md:sticky md:top-20"
+        >
+          {desktop ? totals : null}
+          {owner && shareLink !== null ? (
+            <ShareLinkButton
+              link={shareLink.link}
+              copied={shareLink.copied}
+              onCopy={shareLink.onCopy}
+            />
+          ) : null}
+          {extras}
+          {management.failedAction === null ? null : (
+            <Alert>{actionErrors[management.failedAction]}</Alert>
+          )}
+          {owner ? (
+            <MembersPanel
+              owner={list.owner}
+              members={list.members}
+              pending={management.pending}
+              onRemoveMember={management.removeMember}
+              onRegenerateLink={management.regenerateLink}
+            />
+          ) : null}
+          <ListActions
+            listName={list.name}
+            role={list.role}
+            pending={management.pending}
+            onDelete={() => {
+              management.deleteList(goHome);
+            }}
+            onLeave={() => {
+              management.leaveList(goHome);
+            }}
+          />
+        </aside>
+      </div>
+      {desktop ? null : totals}
     </section>
   );
 }
@@ -333,22 +373,26 @@ function openSuggestions(
   };
 }
 
-/** Builds the full link and copies it; the copy state belongs to this one link. */
-function ShareLinkContainer({ shareToken }: { shareToken: string }) {
-  const [copied, setCopied] = useState(false);
-  const link = new URL(joinPath(shareToken), window.location.origin).toString();
-
-  return (
-    <ShareLinkButton
-      link={link}
-      copied={copied}
-      onCopy={() => {
-        void navigator.clipboard.writeText(link).then(() => {
-          setCopied(true);
-        });
-      }}
-    />
-  );
+/**
+ * The owner's secret link and whether it was just copied (PD-2). The copied state belongs to one
+ * token, so a regenerated link starts uncopied. Shared by the header icon and the panel (PD-168).
+ */
+function useShareLink(list: ShoppingList) {
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const token = list.shareToken;
+  if (token === null) {
+    return null;
+  }
+  const link = new URL(joinPath(token), window.location.origin).toString();
+  return {
+    link,
+    copied: copiedToken === token,
+    onCopy: () => {
+      void navigator.clipboard.writeText(link).then(() => {
+        setCopiedToken(token);
+      });
+    },
+  };
 }
 
 /** Supermarket names by id: the enabled ones, plus any the totals mention. */

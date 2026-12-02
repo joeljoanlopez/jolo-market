@@ -10,11 +10,13 @@ import es from '@/shared/i18n/locales/es.json';
 import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeProductCatalog } from '@/test/FakeProductCatalog';
 import { FakeShoppingLists, JOAN, MILK, type StoredList } from '@/test/FakeShoppingLists';
+import { FakeViewport } from '@/test/FakeViewport';
 import { LIST_REFRESH_INTERVAL_MS } from '@/features/shopping-list/application/useShoppingList';
 import type { ListItem, ListProduct } from '@/features/shopping-list/domain/shoppingList';
 import { locationOf, renderApp } from '@/test/renderApp';
 
 const copy = es.lists;
+const pendingToggleName = new RegExp(`^${es.lists.totals.pending}`, 'u');
 
 function renderList(
   lists: FakeShoppingLists,
@@ -30,6 +32,14 @@ function renderList(
 
 function seedSharedByJoan(lists: FakeShoppingLists, overrides: Partial<StoredList> = {}) {
   return lists.seed({ owner: JOAN, members: [lists.currentUser], ...overrides });
+}
+
+/** Opens the folded "Comprado" group, when the list has checked items (PD-167). */
+async function expandPurchased(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = await screen.findByRole('button', { name: /^Comprado/u });
+  if (toggle.getAttribute('aria-expanded') === 'false') {
+    await user.click(toggle);
+  }
 }
 
 async function itemList() {
@@ -82,6 +92,7 @@ describe('ListPageContainer', () => {
     renderList(lists, stored.id);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Compra semanal' })).toBeVisible();
+    await expandPurchased(userEvent.setup());
     const boxes = within(await itemList()).getAllByRole('checkbox');
     expect(boxes.map((box) => box.getAttribute('aria-label'))).toEqual(['huevos', 'fruta', 'pan']);
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, true]);
@@ -135,6 +146,7 @@ describe('ListPageContainer', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'pan' }));
 
+    await expandPurchased(user);
     await waitFor(() => {
       expect(screen.getByRole('checkbox', { name: 'pan' })).toBeChecked();
     });
@@ -162,7 +174,8 @@ describe('ListPageContainer', () => {
     renderList(lists, stored.id);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Quitar pan' }));
+    await openRowMenu(user, 'pan');
+    await user.click(screen.getByRole('menuitem', { name: copy.item.removeFromList }));
 
     expect(await screen.findByText(copy.page.empty)).toBeVisible();
   });
@@ -205,6 +218,7 @@ describe('ListPageContainer', () => {
     });
     renderList(lists, stored.id);
 
+    await userEvent.click(await screen.findByRole('button', { name: pendingToggleName }));
     const totals = await screen.findByRole('region', { name: copy.totals.title });
     expect(within(totals).getByText('Mercadona')).toBeVisible();
     expect(totals).toHaveTextContent(asShown(formatPrice(250)));
@@ -282,7 +296,7 @@ describe('ListPageContainer', () => {
     expect(await screen.findByLabelText(copy.share.label)).toHaveValue(link);
     await user.click(screen.getByRole('button', { name: copy.share.copy }));
 
-    expect(await screen.findByText(copy.share.copied)).toBeVisible();
+    expect(await screen.findAllByText(copy.share.copied)).not.toHaveLength(0);
     await expect(navigator.clipboard.readText()).resolves.toBe(link);
   });
 
@@ -885,8 +899,21 @@ async function namesIn(section: string) {
     .map((box) => box.getAttribute('aria-label'));
 }
 
-function sectionSelect(name: string) {
-  return screen.findByRole('combobox', { name: copy.item.section.replace('{{name}}', name) });
+async function openRowMenu(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(
+    await screen.findByRole('button', { name: copy.item.menu.replace('{{name}}', name) }),
+  );
+}
+
+/** Opens the row menu of an item and picks one of its sections, by name. */
+async function chooseSection(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  section: string | RegExp,
+) {
+  await openRowMenu(user, name);
+  await user.click(screen.getByRole('menuitem', { name: copy.item.changeSection }));
+  await user.click(screen.getByRole('menuitemradio', { name: section }));
 }
 
 const BREAD: ListProduct = {
@@ -934,6 +961,7 @@ describe('ListPageContainer: sections (E14)', () => {
     renderAt(lists, `/lists/${stored.id}`);
 
     expect(await sectionHeaders()).toEqual([sectionCopy['dairy-and-eggs']]);
+    await expandPurchased(userEvent.setup());
     expect(await shownItemNames()).toEqual(['Leche entera', 'Pan de molde', 'servilletas']);
   });
 
@@ -943,7 +971,7 @@ describe('ListPageContainer: sections (E14)', () => {
     renderAt(lists, `/lists/${stored.id}`);
     const user = userEvent.setup();
 
-    await user.selectOptions(await sectionSelect('pan'), 'bakery');
+    await chooseSection(user, 'pan', sectionCopy.bakery);
 
     await waitFor(async () => {
       expect(await sectionHeaders()).toEqual([sectionCopy.bakery, sectionCopy['dairy-and-eggs']]);
@@ -961,7 +989,7 @@ describe('ListPageContainer: sections (E14)', () => {
     const user = userEvent.setup();
     expect(await sectionHeaders()).toEqual([sectionCopy.drinks]);
 
-    await user.selectOptions(await sectionSelect('Leche entera'), '');
+    await chooseSection(user, 'Leche entera', /Automática/u);
 
     await waitFor(async () => {
       expect(await sectionHeaders()).toEqual([sectionCopy['dairy-and-eggs']]);
@@ -1029,7 +1057,11 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
   it('lowers the row total and the chip total when an item is checked, and restores them when it is unchecked (PD-120)', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ items: [product('milk', 0, MILK, 2), product('oil', 1, OIL)] });
-    renderAt(lists, `/lists/${stored.id}`);
+    renderApp(`/lists/${stored.id}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(true),
+    });
     const user = userEvent.setup();
     expect(await totalsRow('Mercadona')).toHaveTextContent(asShown(formatPrice(250)));
 
@@ -1041,6 +1073,7 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
     expect(await totalsRow('Mercadona')).toHaveTextContent(asShown(formatPrice(0)));
     expect(await chip('Bonpreu')).toHaveTextContent(asShown(formatPrice(800)));
 
+    await expandPurchased(user);
     await user.click(await screen.findByRole('checkbox', { name: 'Leche entera' }));
 
     await waitFor(async () => {
@@ -1052,7 +1085,11 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
   it('keeps a fully bought supermarket at 0 with its checked items under its chip (PD-84, PD-85, PD-121)', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ items: [product('milk', 0, MILK), product('oil', 1, OIL)] });
-    renderAt(lists, `/lists/${stored.id}`);
+    renderApp(`/lists/${stored.id}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(true),
+    });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Leche entera' }));
@@ -1065,7 +1102,272 @@ describe('ListPageContainer: totals count pending items only (E17)', () => {
 
     await user.click(await chip('Mercadona'));
 
+    await expandPurchased(user);
     expect(await shownItemNames()).toEqual(['Leche entera']);
     expect(screen.getByRole('checkbox', { name: 'Leche entera' })).toBeChecked();
+  });
+});
+
+describe('ListPageContainer: layout (E22.13)', () => {
+  function renderOn(lists: FakeShoppingLists, listId: string, desktop: boolean) {
+    return renderApp(`/lists/${listId}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(desktop),
+    });
+  }
+
+  it('shows a breadcrumb back to the lists, the name, the owner and the progress (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [{ ...product('bread', 0, BREAD), checked: true }, product('milk', 1, MILK)],
+    });
+    renderOn(lists, stored.id, false);
+
+    const breadcrumb = await screen.findByRole('navigation', { name: copy.page.breadcrumb });
+    expect(
+      within(breadcrumb).getByRole('link', { name: copy.page.breadcrumbLists }),
+    ).toHaveAttribute('href', '/');
+    expect(within(breadcrumb).getByText('Compra semanal')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 1, name: 'Compra semanal' })).toBeVisible();
+    expect(screen.getByText('Lista de maria')).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Progreso de Compra semanal' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
+    expect(screen.getByText('1 de 2 comprados')).toBeVisible();
+  });
+
+  it.each([
+    ['a phone', false],
+    ['a PC', true],
+  ])(
+    'keeps members, share link, receipts and list actions reachable on %s',
+    async (_name, desktop) => {
+      const lists = new FakeShoppingLists();
+      const stored = lists.seed({ members: [JOAN] });
+      renderOn(lists, stored.id, desktop);
+
+      const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+      expect(within(panel).getByRole('region', { name: copy.members.title })).toBeVisible();
+      expect(within(panel).getByLabelText(copy.share.label)).toBeVisible();
+      expect(
+        await within(panel).findByRole('region', { name: es.receipts.section.title }),
+      ).toBeVisible();
+      expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+    },
+  );
+
+  it('shows the panel after the items in the page order', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderOn(lists, stored.id, false);
+
+    const items = await itemList();
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+
+    expect(items.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('lets the owner copy the link from an icon in the header on a phone (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed();
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: copy.page.share }));
+
+    expect(await screen.findAllByText(copy.share.copied)).not.toHaveLength(0);
+    await expect(navigator.clipboard.readText()).resolves.toBe(
+      `${window.location.origin}/join/${stored.shareToken}`,
+    );
+  });
+
+  it('shows no header share icon on a PC (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const owned = lists.seed();
+    renderOn(lists, owned.id, true);
+    await screen.findByRole('heading', { level: 1, name: 'Compra semanal' });
+    expect(screen.queryByRole('button', { name: copy.page.share })).not.toBeInTheDocument();
+  });
+
+  it('shows a member no header share icon (PD-168)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedSharedByJoan(lists);
+    renderOn(lists, stored.id, false);
+
+    await screen.findByRole('heading', { level: 1, name: 'Compra semanal' });
+    expect(screen.queryByRole('button', { name: copy.page.share })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListPageContainer: pending totals (E22.14)', () => {
+  function seedTwoSupermarkets(lists: FakeShoppingLists, overrides: Partial<StoredList> = {}) {
+    return lists.seed({
+      items: [product('milk', 0, MILK, 2), product('oil', 1, OIL)],
+      ...overrides,
+    });
+  }
+
+  function renderOn(lists: FakeShoppingLists, listId: string, desktop: boolean) {
+    return renderApp(`/lists/${listId}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists,
+      viewport: new FakeViewport(desktop),
+    });
+  }
+
+  it('shows the pending total and a row per supermarket in the side panel on a PC (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, true);
+
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+    const totals = within(panel).getByRole('region', { name: copy.totals.title });
+    expect(within(totals).getByText(copy.totals.pending)).toBeVisible();
+    expect(totals).toHaveTextContent(asShown(formatPrice(1050)));
+    expect(within(totals).getByText('Mercadona').closest('li')).toHaveTextContent(
+      asShown(formatPrice(250)),
+    );
+    expect(within(totals).getByText('Bonpreu').closest('li')).toHaveTextContent(
+      asShown(formatPrice(800)),
+    );
+    expect(
+      within(panel).queryByRole('button', { name: pendingToggleName }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows only the pending total on a phone until the bar is expanded (PD-156)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    const toggle = await screen.findByRole('button', { name: pendingToggleName });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent(asShown(formatPrice(1050)));
+    const bar = screen.getByRole('region', { name: copy.totals.title });
+    expect(within(bar).queryByText('Bonpreu')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('complementary', { name: copy.page.panel })).queryByRole('region', {
+        name: copy.totals.title,
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(bar).getByText('Bonpreu').closest('li')).toHaveTextContent(
+      asShown(formatPrice(800)),
+    );
+    await user.click(toggle);
+    expect(within(bar).queryByText('Bonpreu')).not.toBeInTheDocument();
+  });
+
+  it('keeps the note about unpriced items in the breakdown on a phone (PD-22, PD-120)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists, {
+      items: [product('milk', 0, MILK), product('gone', 1, { ...OIL, available: false })],
+    });
+    renderOn(lists, stored.id, false);
+
+    await userEvent.click(await screen.findByRole('button', { name: pendingToggleName }));
+
+    expect(screen.getByText(/Aceite de oliva/u, { selector: 'p' })).toHaveTextContent(
+      'No se incluyen en el total',
+    );
+  });
+
+  it('lowers the pending total when an item is checked (PD-120)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedTwoSupermarkets(lists);
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+    expect(await screen.findByRole('button', { name: pendingToggleName })).toHaveTextContent(
+      asShown(formatPrice(1050)),
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Aceite de oliva' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: pendingToggleName })).toHaveTextContent(
+        asShown(formatPrice(250)),
+      );
+    });
+  });
+});
+
+describe('ListPageContainer: the "Comprado" group (E22.15, PD-167)', () => {
+  const groupToggle = (count: number) =>
+    screen.findByRole('button', { name: copy.page.purchased.replace('{{count}}', String(count)) });
+
+  it('folds the checked items in a collapsed group at the end, with their count', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [
+        { ...product('bread', 0, BREAD), checked: true },
+        product('milk', 1, MILK),
+        { ...text('napkins', 2, 'servilletas'), checked: true },
+      ],
+    });
+    renderAt(lists, `/lists/${stored.id}`);
+    const user = userEvent.setup();
+
+    const toggle = await groupToggle(2);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(await shownItemNames()).toEqual(['Leche entera', 'Pan de molde', 'servilletas']);
+    await user.click(toggle);
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+  });
+
+  it('shows no group while nothing is checked', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    await itemList();
+
+    expect(screen.queryByRole('button', { name: /^Comprado/u })).not.toBeInTheDocument();
+  });
+
+  it('moves an item into the folded group when it is checked and updates the count', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('bread', 0, BREAD), product('milk', 1, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Pan de molde' }));
+
+    expect(await groupToggle(1)).toHaveAttribute('aria-expanded', 'false');
+    expect(await shownItemNames()).toEqual(['Leche entera']);
+  });
+
+  it('shows the count of items per section in its header', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({
+      items: [product('milk', 0, MILK), product('yogurt', 1, { ...MILK, id: 'y', name: 'Yogur' })],
+    });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    const list = await itemList();
+
+    expect(within(list).getByText('2')).toBeVisible();
+  });
+});
+
+describe('ListPageContainer: add field on a phone (E22.17)', () => {
+  it('keeps the add form stuck to the top of the screen below md only (PD-80)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
+    renderAt(lists, `/lists/${stored.id}`);
+
+    const form = (await screen.findByLabelText(copy.add.text)).closest('form');
+
+    expect(form?.parentElement).toHaveClass('sticky', 'top-0', 'md:static');
   });
 });

@@ -1,10 +1,15 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 
+import { Check } from 'lucide-react';
+
+import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { cn } from '@/shared/ui/lib/cn';
 
 export interface MenuAction {
   label: string;
   onSelect: () => void;
+  /** Set it on every action of a choice among several: the chosen one is checked. */
+  selected?: boolean;
 }
 
 interface MenuProps {
@@ -44,11 +49,13 @@ export function Menu({ label, actions, className }: MenuProps) {
         <li key={action.label} role="none">
           <button
             type="button"
-            role="menuitem"
+            role={action.selected === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={action.selected}
             onClick={action.onSelect}
             className="flex min-h-11 w-full items-center px-4 text-left font-sans text-base text-foreground hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
-            {action.label}
+            <span className="flex-1">{action.label}</span>
+            {action.selected === true ? <Icon icon={Check} /> : null}
           </button>
         </li>
       ))}
@@ -57,7 +64,7 @@ export function Menu({ label, actions, className }: MenuProps) {
 }
 
 function items(list: HTMLUListElement | null): HTMLElement[] {
-  return list === null ? [] : Array.from(list.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  return list === null ? [] : Array.from(list.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
 }
 
 function nextIndex(key: string, current: number, count: number): number | undefined {

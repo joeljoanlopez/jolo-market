@@ -7,6 +7,7 @@ import { Text } from '@/shared/ui/atoms/Text/Text';
 import { EmptyState } from '@/shared/ui/molecules/EmptyState/EmptyState';
 
 import type { ListSummary } from '../../domain/shoppingList';
+import { ListProgress } from './ListProgress';
 
 interface MyListsListProps {
   lists: ListSummary[];
@@ -50,47 +51,9 @@ export function MyListsList({ lists, onCreate }: MyListsListProps) {
               ? t('lists.mine.owned')
               : t('lists.mine.sharedBy', { username: list.ownerUsername })}
           </Text>
-          <Progress list={list} />
+          <ListProgress listName={list.name} checked={list.checkedCount} total={list.itemCount} />
         </Card>
       ))}
     </ul>
-  );
-}
-
-function Progress({ list }: { list: ListSummary }) {
-  const { t } = useTranslation();
-
-  if (list.itemCount === 0) {
-    return (
-      <Text as="span" size="sm" tone="muted">
-        {t('lists.mine.noItems')}
-      </Text>
-    );
-  }
-
-  const percent = Math.round((list.checkedCount / list.itemCount) * 100);
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <Text as="span" size="sm" tone="muted">
-          {t('lists.mine.progress', { checked: list.checkedCount, total: list.itemCount })}
-        </Text>
-        {list.checkedCount === list.itemCount && (
-          <span className="rounded-full bg-primary px-2 text-sm font-medium text-primary-foreground">
-            {t('lists.mine.complete')}
-          </span>
-        )}
-      </div>
-      <div
-        role="progressbar"
-        aria-label={t('lists.mine.progressLabel', { name: list.name })}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="h-2 overflow-hidden rounded-full bg-surface"
-      >
-        <div className="h-full bg-primary" style={{ width: `${String(percent)}%` }} />
-      </div>
-    </div>
   );
 }

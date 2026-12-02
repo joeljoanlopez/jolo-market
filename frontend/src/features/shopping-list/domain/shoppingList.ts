@@ -101,6 +101,11 @@ export function withItemChecked(
   };
 }
 
+/** What is still to buy across every supermarket (PD-120). */
+export function pendingTotalCents(totals: readonly SupermarketTotal[]): number {
+  return totals.reduce((sum, total) => sum + total.totalCents, 0);
+}
+
 /** Product items shown flagged and left out of the totals because they are unavailable (PD-22). */
 export function unpricedItems(items: readonly ListItem[]): ProductItem[] {
   return items.filter(

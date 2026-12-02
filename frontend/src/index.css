@@ -128,3 +128,8 @@
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Sits a bar right above the bottom navigation of a phone, whatever the home indicator (E22.14). */
+@utility bottom-nav {
+  bottom: calc(var(--spacing) * 14 + env(safe-area-inset-bottom));
+}

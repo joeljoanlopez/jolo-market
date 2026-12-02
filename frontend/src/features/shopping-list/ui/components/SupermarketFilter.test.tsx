@@ -59,4 +59,23 @@ describe('SupermarketFilter', () => {
 
     expect(onSelect.mock.calls).toEqual([['mercadona'], [null]]);
   });
+
+  it('shows a dot in the color of each supermarket instead of a badge (PD-158)', () => {
+    renderWithProviders(<SupermarketFilter chips={chips} selected={null} onSelect={vi.fn()} />);
+
+    const dot = screen.getByRole('button', { name: /Mercadona/u }).querySelector('[aria-hidden]');
+    expect(dot).toHaveClass('bg-mercadona', 'rounded-full');
+    expect(
+      screen.getByRole('button', { name: /Bonpreu/u }).querySelector('[aria-hidden]'),
+    ).toHaveClass('bg-bonpreu');
+  });
+
+  it('scrolls on its own below md, keeps every chip on one line and thumb-sized (PD-158)', () => {
+    renderWithProviders(<SupermarketFilter chips={chips} selected={null} onSelect={vi.fn()} />);
+
+    const group = screen.getByRole('group', { name: copy.label });
+    expect(group).toHaveClass('overflow-x-auto', 'md:flex-wrap');
+    expect(screen.getByRole('button', { name: copy.all })).toHaveClass('h-11', 'shrink-0');
+    expect(screen.getByRole('button', { name: /Bonpreu/u })).toHaveClass('h-11', 'shrink-0');
+  });
 });

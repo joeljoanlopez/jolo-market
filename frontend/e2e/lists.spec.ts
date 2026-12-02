@@ -43,6 +43,11 @@ function item(page: Page, name: string) {
     .getByRole('checkbox', { name, exact: true });
 }
 
+/** The toggle of the folded group of checked items (PD-167). */
+function purchasedToggle(page: Page) {
+  return page.getByRole('button', { name: /^Comprado \(\d+\)$/u });
+}
+
 async function addItem(page: Page, text: string, quantity: string) {
   await page.getByLabel(lists.add.text, { exact: true }).fill(text);
   await page.getByLabel(lists.add.quantity, { exact: true }).fill(quantity);
@@ -89,7 +94,10 @@ test('two users share a list through its link, see each other’s changes, and a
   await expect(item(page, 'leche')).toBeVisible(POLL);
   // The optimistic check lands after an in-flight poll is cancelled, so assert instead of check().
   await item(page, 'pan').click();
+  // Checked items go to the folded "Comprado" group (PD-167).
+  await purchasedToggle(page).click();
   await expect(item(page, 'pan')).toBeChecked();
+  await purchasedToggle(memberPage).click(POLL);
   await expect(item(memberPage, 'pan')).toBeChecked(POLL);
 
   // 5. A regenerates the link: the old one stops working, B stays a member.
@@ -267,7 +275,8 @@ test('a user sees product images in the suggestions and the list, and opens a pr
   await page.goBack();
   await expect(page).toHaveURL(listUrl);
   await addItem(page, 'pan', '1');
-  await expect(row(page, 'pan').getByRole('img', { includeHidden: true })).toHaveCount(0);
+  // The row's "⋯" icon is an svg too, so only the product image and its placeholder count.
+  await expect(row(page, 'pan').locator('img, [role="img"]')).toHaveCount(0);
 });
 
 function section(page: Page, name: string) {
@@ -308,8 +317,10 @@ test('a user sees a list grouped by section, moves an item to another section an
 
   // 2. The free-text item moves to the section chosen, and stays there after a reload (PD-92).
   await page
-    .getByRole('combobox', { name: lists.item.section.replace('{{name}}', 'servilletas') })
-    .selectOption({ label: sections.household });
+    .getByRole('button', { name: lists.item.menu.replace('{{name}}', 'servilletas') })
+    .click();
+  await page.getByRole('menuitem', { name: lists.item.changeSection }).click();
+  await page.getByRole('menuitemradio', { name: sections.household }).click();
   await expect(sectionHeaders(page)).toHaveText([sections['dairy-and-eggs'], sections.household]);
   await page.reload();
   await expect(sectionHeaders(page)).toHaveText([sections['dairy-and-eggs'], sections.household]);
@@ -321,6 +332,8 @@ test('a user sees a list grouped by section, moves an item to another section an
   // The row moves to the checked block, so it is clicked rather than `check()`ed (a new element).
   await item(page, 'Leche entera').click();
   await expect(sectionHeaders(page)).toHaveText([sections.household]);
+  // The checked block is folded until it is opened (PD-167).
+  await purchasedToggle(page).click();
   const boxes = page.getByRole('list', { name: lists.page.items }).getByRole('checkbox');
   await expect(boxes).toHaveCount(2);
   await expect(boxes.nth(0)).toHaveAccessibleName('servilletas');
@@ -352,6 +365,8 @@ test('a user checks a product and sees the total of its supermarket drop to zero
   await expect(mercadonaRow).not.toContainText(zero);
 
   await item(page, 'Leche entera').click();
+  // The checked item goes to the folded "Comprado" group (PD-167).
+  await purchasedToggle(page).click();
   await expect(item(page, 'Leche entera')).toBeChecked();
   await expect(mercadonaRow).toContainText(zero);
   await expect(mercadonaChip).toContainText(zero);
