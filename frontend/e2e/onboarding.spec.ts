@@ -76,7 +76,8 @@ test('an admin sets up the instance, creates a user who activates their account 
 
   // 2. The admin creates a user and copies the activation link, shown once.
   const username = `e2e-user-${String(Date.now() % 1_000_000)}`;
-  await page.getByRole('link', { name: es.admin.users.nav }).click();
+  await page.getByRole('button', { name: es.auth.userMenu.open }).click();
+  await page.getByRole('link', { name: es.auth.userMenu.admin }).click();
   await page.getByLabel(es.admin.users.create.username, { exact: true }).fill(username);
   await page.getByRole('button', { name: es.admin.users.create.submit }).click();
   const link = await page.getByLabel(es.admin.users.link.label, { exact: true }).inputValue();
@@ -93,13 +94,15 @@ test('an admin sets up the instance, creates a user who activates their account 
   const { secret, usedAt } = await activate(userPage, password);
 
   // 4. They log out, then log in again with the password and a TOTP code.
-  await userPage.getByRole('button', { name: es.auth.session.logOut }).click();
+  await userPage.getByRole('button', { name: es.auth.userMenu.open }).click();
+  await userPage.getByRole('button', { name: es.auth.userMenu.logOut }).click();
   await expect(userPage).toHaveURL('/login');
   await logIn(userPage, username, password, await nextUnusedCode(secret, usedAt));
 
   await expect(userPage.getByRole('heading', { level: 1, name: es.home.title })).toBeVisible();
-  await expect(userPage.getByRole('banner')).toContainText(username);
+  await userPage.getByRole('button', { name: es.auth.userMenu.open }).click();
+  await expect(userPage.getByText(username, { exact: true })).toBeVisible();
   // A USER sees no admin entry point (PD-15).
-  await expect(userPage.getByRole('link', { name: es.admin.users.nav })).toHaveCount(0);
+  await expect(userPage.getByRole('link', { name: es.auth.userMenu.admin })).toHaveCount(0);
   await userContext.close();
 });

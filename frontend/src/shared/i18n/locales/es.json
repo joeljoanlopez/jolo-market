@@ -82,9 +82,7 @@
     "session": {
       "error": "No se ha podido comprobar tu sesión.",
       "retry": "Reintentar",
-      "logOut": "Cerrar sesión",
-      "logOutFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo.",
-      "adminNav": "Administración"
+      "logOutFailed": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
     },
     "login": {
       "title": "Iniciar sesión",
@@ -137,7 +135,6 @@
       "failed": "No se ha podido crear el administrador. Inténtalo de nuevo."
     },
     "profile": {
-      "nav": "Mi perfil",
       "title": "Mi perfil",
       "tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
       "failed": "No se ha podido guardar el cambio. Inténtalo de nuevo.",
@@ -165,11 +162,17 @@
         "codeInvalid": "El código no es válido. Usa el código que muestra la app nueva.",
         "expired": "El cambio de app ya no está en curso. Empieza de nuevo."
       }
+    },
+    "userMenu": {
+      "open": "Menú de usuario",
+      "close": "Cerrar",
+      "profile": "Perfil",
+      "admin": "Administración",
+      "logOut": "Salir"
     }
   },
   "admin": {
     "users": {
-      "nav": "Usuarios",
       "title": "Usuarios",
       "loading": "Cargando usuarios…",
       "loadFailed": "No se han podido cargar los usuarios.",

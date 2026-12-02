@@ -1,23 +1,28 @@
-import { useCurrentUser } from '../../application/useCurrentUser';
-import { isAdmin } from '../../domain/currentUser';
-import { useLogout } from '../../application/useLogout';
-import { SessionMenu } from '../components/SessionMenu';
+import { useThemePreference } from '@/features/theme/application/useThemePreference';
 
-/** The session part of the app header: who is logged in and the logout button. */
-export function SessionMenuContainer() {
+import { useCurrentUser } from '../../application/useCurrentUser';
+import { useLogout } from '../../application/useLogout';
+import { isAdmin } from '../../domain/currentUser';
+import { UserMenu } from '../components/UserMenu';
+
+/** The avatar menu of the app bars: the session, the theme and logout. */
+export function UserMenuContainer() {
   const session = useCurrentUser();
   const logout = useLogout();
+  const { preference, setPreference } = useThemePreference();
 
   if (session.status !== 'authenticated') {
     return null;
   }
 
   return (
-    <SessionMenu
+    <UserMenu
       username={session.user.username}
       showAdminLinks={isAdmin(session.user)}
+      theme={preference}
       pending={logout.pending}
       failed={logout.failed}
+      onThemeChange={setPreference}
       onLogOut={logout.logOut}
     />
   );

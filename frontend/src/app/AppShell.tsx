@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
-import { SessionMenuContainer } from '@/features/auth/ui/containers/SessionMenuContainer';
-import { ThemeSelectContainer } from '@/features/theme/ui/containers/ThemeSelectContainer';
+import { UserMenuContainer } from '@/features/auth/ui/containers/UserMenuContainer';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 export function AppShell() {
@@ -15,8 +14,7 @@ export function AppShell() {
           {t('app.name')}
         </Text>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <ThemeSelectContainer />
-          <SessionMenuContainer />
+          <UserMenuContainer />
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8">

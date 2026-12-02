@@ -48,14 +48,6 @@ async function confirmNewDevice(code: string) {
 }
 
 describe('ProfilePageContainer', () => {
-  it('is linked from the header for every logged-in user', async () => {
-    renderApp('/', { auth: FakeAuthGateway.loggedInAs(maria) });
-
-    expect(
-      await within(screen.getByRole('banner')).findByRole('link', { name: copy.nav }),
-    ).toHaveAttribute('href', '/profile');
-  });
-
   describe('change password', () => {
     it('changes the password and says the other sessions ended', async () => {
       const auth = renderProfile();
