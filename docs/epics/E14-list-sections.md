@@ -2,7 +2,7 @@
 
 **Goal:** the owner and the members of a shopping list see its pending items grouped by store section (Fruta y verdura, Lácteos y huevos, Despensa…), in a fixed order that follows a typical walk through the store, so they can shop section by section. A product's section comes from its catalog category, and any member can change the section of any item. Requested in [issue #65](https://github.com/joeljoanlopez/jolo-market/issues/65).
 
-Related decisions: PD-3, PD-7, PD-8, PD-22, PD-43, PD-45, PD-58, PD-60, PD-61, PD-85, PD-90, PD-91, PD-92, PD-93, PD-94, PD-95, PD-96, PD-116, PD-117, PD-118, PD-119.
+Related decisions: PD-3, PD-7, PD-8, PD-22, PD-43, PD-45, PD-58, PD-60, PD-61, PD-85, PD-90, PD-91, PD-92, PD-93, PD-94, PD-95, PD-96, PD-116, PD-117, PD-118, PD-119, PD-165, PD-166.
 
 ## Acceptance criteria
 
@@ -45,8 +45,9 @@ Related decisions: PD-3, PD-7, PD-8, PD-22, PD-43, PD-45, PD-58, PD-60, PD-61, P
 
 ### Mapping of the real chains
 
-- [ ] E14.7 Extend `SectionMapping` for Mercadona, Bonpreu i Esclat and Aldi. Input: the output of `app:catalog:unmapped-categories` on the product owner's real catalog, which the product owner provides (tests never call the real stores). Map by the most specific prefix where a top category mixes sections (Bonpreu "Frescos"). Bonpreu promotion paths ("Ofertes > …") stay in "Otros" (PD-92 lets members fix those items). Unit tests cover a sample of each chain, including the recorded fixture categories in `backend/tests/Fixtures/`. The product owner reviews the mapping in the pull request.
+- [x] E14.7 Extend `SectionMapping` for Mercadona, Bonpreu i Esclat and Aldi. Input: the output of `app:catalog:unmapped-categories` on the product owner's real catalog, which the product owner provides (tests never call the real stores). Map by the most specific prefix where a top category mixes sections (Bonpreu "Frescos"). Bonpreu promotion paths ("Ofertes > …") stay in "Otros" (PD-92 lets members fix those items). Unit tests cover a sample of each chain, including the recorded fixture categories in `backend/tests/Fixtures/`. The product owner reviews the mapping in the pull request.
   - Note: this container cannot reach the product owner's instance, so the rest of the epic is built first; the product owner then runs `make unmapped-categories` on their real catalog and pastes the output in the pull request, and the mapping is written in the same pull request. Until then this task stays unticked (confirmed by the product owner on 2026-11-27).
+  - Note: written on 2026-12-02 from the output of `make unmapped-categories` on the product owner's catalog. Non-food products stay in "Otros" (PD-165) and prepared dishes and Christmas sweets go to "Despensa" (PD-166). Promotion paths ("Ofertes"), "Novetats", "Productes Km0" and "Acció solidària" stay in "Otros".
 
 ### Frontend (domain and infrastructure)
 
