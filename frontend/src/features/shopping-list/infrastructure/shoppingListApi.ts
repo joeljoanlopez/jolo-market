@@ -97,6 +97,7 @@ function toSummary(value: unknown): ListSummary {
     role: role(json.role, 'list.role'),
     ownerUsername: string(json.ownerUsername, 'list.ownerUsername'),
     itemCount: integer(json.itemCount, 'list.itemCount'),
+    checkedCount: integer(json.checkedCount, 'list.checkedCount'),
     updatedAt: date(json.updatedAt, 'list.updatedAt'),
   };
 }

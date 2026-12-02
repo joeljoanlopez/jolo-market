@@ -12,6 +12,8 @@ interface CreateListFormProps {
   pending: boolean;
   onNameChange: (name: string) => void;
   onSubmit: () => void;
+  /** Closes the form without creating anything (PD-164). */
+  onCancel: () => void;
 }
 
 export function CreateListForm({
@@ -20,6 +22,7 @@ export function CreateListForm({
   pending,
   onNameChange,
   onSubmit,
+  onCancel,
 }: CreateListFormProps) {
   const { t } = useTranslation();
 
@@ -38,15 +41,22 @@ export function CreateListForm({
           value={name}
           maxLength={MAX_LIST_NAME_LENGTH}
           autoComplete="off"
+          // The form only exists after the user asked for it, so moving focus here is expected (PD-164).
+          autoFocus
           {...(error === null ? {} : { error })}
           onChange={(event) => {
             onNameChange(event.target.value);
           }}
         />
       </div>
-      <Button type="submit" disabled={pending}>
-        {t('lists.create.submit')}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} className="h-11">
+          {t('lists.create.submit')}
+        </Button>
+        <Button variant="secondary" className="h-11" onClick={onCancel}>
+          {t('lists.create.cancel')}
+        </Button>
+      </div>
     </form>
   );
 }

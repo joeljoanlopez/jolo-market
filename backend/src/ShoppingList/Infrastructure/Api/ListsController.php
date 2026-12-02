@@ -43,6 +43,7 @@ final readonly class ListsController
                 'role' => $list->role,
                 'ownerUsername' => $list->ownerUsername,
                 'itemCount' => $list->itemCount,
+                'checkedCount' => $list->checkedCount,
                 'updatedAt' => $list->updatedAt->format(\DATE_ATOM),
             ],
             ($this->getMyLists)(new GetMyListsQuery($actor->getUserIdentifier())),

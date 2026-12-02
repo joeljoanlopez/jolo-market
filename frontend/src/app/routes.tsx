@@ -8,7 +8,7 @@ import { SetupPageContainer } from '@/features/auth/ui/containers/SetupPageConta
 import type { Product } from '@/features/catalog/domain/product';
 import { ProductPageContainer } from '@/features/catalog/ui/containers/ProductPageContainer';
 import { SearchPageContainer } from '@/features/catalog/ui/containers/SearchPageContainer';
-import { HomePage } from '@/features/home/ui/components/HomePage';
+
 import { ListReceiptsContainer } from '@/features/receipts/ui/containers/ListReceiptsContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
 import { AddToListContainer } from '@/features/shopping-list/ui/containers/AddToListContainer';
@@ -17,6 +17,7 @@ import { JoinPageContainer } from '@/features/shopping-list/ui/containers/JoinPa
 import { ListPageContainer } from '@/features/shopping-list/ui/containers/ListPageContainer';
 
 import { AppShell } from './AppShell';
+import { HomeRoute } from './HomeRoute';
 import { RequireAdmin } from './guards/RequireAdmin';
 import { RequireAuth } from './guards/RequireAuth';
 import { RequireSetupDone } from './guards/RequireSetupDone';
@@ -51,7 +52,7 @@ export const routes: RouteObject[] = [
           {
             element: <RequireAuth />,
             children: [
-              { index: true, element: <HomePage /> },
+              { index: true, element: <HomeRoute /> },
               {
                 path: 'search',
                 element: (

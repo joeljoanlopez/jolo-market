@@ -62,9 +62,9 @@ final class ListsAndJoinApiTest extends ShoppingListApiTestCase
         self::assertIsArray($lists[0]);
         self::assertIsArray($lists[1]);
         self::assertSame($joans, $lists[0]['id']);
-        self::assertSame(['De Joan', 'owner', 'joan', 0], [$lists[0]['name'], $lists[0]['role'], $lists[0]['ownerUsername'], $lists[0]['itemCount']]);
+        self::assertSame(['De Joan', 'owner', 'joan', 0, 0], [$lists[0]['name'], $lists[0]['role'], $lists[0]['ownerUsername'], $lists[0]['itemCount'], $lists[0]['checkedCount']]);
         self::assertSame(
-            ['id' => self::LIST, 'name' => 'Compra semanal', 'role' => 'member', 'ownerUsername' => 'maria', 'itemCount' => 1],
+            ['id' => self::LIST, 'name' => 'Compra semanal', 'role' => 'member', 'ownerUsername' => 'maria', 'itemCount' => 1, 'checkedCount' => 0],
             array_diff_key($lists[1], ['updatedAt' => true]),
         );
         self::assertIsString($lists[1]['updatedAt']);

@@ -16,7 +16,7 @@ import { HomePage } from './HomePage';
 function renderHome() {
   const router = createMemoryRouter(
     [
-      { path: '/', element: <HomePage /> },
+      { path: '/', element: <HomePage username="maria" /> },
       { path: '/search', element: null },
     ],
     { initialEntries: ['/'] },
@@ -34,6 +34,12 @@ function renderHome() {
 }
 
 describe('HomePage', () => {
+  it('greets the user by name', () => {
+    renderHome();
+
+    expect(screen.getByText(es.home.greeting.replace('{{username}}', 'maria'))).toBeVisible();
+  });
+
   it('shows the title and description in Spanish', () => {
     renderHome();
 

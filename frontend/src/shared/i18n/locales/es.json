@@ -4,6 +4,7 @@
     "loading": "Cargando…"
   },
   "home": {
+    "greeting": "Hola, {{username}}",
     "title": "Compara precios y comparte tu lista de la compra",
     "description": "Busca productos en varios supermercados y compara su precio por kilo, litro o unidad.",
     "searchLabel": "Buscar productos",
@@ -236,13 +237,19 @@
       "loading": "Cargando tus listas…",
       "loadFailed": "No se han podido cargar tus listas.",
       "retry": "Reintentar",
-      "empty": "Aún no tienes listas. Crea una o abre un enlace que te hayan compartido.",
+      "empty": "Aún no tienes listas",
+      "emptyHint": "Crea una o abre un enlace que te hayan compartido.",
+      "createFirst": "Crear mi primera lista",
       "owned": "Tuya",
       "sharedBy": "Compartida por {{username}}",
-      "itemCount_one": "{{count}} elemento",
-      "itemCount_other": "{{count}} elementos"
+      "progress": "{{checked}} de {{total}} comprados",
+      "progressLabel": "Progreso de {{name}}",
+      "noItems": "Lista vacía",
+      "complete": "Completa"
     },
     "create": {
+      "open": "Nueva lista",
+      "cancel": "Cancelar",
       "name": "Nombre de la nueva lista",
       "submit": "Crear lista",
       "invalid": "El nombre debe tener entre 1 y 80 caracteres.",

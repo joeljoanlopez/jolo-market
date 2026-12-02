@@ -10,6 +10,8 @@ export interface ListSummary {
   role: ListRole;
   ownerUsername: string;
   itemCount: number;
+  /** How many of the items are checked (PD-160). */
+  checkedCount: number;
   updatedAt: Date;
 }
 
