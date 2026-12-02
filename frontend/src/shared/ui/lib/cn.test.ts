@@ -24,4 +24,13 @@ describe('cn', () => {
   it('treats theme font sizes as font sizes', () => {
     expect(cn('text-sm', 'text-lg')).toBe('text-lg');
   });
+
+  it('treats the theme radii as radii, the larger one included', () => {
+    expect(cn('rounded-lg', 'rounded-xl')).toBe('rounded-xl');
+  });
+
+  it('treats the elevation tokens as shadows', () => {
+    expect(cn('shadow-sm', 'shadow-lg')).toBe('shadow-lg');
+    expect(cn('shadow-md', 'hover:shadow-lg')).toBe('shadow-md hover:shadow-lg');
+  });
 });

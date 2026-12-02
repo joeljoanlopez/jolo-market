@@ -62,6 +62,16 @@ function color(tokens: Map<string, string>, name: string): string {
   return value;
 }
 
+/** Text on the elevated surfaces: cards and menus sit on `surface`, over a `background` card (PD-158). */
+const elevatedPairs: [text: string, background: string][] = [
+  ['foreground', 'surface'],
+  ['foreground', 'background'],
+  ['muted', 'surface'],
+  ['muted', 'background'],
+];
+
+const shadowLevels = ['sm', 'md', 'lg'];
+
 describe('theme tokens', () => {
   it.each(supermarkets)('defines a color and a readable foreground for %s', (supermarket) => {
     expect(css).toContain(`--color-${supermarket}:`);
@@ -79,8 +89,26 @@ describe('theme tokens', () => {
     },
   );
 
+  it.each(shadowLevels)('defines the elevation token --shadow-%s (PD-158)', (level) => {
+    expect(block('@theme')).toMatch(new RegExp(`--shadow-${level}:\\s*[^;]+;`));
+  });
+
+  it('replaces the default shadow scale, so only elevation tokens exist', () => {
+    expect(css).toContain('--shadow-*: initial;');
+  });
+
+  it('defines the larger radius of cards and sheets (PD-158)', () => {
+    expect(block('@theme')).toMatch(/--radius-xl:\s*[^;]+;/);
+  });
+
   describe('light theme', () => {
     const light = colorTokens('@theme');
+
+    it.each(elevatedPairs)('elevated %s on %s reaches WCAG AA contrast', (text, background) => {
+      expect(contrastRatio(color(light, text), color(light, background))).toBeGreaterThanOrEqual(
+        AA,
+      );
+    });
 
     it.each(pairs)('%s on %s reaches WCAG AA contrast', (text, background) => {
       expect(contrastRatio(color(light, text), color(light, background))).toBeGreaterThanOrEqual(
@@ -96,6 +124,14 @@ describe('theme tokens', () => {
     it('gives every color token but the fixed ones a dark value', () => {
       const themed = [...light.keys()].filter((name) => !FIXED_TOKENS.includes(name));
       expect([...dark.keys()].sort()).toEqual(themed.sort());
+    });
+
+    it.each(shadowLevels)('redefines --shadow-%s for the dark theme', (level) => {
+      expect(block(DARK_SELECTOR)).toMatch(new RegExp(`--shadow-${level}:\\s*[^;]+;`));
+    });
+
+    it.each(elevatedPairs)('elevated %s on %s reaches WCAG AA contrast', (text, background) => {
+      expect(contrastRatio(color(dark, text), color(dark, background))).toBeGreaterThanOrEqual(AA);
     });
 
     it('keeps the QR code dark on light (PD-78)', () => {

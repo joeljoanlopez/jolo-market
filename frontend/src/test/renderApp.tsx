@@ -10,6 +10,7 @@ import { FakeReceiptsApi } from './FakeReceiptsApi';
 import { FakeShoppingLists } from './FakeShoppingLists';
 import { FakeSystemColorScheme } from './FakeSystemColorScheme';
 import { FakeUserAdministration } from './FakeUserAdministration';
+import { FakeViewport } from './FakeViewport';
 import { testI18n } from './i18n';
 import { InMemoryThemePreferenceStore } from './InMemoryThemePreferenceStore';
 import { createTestQueryClient } from './render';
@@ -22,6 +23,8 @@ interface RenderAppOptions {
   receipts?: FakeReceiptsApi;
   themeStore?: InMemoryThemePreferenceStore;
   systemColorScheme?: FakeSystemColorScheme;
+  /** A phone unless told otherwise. */
+  viewport?: FakeViewport;
   routes?: RouteObject[];
 }
 
@@ -36,6 +39,7 @@ export function renderApp(
     receipts = new FakeReceiptsApi(),
     themeStore = new InMemoryThemePreferenceStore(),
     systemColorScheme = new FakeSystemColorScheme(),
+    viewport = new FakeViewport(),
     routes = appRoutes,
   }: RenderAppOptions = {},
 ) {
@@ -52,6 +56,7 @@ export function renderApp(
       receipts={receipts}
       themePreferenceStore={themeStore}
       systemColorScheme={systemColorScheme}
+      viewport={viewport}
     />,
   );
   return router;

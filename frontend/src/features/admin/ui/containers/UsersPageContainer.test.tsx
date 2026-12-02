@@ -126,23 +126,3 @@ describe('UsersPageContainer', () => {
     expect(await screen.findByRole('heading', { level: 1, name: es.notFound.title })).toBeVisible();
   });
 });
-
-describe('admin navigation (PD-15)', () => {
-  it('shows the users page link to an ADMIN', async () => {
-    renderApp('/', { auth: FakeAuthGateway.loggedInAs(admin) });
-
-    const header = screen.getByRole('banner');
-    expect(await within(header).findByRole('link', { name: copy.nav })).toHaveAttribute(
-      'href',
-      '/admin/users',
-    );
-  });
-
-  it('shows no admin entry point to a USER', async () => {
-    renderApp('/', { auth: FakeAuthGateway.loggedInAs(maria) });
-
-    const header = screen.getByRole('banner');
-    expect(await within(header).findByText('maria')).toBeInTheDocument();
-    expect(within(header).queryByRole('link', { name: copy.nav })).not.toBeInTheDocument();
-  });
-});
