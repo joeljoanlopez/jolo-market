@@ -308,11 +308,14 @@ Allowed cross-context paths today: ShoppingList Infrastructure → Catalog Appli
 | **Identity** | Users, roles, activation links, password, mandatory TOTP 2FA, login. | `User` |
 | **ShoppingList** | Lists with owner and members, joining through the secret link, items (free text or product reference), checking items, per-supermarket totals. | `ShoppingList` |
 | **Receipts** | Photos of supermarket receipts uploaded to a list, read into drafts, reviewed, linked to products and confirmed; the shared "text → product" memory; the spending of a list per month and supermarket (E10). | `Receipt` |
+| **Recipes** | Each user's recipe book: recipes with free-text or product ingredients, shared by secret link or by linking them to lists, duplicated, and copied to the items of a list (E18). | `Recipe` |
 | **Shared** | Shared kernel: `Money`, `Uuid`, `UserId`, `Clock`, base exceptions. Kept minimal. | — |
 
 `ShoppingList` reads product data (name, price, supermarket) through a **Catalog query port** (`ProductCatalog` interface in ShoppingList's Application layer, implemented in Infrastructure by calling Catalog's application query service). It never imports Catalog domain classes.
 
 `Receipts` reaches the other contexts only through ports of its Application layer: `ListAccess` (ShoppingList's `CheckListAccessHandler`: owner or member, PD-63), `ReceiptProductCatalog` (Catalog's `SuggestProductsHandler` and `GetProductsHandler`), `ReceiptSupermarkets` (Catalog's `ListSupermarketsHandler`) and `ReceiptUserDirectory` (Identity's `FindUsernamesHandler`). ShoppingList knows nothing about receipts: deleting a list publishes the `ShoppingListDeleted` application event through its `ShoppingListEvents` port, and Receipts handles it in the worker.
+
+`Recipes` reaches the other contexts only through ports of its Application layer: `UserLists` (ShoppingList's `GetMyListsHandler` and `CheckListAccessHandler`: the lists a user owns or has joined), `ListItems` (ShoppingList's `AddIngredientsHandler`, which owns the rule of what a list already has, PD-135), `RecipeProductCatalog` (Catalog's `GetProductsHandler`) and `RecipeUserDirectory` (Identity's `FindUsernamesHandler`). ShoppingList knows nothing about recipes: Recipes handles `ShoppingListDeleted` and `ShoppingListMemberLeft` (a member left or was removed) in the worker to unlink recipes (PD-139, PD-170).
 
 `ShoppingList` only knows users by `UserId` (shared kernel). The current user reaches use cases as an explicit `actorId` in each command/query. Use cases never read Symfony's security token; the controller extracts the id and passes it in. Display names of members are read through a `UserDirectory` port implemented on top of Identity's application query service.
 
@@ -473,6 +476,37 @@ ReceiptLine (entity)
 
 **Catalog query API for receipts:** `SuggestProductsHandler` (E10.7): a receipt text and a supermarket give its most similar products, available or not. `WordPrefixSimilarity` (Catalog domain service) counts the query words that match the start of a word in the name or brand, ignoring case, accents and punctuation (`ENT.` → "Entera"); ties go by name. `DbalSuggestionCandidates` returns the products of the supermarket whose name or brand contains any of the words (a superset, at most 200, those with more words first), which the handler scores.
 
+### Recipes
+
+```text
+Recipe (aggregate root, E18)
+  id: RecipeId
+  ownerId: UserId
+  name: RecipeName                  1–80 characters after trimming (PD-132)
+  shareToken: ShareToken            secret of the link, like a list's (PD-136)
+  recipients: Recipient[]           userId + joinedAt, in join order; never the owner
+  ingredients: Ingredient[]         at most 50, in the order added (PD-132)
+  linkedListIds: ListId[]           lists of ShoppingList it is shared with (PD-139)
+  version                           optimistic lock and ETag, like lists (PD-43, PD-174)
+
+Ingredient (entity)
+  id, content: FreeTextIngredient (IngredientText, 1–120) | ProductIngredient (ProductId)
+  quantity: IngredientQuantity      1–99 (PD-133)
+```
+
+- `rename`, `addFreeTextIngredient` (always a new ingredient), `addProductIngredient` (a product already there gets the quantity added; above 99 is `InvalidIngredientQuantity`, 422), `changeIngredientQuantity` and `removeIngredient` have no actor: who may edit depends on list membership, which the application checks. The 51st ingredient is `TooManyIngredients` (422).
+- `join` is idempotent and a no-op for the owner; `leave` is `OwnerCannotLeaveRecipe` for the owner and `NotARecipient` for anyone who does not follow it by link (both 409). `removeRecipient`, `regenerateShareToken`, `delete`, `linkToList` and `unlinkFromList` are owner-only (`RecipeNotFound` otherwise, PD-15); removing someone who is not a recipient is `RecipientNotFound` (404). `forgetList` drops a link without an actor, for a list that was deleted or that the owner left (PD-170). `duplicate` builds a new, unshared and unlinked recipe of another owner with the same name and ingredients (PD-171).
+
+**Ports (Recipes Domain):** `RecipeRepository` (`save` with the version check, throwing `RecipeChangedConcurrently`; `remove`; `findById`; `findByShareToken`; `findByUser`, owned or followed; `findLinkedToLists`) and `ShareTokenGenerator`. **Ports (Recipes Application):** `UserLists` (`listsOf(userId)`, `canAccess(userId, listId)`), `ListItems` (`addIngredients(actor, listId, ingredients)` → `AddedToList`), `RecipeProductCatalog` and `RecipeUserDirectory`.
+
+**Access** (`RecipeAccess`): the owner, a recipient, or a user of a list the recipe is linked to (role `owner`, `recipient` or `list`; a recipient who is also in a linked list is a `recipient`). List membership is asked to ShoppingList on every request, so it follows the list: joining gives access, leaving takes it away. Anyone else gets `RecipeNotFound` (404).
+
+**Use cases** (`Recipes\Application`), each with an explicit `actorId`: `CreateRecipe`, `JoinRecipe` (unknown, malformed or regenerated token → `RecipeLinkNotValid`, 404), `ManageRecipe/{RenameRecipe, DeleteRecipe, LeaveRecipe, RemoveRecipient, RegenerateRecipeShareToken, DuplicateRecipe}`, `LinkLists/{LinkRecipeToList, UnlinkRecipeFromList, RemoveLinksOfList, UnlinkOwnerRecipesFromList}` (linking needs a list the owner owns or has joined, else `RecipeListNotFound`, 404), `EditIngredients/{AddIngredient, UpdateIngredient, RemoveIngredient}` (adding a product checks it is available, else `ProductNotAvailable`, 422), `AddRecipeToList` (PD-135; the recipe does not change) and the queries `GetMyRecipes` (`mine` and `shared`, ordered by name ignoring case and accents, each with the viewer's lists it is linked to) and `GetRecipe` (products read fresh from the catalog; the share token, the recipients and the linked lists only for the owner). Changes go through `RecipeUpdater`, which runs the operation again on a fresh copy when someone else saved first, up to 5 attempts (PD-43).
+
+**ShoppingList query API for recipes:** `EditItems/AddIngredientsHandler` (E18.5) adds a batch of ingredients in one saved change and answers `{added, alreadyInList, unavailable}`; `ShoppingList::holdsUnchecked` decides what is already there (PD-135). `LeaveList` and `RemoveMember` publish `ShoppingListMemberLeft` after saving (PD-170).
+
+**Adapters (Recipes Infrastructure):** `DbalRecipeRepository` (`UPDATE … WHERE version = :loaded`, then recipients, ingredients and links rewritten in the same transaction), `RandomShareTokenGenerator`, `ShoppingListUserLists`, `ShoppingListListItems`, `CatalogRecipeProductCatalog`, `IdentityRecipeUserDirectory`, the Messenger handlers `ShoppingListDeletedMessageHandler` and `ShoppingListMemberLeftMessageHandler`, and the API controllers.
+
 ## Backend structure
 
 ```text
@@ -510,6 +544,8 @@ backend/
 │   │   ├── Domain/ Application/ Infrastructure/   # same layout
 │   ├── Receipts/
 │   │   ├── Domain/ Application/ Infrastructure/   # same layout; Infrastructure/{Api, Persistence/Dbal, Storage, Messenger, Reading, ShoppingList, Catalog, Identity}
+│   ├── Recipes/
+│   │   ├── Domain/ Application/ Infrastructure/   # same layout; Infrastructure/{Api, Persistence/Dbal, Security, Messenger, ShoppingList, Catalog, Identity}
 │   └── Shared/
 │       ├── Domain/              # Clock port, ValueObject/ (Money, Currency, Uuid), Exception/ (PD-18; Unavailable → 503)
 │       ├── Application/
@@ -775,6 +811,14 @@ Security wiring (E3.17 to E3.19, technical decision confirmed by the product own
 5. Confirming stores "text → product" of the linked lines (the last confirmation wins); the receipt then counts in the spending of its month (PD-70). Confirming changes neither the list items nor the catalog (PD-71).
 6. Deleting a receipt deletes its photo (PD-129). Deleting a list publishes `ShoppingListDeleted`, and the worker removes its receipts and photos (PD-63).
 
+### 7. Recipes (E18)
+
+1. `POST /api/recipes` creates a recipe owned by the current user; ingredients are added with `POST /api/recipes/{id}/ingredients`.
+2. The owner shares it with its link `/recipes/join/{shareToken}`: a logged-in user opening it calls `POST /api/recipes/join/{shareToken}` and gets it in "shared with me" (PD-136). Or the owner links it to one of their lists with `PUT /api/recipes/{id}/lists/{listId}`, and every user of that list gets it while they are in the list (PD-139).
+3. The owner, the recipients and the list users edit the same recipe; the recipe page polls `GET /api/recipes/{id}` with its ETag like an open list (PD-174).
+4. "Añadir a la lista" calls `POST /api/recipes/{id}/add-to-list` with the chosen list: ShoppingList adds the ingredients the list does not have unchecked and skips the unavailable products, in one change, and answers how many it added and skipped (PD-135).
+5. Deleting a list publishes `ShoppingListDeleted`, and a member leaving or being removed publishes `ShoppingListMemberLeft`; the worker unlinks the recipes of that list, or the recipes that member owns from it (PD-139, PD-170). The recipes are never deleted.
+
 ## HTTP API (draft)
 
 JSON over REST under `/api`. Errors use RFC 9457 `application/problem+json` (PD-18):
@@ -849,6 +893,22 @@ All routes require a fully authenticated session (login + 2FA) except those mark
 | DELETE | `/api/lists/{id}/receipts/{receiptId}/lines/{lineId}/product` | Leave the line unlinked (also drops the suggestion) → `204` |
 | POST | `/api/lists/{id}/receipts/{receiptId}/confirm` | Confirm (again, PD-130) and remember the linked lines → `204`; without date or total → `422` |
 | DELETE | `/api/lists/{id}/receipts/{receiptId}` | Delete the receipt and its photo, in any status (PD-129) → `204` |
+| GET | `/api/recipes` | The recipe book: `{mine: [summary], shared: [summary]}`, each ordered by name ignoring case and accents (PD-132). A summary: `{id, name, ingredientCount, ownerUsername, lists: [{id, name}]}`; `lists` are the viewer's lists the recipe is linked to (for `shared`, the ones it arrives through, PD-139) |
+| POST | `/api/recipes` | `{name}` (1–80 characters, PD-132) → `201 {id}`; the current user is the owner. Invalid name → `422` |
+| POST | `/api/recipes/join/{shareToken}` | Follow a recipe through its link → `200 {id}` (idempotent; the owner is a no-op). Unknown, malformed or regenerated token → `404` (PD-136) |
+| GET | `/api/recipes/{id}` | The recipe (shape below), with `ETag: "<version>"`; `If-None-Match` with the current ETag → `304` (PD-174) |
+| PATCH | `/api/recipes/{id}` | Owner, recipient or list user — `{name}` → `204` |
+| DELETE | `/api/recipes/{id}` | Owner — delete it for everyone (PD-137) → `204` |
+| POST | `/api/recipes/{id}/share-token` | Owner — regenerate the link → `200 {shareToken}`; recipients stay |
+| DELETE | `/api/recipes/{id}/recipients/{userId}` | Owner — remove a recipient → `204`; someone who is not a recipient → `404` |
+| POST | `/api/recipes/{id}/leave` | Recipient — stop following → `204`; the owner, or a user who reaches it only through a list → `409` |
+| POST | `/api/recipes/{id}/duplicate` | Owner, recipient or list user — copy it into an unshared recipe of their own with the same name and ingredients (PD-171) → `201 {id}` |
+| PUT | `/api/recipes/{id}/lists/{listId}` | Owner — link it to a list they own or have joined (PD-139) → `204` (idempotent); any other list → `404` |
+| DELETE | `/api/recipes/{id}/lists/{listId}` | Owner — unlink it → `204` (idempotent) |
+| POST | `/api/recipes/{id}/ingredients` | `{type: "text", text, quantity?}` or `{type: "product", productId, quantity?}` (PD-133) → `201 {id}`. A product already in the recipe gets the quantity added (`201` with that ingredient's id); above 99, the 51st ingredient, an unknown or unavailable product → `422` |
+| PATCH | `/api/recipes/{id}/ingredients/{ingredientId}` | `{quantity}` (1–99) → `204`; unknown ingredient → `404` |
+| DELETE | `/api/recipes/{id}/ingredients/{ingredientId}` | Remove the ingredient → `204`; unknown ingredient → `404` |
+| POST | `/api/recipes/{id}/add-to-list` | `{listId}` of a list the user owns or has joined → `200 {added, alreadyInList, unavailable}` (PD-135); any other list → `404` |
 
 Receipt routes answer `409` to any edit or confirmation of a receipt still being read, and `404` for an unknown receipt or line or one of another list. List routes (`/api/lists/{id}…`) answer `404` to anyone who is neither owner nor member, and owner-only routes also answer `404` to members (same rule as admin areas, PD-15). Every change increments the list `version`.
 
@@ -873,6 +933,25 @@ Receipt routes answer `409` to any edit or confirmation of a receipt still being
 
 `shareToken` is `null` for members. Items come in `position` order (the SPA groups the unchecked ones by section and shows the checked ones at the end, PD-93). Each item's `section` is the section it is shown in: `sectionOverride` (the one chosen by hand, PD-92) if set, else the catalog section of its product, else `other`; `product.section` is always the catalog section (`other` for a product the catalog no longer knows), which the selector names in "Automática (…)" (PD-96, PD-119). Section ids are those of PD-90. `totals` has one entry per supermarket with at least one available product item, ordered by supermarket name, and counts only the unchecked ones: a fully checked supermarket stays with `totalCents` 0 and `itemCount` 0 (PD-120, PD-121); unavailable products are flagged and left out (PD-22). A product the catalog no longer knows is shown as unavailable with `name: null`.
 
+Recipe routes (`/api/recipes/{id}…`) answer `404` to anyone who is neither the owner, a recipient nor a user of a linked list, and owner-only routes answer `404` to everyone else too (PD-15, PD-139). `GET /api/recipes/{id}` returns:
+
+```json
+{
+  "id": "0193…", "name": "Lentejas", "role": "owner", "version": 4,
+  "owner": { "id": "0192…", "username": "maria" },
+  "ingredients": [
+    { "id": "0194…", "quantity": 2, "type": "text", "text": "sal", "product": null },
+    { "id": "0194…", "quantity": 1, "type": "product", "text": null,
+      "product": { "id": "0191…", "name": "Lentejas pardinas", "brand": "Hacendado", "supermarketId": "mercadona", "supermarketName": "Mercadona", "priceCents": 189, "imageUrl": null, "available": true } }
+  ],
+  "shareToken": "kq3…",
+  "recipients": [{ "id": "0192…", "username": "joan" }],
+  "linkedLists": [{ "id": "0193…", "name": "Compra semanal" }]
+}
+```
+
+`role` is `owner`, `recipient` or `list`. `shareToken` is `null`, and `recipients` and `linkedLists` are empty, for anyone but the owner. A product the catalog no longer has keeps only its `id`, with `available: false` (PD-22).
+
 A list the user cannot access returns `404` (never `403`), and so do unknown, invalid or revoked share and activation tokens. The API never reveals whether a resource exists.
 
 ## Persistence
@@ -894,6 +973,10 @@ Tables (draft, finalized in migrations):
 | `receipt` | `id` (BINARY(16)), `list_id`, `supermarket_id`, `uploader_id`, `photo_type` (`jpeg`/`png`/`webp`), `uploaded_at`, `status` (`reading`/`draft`/`confirmed`), `read_by` (`ai`/`ocr`/`none`, `NULL` while reading), `receipt_date` (DATE), `total_cents`, `version` — INDEX(`list_id`). `list_id`, `uploader_id` and `supermarket_id` belong to other contexts and have no foreign key; a deleted list's receipts are removed through `ShoppingListDeleted` |
 | `receipt_line` | `id`, `receipt_id`, `position`, `kind` (`product`/`discount`), `text` (120), `quantity_unit` (`units`/`kg`), `quantity` (units or thousandths of a kg), `amount_cents`, `linked_product_id`, `suggested_product_id` — INDEX(`receipt_id`, `position`), FK `receipt_id` ON DELETE CASCADE |
 | `receipt_product_link` | PK(`supermarket_id`, `normalized_text` (utf8mb4_bin)), `product_id`, `remembered_at` — the shared "text → product" memory (PD-67) |
+| `recipe` | `id` (BINARY(16)), `owner_id`, `share_token` (ascii_bin) UNIQUE, `name` (80), `version`, `created_at`, `updated_at` — INDEX(`owner_id`) |
+| `recipe_recipient` | `recipe_id`, `user_id`, `joined_at` — PK(`recipe_id`, `user_id`), INDEX(`user_id`), FK `recipe_id` ON DELETE CASCADE |
+| `recipe_ingredient` | `id`, `recipe_id`, `type` (`free_text`/`product`), `text` (120), `product_id`, `quantity`, `position` (0-based) — INDEX(`recipe_id`, `position`), FK `recipe_id` ON DELETE CASCADE |
+| `recipe_list` | `recipe_id`, `list_id`, `position` (link order) — PK(`recipe_id`, `list_id`), INDEX(`list_id`), FK `recipe_id` ON DELETE CASCADE; no FK to `shopping_list`, which belongs to another context (PD-139) |
 | `messenger_messages` | The Doctrine Messenger queue (`queue_name` `receipts` and `failed`), created by a migration (`auto_setup=0`) |
 
 Charset and collation: `utf8mb4` / `utf8mb4_0900_ai_ci`.

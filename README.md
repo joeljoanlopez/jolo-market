@@ -313,6 +313,24 @@ curl -b jar -H "$H" -X POST http://localhost:8080/api/lists/<id>/receipts/<recei
 
 A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. The worker reads with the AI of `RECEIPT_AI_BASE_URL` when it is set (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)), and with the OCR otherwise; it logs who read each receipt (`readBy`) and why a reader failed, never the receipt text. A receipt nobody could read becomes an empty draft to fill in by hand.
 
+### Recipes API
+
+Each user's recipe book, shared by its secret link or by linking a recipe to lists (E18). Anyone who is neither the owner, a recipient nor a user of a linked list gets `404`; every write needs `X-Requested-With: XMLHttpRequest`. Full table and the `GET /api/recipes/{id}` shape in [`docs/architecture.md`](docs/architecture.md#http-api-draft):
+
+```sh
+H='X-Requested-With: XMLHttpRequest'
+curl -b jar 'http://localhost:8080/api/recipes'                                         # {mine, shared}
+curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"name":"Lentejas"}' http://localhost:8080/api/recipes   # 201 {id}
+curl -b jar -H "$H" -X POST http://localhost:8080/api/recipes/join/<shareToken>         # 200 {id}
+curl -b jar -i 'http://localhost:8080/api/recipes/<id>'                                 # recipe + ETag; If-None-Match → 304
+curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"type":"product","productId":"<productId>","quantity":2}' http://localhost:8080/api/recipes/<id>/ingredients   # 201 {id}
+curl -b jar -H "$H" -X PUT http://localhost:8080/api/recipes/<id>/lists/<listId>        # 204, shared with the list's users
+curl -b jar -H "$H" -X POST http://localhost:8080/api/recipes/<id>/duplicate            # 201 {id}
+curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"listId":"<listId>"}' http://localhost:8080/api/recipes/<id>/add-to-list   # {added, alreadyInList, unavailable}
+```
+
+Adding a recipe to a list skips the ingredients the list already has unchecked and the unavailable products, so adding it twice adds nothing the second time. Deleting a list, or the recipe's owner leaving it, unlinks the recipe without deleting it; the `worker` does it.
+
 ### Make targets
 
 `make` with no target lists them. They are for the **development stack only**: every target that runs Docker refuses to run when `COMPOSE_FILE` in the root `.env` lists `compose.prod.yaml`. Each one runs the command next to it, so you can also run it by hand:
