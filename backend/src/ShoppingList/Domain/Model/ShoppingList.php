@@ -149,6 +149,21 @@ final class ShoppingList
     }
 
     /**
+     * PD-135: whether an unchecked item is the same product, or free text equal after trimming
+     * and ignoring case. Checked items do not count.
+     */
+    public function holdsUnchecked(ItemContent $content): bool
+    {
+        foreach ($this->items as $item) {
+            if (!$item->isChecked() && $item->holds($content)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Idempotent; the owner joining their own list is a no-op. A removed member may join again
      * while the link is valid (PD-45).
      */

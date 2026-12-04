@@ -39,7 +39,7 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 
 ### Application (ShoppingList)
 
-- [ ] E18.5 Add the use case `EditItems/AddIngredients` to ShoppingList: it receives a batch of ingredients (free text or product id, quantity), applies PD-135 in one saved change through `ListUpdater` and returns the counts `added`, `alreadyInList` and `unavailable`. Test with the in-memory fakes: a missing ingredient is added with its quantity; a product or an equal text (trimmed, case-insensitive) already unchecked is skipped; a checked equal item does not count as present; an unavailable product is skipped (PD-22); a non-member gets `ShoppingListNotFound`.
+- [x] E18.5 Add the use case `EditItems/AddIngredients` to ShoppingList: it receives a batch of ingredients (free text or product id, quantity), applies PD-135 in one saved change through `ListUpdater` and returns the counts `added`, `alreadyInList` and `unavailable`. Test with the in-memory fakes: a missing ingredient is added with its quantity; a product or an equal text (trimmed, case-insensitive) already unchecked is skipped; a checked equal item does not count as present; an unavailable product is skipped (PD-22); a non-member gets `ShoppingListNotFound`.
 
 ### Application (Recipes)
 
