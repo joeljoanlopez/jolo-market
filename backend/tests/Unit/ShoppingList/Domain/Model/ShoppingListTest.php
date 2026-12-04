@@ -603,6 +603,22 @@ final class ShoppingListTest extends TestCase
         self::assertFalse($list->items()[0]->isChecked());
     }
 
+    #[Test]
+    public function it_tells_whether_an_unchecked_item_equals_some_content(): void
+    {
+        $list = $this->newList();
+        $salt = $this->addText($list, self::MARIA, '  Sal ');
+        $this->addProduct($list, self::MILK, 1);
+
+        self::assertTrue($list->holdsUnchecked(new FreeTextItem(ItemText::fromString('sAL'))));
+        self::assertTrue($list->holdsUnchecked(new ProductItem(self::product(self::MILK))));
+        self::assertFalse($list->holdsUnchecked(new FreeTextItem(ItemText::fromString('sales'))));
+        self::assertFalse($list->holdsUnchecked(new ProductItem(self::product(self::BREAD))));
+
+        $list->check(self::user(self::MARIA), $salt, self::at('11:00'));
+        self::assertFalse($list->holdsUnchecked(new FreeTextItem(ItemText::fromString('sal'))));
+    }
+
     private function newList(): ShoppingList
     {
         return ShoppingList::create(

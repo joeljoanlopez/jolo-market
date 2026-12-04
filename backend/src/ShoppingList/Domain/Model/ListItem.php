@@ -66,6 +66,20 @@ final class ListItem
         return $this->section;
     }
 
+    /**
+     * The same product, or free text equal ignoring case (both are already trimmed).
+     */
+    public function holds(ItemContent $content): bool
+    {
+        if ($content instanceof ProductItem) {
+            return $this->holdsProduct($content->productId);
+        }
+
+        return $content instanceof FreeTextItem
+            && $this->content instanceof FreeTextItem
+            && mb_strtolower($this->content->text->value()) === mb_strtolower($content->text->value());
+    }
+
     public function holdsProduct(ProductId $productId): bool
     {
         return $this->content instanceof ProductItem && $this->content->productId->equals($productId);

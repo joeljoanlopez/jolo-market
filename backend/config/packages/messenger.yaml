@@ -1,5 +1,6 @@
 # The "scheduler" container consumes scheduler_default (scheduled jobs). The "worker" container consumes
-# receipts: reading uploaded receipts (PD-65) and removing the receipts of a deleted list (PD-63).
+# receipts: reading uploaded receipts (PD-65), removing the receipts of a deleted list (PD-63) and
+# unlinking the recipes of a deleted list or of a member who left one (PD-139, PD-170).
 framework:
     messenger:
         failure_transport: failed
@@ -18,6 +19,7 @@ framework:
         routing:
             App\Receipts\Application\ReadReceipt\ReadReceiptCommand: receipts
             App\ShoppingList\Application\ManageList\ShoppingListDeleted: receipts
+            App\ShoppingList\Application\ManageList\ShoppingListMemberLeft: receipts
 
 when@test:
     framework:

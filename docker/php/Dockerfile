@@ -14,7 +14,7 @@ RUN apk add --no-cache icu-libs libzip \
 
 # Receipt reading (E10.17, PD-62): ImageMagick prepares the photo, Tesseract reads it in Spanish and Catalan.
 ARG TESSERACT_VERSION=5.5.2-r0
-ARG IMAGEMAGICK_VERSION=7.1.2.35-r0
+ARG IMAGEMAGICK_VERSION=7.1.2.36-r0
 RUN apk add --no-cache \
         "tesseract-ocr=${TESSERACT_VERSION}" \
         "tesseract-ocr-data-spa=${TESSERACT_VERSION}" \

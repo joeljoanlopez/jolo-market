@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\ShoppingList\Infrastructure\Messenger;
 
 use App\ShoppingList\Application\ManageList\ShoppingListDeleted;
+use App\ShoppingList\Application\ManageList\ShoppingListMemberLeft;
 use App\ShoppingList\Application\ShoppingListEvents;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -19,6 +20,11 @@ final readonly class MessengerShoppingListEvents implements ShoppingListEvents
     }
 
     public function listDeleted(ShoppingListDeleted $event): void
+    {
+        $this->bus->dispatch($event);
+    }
+
+    public function memberLeft(ShoppingListMemberLeft $event): void
     {
         $this->bus->dispatch($event);
     }

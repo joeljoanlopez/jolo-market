@@ -16,6 +16,7 @@ use App\ShoppingList\Application\ManageList\RemoveMemberHandler;
 use App\ShoppingList\Application\ManageList\RenameListCommand;
 use App\ShoppingList\Application\ManageList\RenameListHandler;
 use App\ShoppingList\Application\ManageList\ShoppingListDeleted;
+use App\ShoppingList\Application\ManageList\ShoppingListMemberLeft;
 use App\ShoppingList\Domain\Model\MemberNotFound;
 use App\ShoppingList\Domain\Model\OwnerCannotLeave;
 use App\ShoppingList\Domain\Model\ShoppingListNotFound;
@@ -243,6 +244,40 @@ final class ListMembershipHandlersTest extends ShoppingListHandlersTestCase
         }
     }
 
+    #[Test]
+    public function a_member_leaving_is_published_after_it_is_saved(): void
+    {
+        $listId = $this->sharedList();
+        $this->events->onPublish(fn () => self::assertFalse($this->list($listId)->canBeAccessedBy(self::user(self::JOAN))));
+
+        ($this->leave())(new LeaveListCommand(self::JOAN, $listId));
+
+        self::assertEquals([new ShoppingListMemberLeft($listId, self::JOAN)], $this->events->published());
+    }
+
+    #[Test]
+    public function a_removed_member_is_published_as_leaving(): void
+    {
+        $listId = $this->sharedList();
+
+        ($this->removeMember())(new RemoveMemberCommand(self::MARIA, $listId, self::JOAN));
+
+        self::assertEquals([new ShoppingListMemberLeft($listId, self::JOAN)], $this->events->published());
+    }
+
+    #[Test]
+    public function a_refused_removal_publishes_nothing(): void
+    {
+        $listId = $this->sharedList();
+
+        try {
+            ($this->removeMember())(new RemoveMemberCommand(self::JOAN, $listId, self::JOAN));
+            self::fail('Expected ShoppingListNotFound.');
+        } catch (ShoppingListNotFound) {
+            self::assertSame([], $this->events->published());
+        }
+    }
+
     private function rename(): RenameListHandler
     {
         return new RenameListHandler($this->updater, $this->clock);
@@ -255,12 +290,12 @@ final class ListMembershipHandlersTest extends ShoppingListHandlersTestCase
 
     private function removeMember(): RemoveMemberHandler
     {
-        return new RemoveMemberHandler($this->updater, $this->clock);
+        return new RemoveMemberHandler($this->updater, $this->clock, $this->events);
     }
 
     private function leave(): LeaveListHandler
     {
-        return new LeaveListHandler($this->updater, $this->clock);
+        return new LeaveListHandler($this->updater, $this->clock, $this->events);
     }
 
     private function delete(): DeleteListHandler
