@@ -10,6 +10,7 @@ use App\Recipes\Domain\Model\OwnerCannotLeaveRecipe;
 use App\Recipes\Domain\Model\ProductIngredient;
 use App\Recipes\Domain\Model\RecipeNotFound;
 use App\Recipes\Domain\Model\Recipient;
+use App\Recipes\Domain\Model\RecipientNotFound;
 use App\Recipes\Domain\ValueObject\IngredientQuantity;
 use App\Recipes\Domain\ValueObject\IngredientText;
 use App\Recipes\Domain\ValueObject\ListId;
@@ -110,7 +111,7 @@ final class RecipeSharingTest extends RecipeTestCase
     {
         $recipe = $this->newRecipe();
 
-        $this->expectException(NotARecipient::class);
+        $this->expectException(RecipientNotFound::class);
         $recipe->removeRecipient(self::user(self::MARIA), self::user(self::JOAN), self::at('12:00'));
     }
 

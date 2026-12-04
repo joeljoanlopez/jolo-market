@@ -198,6 +198,9 @@ final class Recipe
     public function removeRecipient(UserId $actor, UserId $recipient, \DateTimeImmutable $now): void
     {
         $this->assertOwner($actor);
+        if (!$this->isFollowedBy($recipient)) {
+            throw RecipientNotFound::withId($recipient->value());
+        }
 
         $this->dropRecipient($recipient);
         $this->changed($now);
