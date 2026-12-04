@@ -32,10 +32,10 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 
 ### Domain (Recipes)
 
-- [ ] E18.1 Add the `Recipe` aggregate with `RecipeName` (1–80 characters after trimming, PD-132), `Ingredient` (free text 1–120 or `ProductId`, quantity 1–99, PD-133), `ownerId`, `shareToken` and `Recipient`s (userId + joinedAt, owner excluded), as `ShoppingList` does (PD-136). Test through its public methods: named constructor, rename, add free-text and product ingredients, a repeated product adds to its quantity (above 99 → error), the 51st ingredient is refused, change quantity, remove an ingredient, unknown ingredient id → error.
-- [ ] E18.2 Add the sharing behavior: `join` is idempotent and a no-op for the owner, `leave` removes a recipient (the owner cannot, as `OwnerCannotLeave` in lists), `removeRecipient`, `regenerateShareToken` (recipients stay), and `duplicate` returning a new unshared, unlinked recipe owned by the duplicator with the same name and ingredients (PD-137, PD-171). Test each, including that a removed recipient can join again.
-- [ ] E18.3 Add `linkToList` and `unlinkFromList` to `Recipe` (a set of list ids, idempotent, PD-139). Test them.
-- [ ] E18.4 Add the ports `RecipeRepository` (`save` with the version check of PD-43, `remove`, `findById`, `findByShareToken`, `findByUser` owned or followed, `findLinkedToLists`, `unlinkList`) and `ShareTokenGenerator`, with in-memory fakes.
+- [x] E18.1 Add the `Recipe` aggregate with `RecipeName` (1–80 characters after trimming, PD-132), `Ingredient` (free text 1–120 or `ProductId`, quantity 1–99, PD-133), `ownerId`, `shareToken` and `Recipient`s (userId + joinedAt, owner excluded), as `ShoppingList` does (PD-136). Test through its public methods: named constructor, rename, add free-text and product ingredients, a repeated product adds to its quantity (above 99 → error), the 51st ingredient is refused, change quantity, remove an ingredient, unknown ingredient id → error.
+- [x] E18.2 Add the sharing behavior: `join` is idempotent and a no-op for the owner, `leave` removes a recipient (the owner cannot, as `OwnerCannotLeave` in lists), `removeRecipient`, `regenerateShareToken` (recipients stay), and `duplicate` returning a new unshared, unlinked recipe owned by the duplicator with the same name and ingredients (PD-137, PD-171). Test each, including that a removed recipient can join again.
+- [x] E18.3 Add `linkToList` and `unlinkFromList` to `Recipe` (a set of list ids, idempotent, PD-139). Test them.
+- [x] E18.4 Add the ports `RecipeRepository` (`save` with the version check of PD-43, `remove`, `findById`, `findByShareToken`, `findByUser` owned or followed, `findLinkedToLists`, `unlinkList`) and `ShareTokenGenerator`, with in-memory fakes.
 
 ### Application (ShoppingList)
 
