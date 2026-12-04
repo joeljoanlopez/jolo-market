@@ -1,0 +1,36 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Recipes\:
+        resource: '../../src/Recipes/'
+
+    App\Recipes\Domain\Port\RecipeRepository: '@App\Recipes\Infrastructure\Persistence\Dbal\DbalRecipeRepository'
+    App\Recipes\Domain\Port\ShareTokenGenerator: '@App\Recipes\Infrastructure\Security\RandomShareTokenGenerator'
+    App\Recipes\Application\UserLists: '@App\Recipes\Infrastructure\ShoppingList\ShoppingListUserLists'
+    App\Recipes\Application\ListItems: '@App\Recipes\Infrastructure\ShoppingList\ShoppingListListItems'
+    App\Recipes\Application\RecipeProductCatalog: '@App\Recipes\Infrastructure\Catalog\CatalogRecipeProductCatalog'
+    App\Recipes\Application\RecipeUserDirectory: '@App\Recipes\Infrastructure\Identity\IdentityRecipeUserDirectory'
+
+when@test:
+    services:
+        # The adapters, checked by the integration tests even before a controller uses them.
+        test.recipes.repository:
+            alias: App\Recipes\Domain\Port\RecipeRepository
+            public: true
+        test.recipes.share_token_generator:
+            alias: App\Recipes\Domain\Port\ShareTokenGenerator
+            public: true
+        test.recipes.user_lists:
+            alias: App\Recipes\Application\UserLists
+            public: true
+        test.recipes.list_items:
+            alias: App\Recipes\Application\ListItems
+            public: true
+        test.recipes.product_catalog:
+            alias: App\Recipes\Application\RecipeProductCatalog
+            public: true
+        test.recipes.user_directory:
+            alias: App\Recipes\Application\RecipeUserDirectory
+            public: true
