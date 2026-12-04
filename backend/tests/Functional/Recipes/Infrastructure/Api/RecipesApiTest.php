@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Recipes\Infrastructure\Api;
 
+use App\Identity\Domain\ValueObject\Username;
 use PHPUnit\Framework\Attributes\Test;
 
 final class RecipesApiTest extends RecipesApiTestCase
@@ -102,5 +103,20 @@ final class RecipesApiTest extends RecipesApiTestCase
             $this->send('POST', '/api/recipes/join/'.$token);
             $this->assertProblem(404);
         }
+    }
+
+    #[Test]
+    public function a_disabled_owner_keeps_their_recipes_for_their_recipients(): void
+    {
+        $recipeId = $this->sharedRecipe();
+        $maria = $this->users()->findByUsername(Username::fromString('maria')) ?? self::fail('No maria.');
+        $maria->disable();
+        $this->users()->save($maria);
+
+        $this->actAs('joan');
+        $recipe = $this->recipeJson($recipeId);
+
+        self::assertSame('Lentejas', $recipe['name']);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $recipe['owner']);
     }
 }
