@@ -21,6 +21,7 @@ interface RenderAppOptions {
   catalog?: FakeProductCatalog;
   administration?: FakeUserAdministration;
   lists?: FakeShoppingLists;
+  /** Shares the user and lists of `lists` unless given. */
   receipts?: FakeReceiptsApi;
   /** Shares the user, lists and catalog of `lists` unless given. */
   recipes?: FakeRecipes;
@@ -39,7 +40,7 @@ export function renderApp(
     catalog = new FakeProductCatalog(),
     administration = new FakeUserAdministration(),
     lists = new FakeShoppingLists(),
-    receipts = new FakeReceiptsApi(),
+    receipts = new FakeReceiptsApi(lists),
     recipes = new FakeRecipes(lists),
     themeStore = new InMemoryThemePreferenceStore(),
     systemColorScheme = new FakeSystemColorScheme(),

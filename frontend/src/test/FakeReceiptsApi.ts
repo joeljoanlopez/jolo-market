@@ -6,15 +6,21 @@ import type {
 } from '@/features/receipts/application/ReceiptsApi';
 import type {
   LineProduct,
-  ListReceipts,
   MonthlySpending,
+  MyReceipts,
   Receipt,
   ReceiptLine,
+  ReceiptListRef,
+  ReceiptRole,
+  ReceiptStatus,
   ReceiptSummary,
+  ReceiptUser,
 } from '@/features/receipts/domain/receipt';
 import { ConflictError, NotFoundError, ValidationError } from '@/shared/http/errors';
 
-export const MARIA = { id: 'user-maria', username: 'maria' };
+import { FakeShoppingLists, MARIA } from './FakeShoppingLists';
+
+export { MARIA };
 
 export const PRODUCTS: Record<string, LineProduct & { supermarketId: string }> = {
   'product-milk': {
@@ -35,43 +41,77 @@ export const PRODUCTS: Record<string, LineProduct & { supermarketId: string }> =
 
 const names: Record<string, string> = { mercadona: 'Mercadona', aldi: 'Aldi' };
 
+/** A stored receipt, as the API keeps it: the role and the owner-only fields are worked out per reader. */
+export interface StoredReceipt {
+  id: string;
+  status: ReceiptStatus;
+  supermarketId: string;
+  date: string | null;
+  totalCents: number | null;
+  owner: ReceiptUser;
+  uploadedAt: Date;
+  lines: ReceiptLine[];
+  shareToken: string;
+  recipients: ReceiptUser[];
+  linkedListIds: string[];
+  duplicatedFrom: string | null;
+}
+
 function problem(status: number) {
   return { type: 'about:blank', title: 'Error', status };
 }
 
+const notFound = () => new NotFoundError(problem(404));
+
 /**
- * In-memory receipts that follow the API rules the SPA relies on: only lists in `lists` exist
- * (404 otherwise), a receipt being read answers 409 to edits, and confirming needs a date and a total (422).
- * `finishReading` plays the worker.
+ * In-memory receipts that follow the API rules the SPA relies on (PD-182 to PD-186): the owner,
+ * the recipients and the members of a linked list reach a receipt (404 otherwise), owner-only
+ * actions answer 404 to the rest, only a recipient by link can leave (409), a receipt being read
+ * answers 409 to edits and duplication, and confirming needs a date and a total (422). It shares
+ * the user and the lists of a `FakeShoppingLists`. `finishReading` plays the worker.
  */
 export class FakeReceiptsApi implements ReceiptsApi {
-  readonly lists = new Set<string>(['list-1']);
-  readonly receipts = new Map<string, Receipt & { listId: string }>();
-  readonly uploads: { listId: string; supermarketId: string; fileName: string }[] = [];
+  readonly receipts = new Map<string, StoredReceipt>();
+  readonly uploads: { listId: string | null; supermarketId: string; fileName: string }[] = [];
   readonly calls: string[] = [];
   /** When set, every change rejects with it (reads still work). */
   changeError: Error | null = null;
+  /** When set, every read rejects with it. */
+  readError: Error | null = null;
   reads = 0;
   private issued = 0;
 
-  seed(receipt: Partial<Receipt> & { listId?: string } = {}): Receipt {
-    const id = receipt.id ?? this.nextId('receipt');
-    const stored = {
+  constructor(readonly lists: FakeShoppingLists = new FakeShoppingLists()) {}
+
+  /** The user the calls are made as: the one of the lists fake. */
+  get currentUser(): ReceiptUser {
+    return this.lists.currentUser;
+  }
+
+  set currentUser(user: ReceiptUser) {
+    this.lists.currentUser = user;
+  }
+
+  /** Adds a draft owned by `owner` (MARIA by default) and returns it. */
+  seed(overrides: Partial<StoredReceipt> = {}): StoredReceipt {
+    const id = overrides.id ?? this.nextId('receipt');
+    const receipt: StoredReceipt = {
       id,
-      listId: receipt.listId ?? 'list-1',
-      status: receipt.status ?? 'draft',
-      supermarketId: receipt.supermarketId ?? 'mercadona',
-      supermarketName: names[receipt.supermarketId ?? 'mercadona'] ?? 'Mercadona',
-      date: receipt.date ?? null,
-      totalCents: receipt.totalCents ?? null,
-      uploader: receipt.uploader ?? MARIA,
-      uploadedAt: receipt.uploadedAt ?? new Date('2026-11-14T18:00:00Z'),
-      differenceCents: null,
-      lines: receipt.lines ?? [],
+      status: 'draft',
+      supermarketId: 'mercadona',
+      date: null,
+      totalCents: null,
+      owner: MARIA,
+      uploadedAt: new Date('2026-11-14T18:00:00Z'),
+      lines: [],
+      shareToken: `receipt-token-${id}`,
+      recipients: [],
+      linkedListIds: [],
+      duplicatedFrom: null,
+      ...overrides,
     };
-    this.receipts.set(id, stored);
-    this.recompute(stored);
-    return stored;
+    this.receipts.set(id, receipt);
+    return receipt;
   }
 
   finishReading(receiptId: string): void {
@@ -81,31 +121,48 @@ export class FakeReceiptsApi implements ReceiptsApi {
     }
   }
 
-  listReceipts(listId: string): Promise<ListReceipts> {
+  myReceipts(listId: string | null): Promise<MyReceipts> {
     this.reads++;
-    this.assertList(listId);
-    const all = [...this.receipts.values()].filter((receipt) => receipt.listId === listId);
-    const summary = (receipt: Receipt): ReceiptSummary => ({
-      id: receipt.id,
-      status: receipt.status,
-      supermarketId: receipt.supermarketId,
-      supermarketName: receipt.supermarketName,
-      date: receipt.date,
-      totalCents: receipt.totalCents,
-      uploader: receipt.uploader,
-      uploadedAt: receipt.uploadedAt,
-    });
+    if (this.readError !== null) {
+      return Promise.reject(this.readError);
+    }
+    if (listId !== null && !this.userLists().includes(listId)) {
+      return Promise.reject(notFound());
+    }
+    const shown = [...this.receipts.values()].filter((receipt) =>
+      listId === null ? this.roleIn(receipt) !== null : receipt.linkedListIds.includes(listId),
+    );
+    const byUpload = (a: ReceiptSummary, b: ReceiptSummary) =>
+      b.uploadedAt.getTime() - a.uploadedAt.getTime();
+    const byDate = (a: ReceiptSummary, b: ReceiptSummary) =>
+      (b.date ?? '').localeCompare(a.date ?? '') || byUpload(a, b);
+    const summaries = shown.map((receipt) => this.summary(receipt));
     return Promise.resolve({
-      pending: all.filter((receipt) => receipt.status !== 'confirmed').map(summary),
-      confirmed: all.filter((receipt) => receipt.status === 'confirmed').map(summary),
+      pending: summaries.filter((receipt) => receipt.status !== 'confirmed').sort(byUpload),
+      confirmed: summaries.filter((receipt) => receipt.status === 'confirmed').sort(byDate),
     });
   }
 
-  listSpending(listId: string): Promise<MonthlySpending[]> {
-    this.assertList(listId);
+  spending(listId: string | null): Promise<MonthlySpending[]> {
+    if (this.readError !== null) {
+      return Promise.reject(this.readError);
+    }
+    if (listId !== null && !this.userLists().includes(listId)) {
+      return Promise.reject(notFound());
+    }
+    const copiedByMe = new Set(
+      [...this.receipts.values()]
+        .filter((receipt) => receipt.owner.id === this.currentUser.id)
+        .map((receipt) => receipt.duplicatedFrom),
+    );
+    const counted = [...this.receipts.values()].filter((receipt) =>
+      listId === null
+        ? this.roleIn(receipt) !== null && !copiedByMe.has(receipt.id)
+        : receipt.linkedListIds.includes(listId),
+    );
     const months = new Map<string, Map<string, number>>();
-    for (const receipt of this.receipts.values()) {
-      if (receipt.listId !== listId || receipt.status !== 'confirmed' || receipt.date === null) {
+    for (const receipt of counted) {
+      if (receipt.status !== 'confirmed' || receipt.date === null) {
         continue;
       }
       const month = receipt.date.slice(0, 7);
@@ -136,34 +193,48 @@ export class FakeReceiptsApi implements ReceiptsApi {
     );
   }
 
-  getReceipt(listId: string, receiptId: string): Promise<Receipt> {
-    const receipt: Receipt = { ...this.find(listId, receiptId) };
-    delete (receipt as Partial<Receipt & { listId: string }>).listId;
-    return Promise.resolve(structuredClone(receipt));
+  getReceipt(receiptId: string): Promise<Receipt> {
+    this.reads++;
+    if (this.readError !== null) {
+      return Promise.reject(this.readError);
+    }
+    try {
+      const receipt = this.reachable(receiptId);
+      return Promise.resolve(structuredClone(this.view(receipt)));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
   }
 
-  photoUrl(listId: string, receiptId: string): string {
-    return `/api/lists/${listId}/receipts/${receiptId}/photo`;
+  photoUrl(receiptId: string): string {
+    return `/api/receipts/${receiptId}/photo`;
   }
 
-  uploadReceipt(listId: string, supermarketId: string, photo: File): Promise<string> {
+  uploadReceipt(supermarketId: string, photo: File, listId: string | null): Promise<string> {
     return this.change(`upload ${supermarketId}`, () => {
-      this.assertList(listId);
+      if (listId !== null && !this.userLists().includes(listId)) {
+        throw notFound();
+      }
       this.uploads.push({ listId, supermarketId, fileName: photo.name });
-      return this.seed({ listId, supermarketId, status: 'reading' }).id;
+      return this.seed({
+        supermarketId,
+        status: 'reading',
+        owner: this.currentUser,
+        linkedListIds: listId === null ? [] : [listId],
+      }).id;
     });
   }
 
-  updateReceipt(listId: string, receiptId: string, changes: ReceiptChanges): Promise<void> {
-    return this.edit(listId, receiptId, `update ${JSON.stringify(changes)}`, (receipt) => {
+  updateReceipt(receiptId: string, changes: ReceiptChanges): Promise<void> {
+    return this.edit(receiptId, `update ${JSON.stringify(changes)}`, (receipt) => {
       receipt.date = changes.date ?? receipt.date;
       receipt.totalCents = changes.totalCents ?? receipt.totalCents;
     });
   }
 
-  addLine(listId: string, receiptId: string, line: NewLine): Promise<string> {
+  addLine(receiptId: string, line: NewLine): Promise<string> {
     const id = this.nextId('line');
-    return this.edit(listId, receiptId, `add ${line.text}`, (receipt) => {
+    return this.edit(receiptId, `add ${line.text}`, (receipt) => {
       receipt.lines.push({
         id,
         kind: line.kind,
@@ -179,35 +250,26 @@ export class FakeReceiptsApi implements ReceiptsApi {
     }).then(() => id);
   }
 
-  updateLine(
-    listId: string,
-    receiptId: string,
-    lineId: string,
-    changes: LineChanges,
-  ): Promise<void> {
-    return this.edit(
-      listId,
-      receiptId,
-      `updateLine ${lineId} ${JSON.stringify(changes)}`,
-      (receipt) => {
-        const line = this.line(receipt, lineId);
-        line.text = changes.text ?? line.text;
-        line.amountCents = changes.amountCents ?? line.amountCents;
-        if (changes.unit !== undefined && changes.quantity !== undefined) {
-          line.quantity = { unit: changes.unit, value: changes.quantity };
-        }
-      },
-    );
+  updateLine(receiptId: string, lineId: string, changes: LineChanges): Promise<void> {
+    return this.edit(receiptId, `updateLine ${lineId} ${JSON.stringify(changes)}`, (receipt) => {
+      const line = this.line(receipt, lineId);
+      line.text = changes.text ?? line.text;
+      line.amountCents = changes.amountCents ?? line.amountCents;
+      if (changes.unit !== undefined && changes.quantity !== undefined) {
+        line.quantity = { unit: changes.unit, value: changes.quantity };
+      }
+    });
   }
 
-  removeLine(listId: string, receiptId: string, lineId: string): Promise<void> {
-    return this.edit(listId, receiptId, `removeLine ${lineId}`, (receipt) => {
+  removeLine(receiptId: string, lineId: string): Promise<void> {
+    return this.edit(receiptId, `removeLine ${lineId}`, (receipt) => {
+      this.line(receipt, lineId);
       receipt.lines = receipt.lines.filter((line) => line.id !== lineId);
     });
   }
 
-  linkLine(listId: string, receiptId: string, lineId: string, productId: string): Promise<void> {
-    return this.edit(listId, receiptId, `link ${lineId} ${productId}`, (receipt) => {
+  linkLine(receiptId: string, lineId: string, productId: string): Promise<void> {
+    return this.edit(receiptId, `link ${lineId} ${productId}`, (receipt) => {
       const product = PRODUCTS[productId];
       if (product === undefined || product.supermarketId !== receipt.supermarketId) {
         throw new ValidationError(problem(422));
@@ -223,16 +285,16 @@ export class FakeReceiptsApi implements ReceiptsApi {
     });
   }
 
-  unlinkLine(listId: string, receiptId: string, lineId: string): Promise<void> {
-    return this.edit(listId, receiptId, `unlink ${lineId}`, (receipt) => {
+  unlinkLine(receiptId: string, lineId: string): Promise<void> {
+    return this.edit(receiptId, `unlink ${lineId}`, (receipt) => {
       const line = this.line(receipt, lineId);
       line.linkedProduct = null;
       line.suggestedProduct = null;
     });
   }
 
-  confirmReceipt(listId: string, receiptId: string): Promise<void> {
-    return this.edit(listId, receiptId, `confirm ${receiptId}`, (receipt) => {
+  confirmReceipt(receiptId: string): Promise<void> {
+    return this.edit(receiptId, `confirm ${receiptId}`, (receipt) => {
       if (receipt.date === null || receipt.totalCents === null) {
         throw new ValidationError(problem(422));
       }
@@ -240,26 +302,165 @@ export class FakeReceiptsApi implements ReceiptsApi {
     });
   }
 
-  deleteReceipt(listId: string, receiptId: string): Promise<void> {
-    return this.change(`delete ${receiptId}`, () => {
-      this.find(listId, receiptId);
-      this.receipts.delete(receiptId);
+  deleteReceipt(receiptId: string): Promise<void> {
+    return this.ownerChange(receiptId, `delete ${receiptId}`, (receipt) => {
+      this.receipts.delete(receipt.id);
     });
   }
 
+  joinReceipt(shareToken: string): Promise<string> {
+    return this.change(`join ${shareToken}`, () => {
+      const receipt = [...this.receipts.values()].find(
+        (candidate) => candidate.shareToken === shareToken,
+      );
+      if (receipt === undefined) {
+        throw notFound();
+      }
+      if (!this.isOwner(receipt) && !this.isRecipient(receipt)) {
+        receipt.recipients.push(this.currentUser);
+      }
+      return receipt.id;
+    });
+  }
+
+  regenerateShareToken(receiptId: string): Promise<string> {
+    return this.ownerChange(receiptId, `regenerate ${receiptId}`, (receipt) => {
+      receipt.shareToken = `receipt-token-${this.nextId('regenerated')}`;
+      return receipt.shareToken;
+    });
+  }
+
+  removeRecipient(receiptId: string, userId: string): Promise<void> {
+    return this.ownerChange(receiptId, `removeRecipient ${userId}`, (receipt) => {
+      if (!receipt.recipients.some((user) => user.id === userId)) {
+        throw notFound();
+      }
+      receipt.recipients = receipt.recipients.filter((user) => user.id !== userId);
+    });
+  }
+
+  leaveReceipt(receiptId: string): Promise<void> {
+    return this.change(`leave ${receiptId}`, () => {
+      const receipt = this.reachable(receiptId);
+      if (!this.isRecipient(receipt)) {
+        throw new ConflictError(problem(409));
+      }
+      receipt.recipients = receipt.recipients.filter((user) => user.id !== this.currentUser.id);
+    });
+  }
+
+  linkToList(receiptId: string, listId: string): Promise<void> {
+    return this.ownerChange(receiptId, `link ${receiptId} ${listId}`, (receipt) => {
+      if (!this.userLists().includes(listId)) {
+        throw notFound();
+      }
+      if (!receipt.linkedListIds.includes(listId)) {
+        receipt.linkedListIds.push(listId);
+      }
+    });
+  }
+
+  unlinkFromList(receiptId: string, listId: string): Promise<void> {
+    return this.ownerChange(receiptId, `unlink ${receiptId} ${listId}`, (receipt) => {
+      receipt.linkedListIds = receipt.linkedListIds.filter((id) => id !== listId);
+    });
+  }
+
+  duplicateReceipt(receiptId: string): Promise<string> {
+    return this.change(`duplicate ${receiptId}`, () => {
+      const receipt = this.reachable(receiptId);
+      if (receipt.status === 'reading') {
+        throw new ConflictError(problem(409));
+      }
+      return this.seed({
+        status: receipt.status,
+        supermarketId: receipt.supermarketId,
+        date: receipt.date,
+        totalCents: receipt.totalCents,
+        owner: this.currentUser,
+        lines: structuredClone(receipt.lines),
+        duplicatedFrom: receipt.id,
+      }).id;
+    });
+  }
+
+  private summary(receipt: StoredReceipt): ReceiptSummary {
+    const mine = this.userLists();
+    return {
+      ...this.base(receipt),
+      lists: receipt.linkedListIds
+        .filter((listId) => mine.includes(listId))
+        .map((listId) => this.listRef(listId)),
+    };
+  }
+
+  private view(receipt: StoredReceipt): Receipt {
+    const role = this.roleIn(receipt) ?? 'listMember';
+    const owner = role === 'owner';
+    return {
+      ...this.base(receipt),
+      role,
+      differenceCents: this.difference(receipt),
+      lines: receipt.lines,
+      shareToken: owner ? receipt.shareToken : null,
+      recipients: owner ? [...receipt.recipients] : [],
+      linkedLists: owner ? receipt.linkedListIds.map((listId) => this.listRef(listId)) : [],
+    };
+  }
+
+  private base(receipt: StoredReceipt) {
+    return {
+      id: receipt.id,
+      status: receipt.status,
+      supermarketId: receipt.supermarketId,
+      supermarketName: names[receipt.supermarketId] ?? receipt.supermarketId,
+      date: receipt.date,
+      totalCents: receipt.totalCents,
+      owner: receipt.owner,
+      uploadedAt: receipt.uploadedAt,
+    };
+  }
+
+  private listRef(listId: string): ReceiptListRef {
+    return { id: listId, name: this.lists.lists.get(listId)?.name ?? listId };
+  }
+
+  private difference(receipt: StoredReceipt): number | null {
+    if (receipt.totalCents === null) {
+      return null;
+    }
+    const lines = receipt.lines.reduce(
+      (sum, line) => sum + (line.kind === 'product' ? line.amountCents : -line.amountCents),
+      0,
+    );
+    return lines - receipt.totalCents;
+  }
+
   private edit(
-    listId: string,
     receiptId: string,
     call: string,
-    apply: (receipt: Receipt) => void,
+    apply: (receipt: StoredReceipt) => void,
   ): Promise<void> {
     return this.change(call, () => {
-      const receipt = this.find(listId, receiptId);
+      const receipt = this.reachable(receiptId);
       if (receipt.status === 'reading') {
         throw new ConflictError(problem(409));
       }
       apply(receipt);
-      this.recompute(receipt);
+    });
+  }
+
+  private ownerChange<T>(
+    receiptId: string,
+    call: string,
+    apply: (receipt: StoredReceipt) => T,
+  ): Promise<T> {
+    return this.change(call, () => {
+      const receipt = this.reachable(receiptId);
+      if (!this.isOwner(receipt)) {
+        throw notFound();
+      }
+      return apply(receipt);
     });
   }
 
@@ -275,39 +476,47 @@ export class FakeReceiptsApi implements ReceiptsApi {
     }
   }
 
-  private recompute(receipt: Receipt): void {
-    if (receipt.totalCents === null) {
-      receipt.differenceCents = null;
-      return;
-    }
-    const lines = receipt.lines.reduce(
-      (sum, line) => sum + (line.kind === 'product' ? line.amountCents : -line.amountCents),
-      0,
-    );
-    receipt.differenceCents = lines - receipt.totalCents;
-  }
-
-  private line(receipt: Receipt, lineId: string): ReceiptLine {
+  private line(receipt: StoredReceipt, lineId: string): ReceiptLine {
     const line = receipt.lines.find((candidate) => candidate.id === lineId);
     if (line === undefined) {
-      throw new NotFoundError(problem(404));
+      throw notFound();
     }
     return line;
   }
 
-  private find(listId: string, receiptId: string): Receipt & { listId: string } {
-    this.assertList(listId);
+  private reachable(receiptId: string): StoredReceipt {
     const receipt = this.receipts.get(receiptId);
-    if (receipt?.listId !== listId) {
-      throw new NotFoundError(problem(404));
+    if (receipt === undefined || this.roleIn(receipt) === null) {
+      throw notFound();
     }
     return receipt;
   }
 
-  private assertList(listId: string): void {
-    if (!this.lists.has(listId)) {
-      throw new NotFoundError(problem(404));
+  private roleIn(receipt: StoredReceipt): ReceiptRole | null {
+    if (this.isOwner(receipt)) {
+      return 'owner';
     }
+    if (this.isRecipient(receipt)) {
+      return 'recipient';
+    }
+    const mine = this.userLists();
+    return receipt.linkedListIds.some((listId) => mine.includes(listId)) ? 'listMember' : null;
+  }
+
+  private isOwner(receipt: StoredReceipt): boolean {
+    return receipt.owner.id === this.currentUser.id;
+  }
+
+  private isRecipient(receipt: StoredReceipt): boolean {
+    return receipt.recipients.some((user) => user.id === this.currentUser.id);
+  }
+
+  /** The ids of the lists the current user owns or has joined. */
+  private userLists(): string[] {
+    const me = this.currentUser.id;
+    return [...this.lists.lists.values()]
+      .filter((list) => list.owner.id === me || list.members.some((member) => member.id === me))
+      .map((list) => list.id);
   }
 
   private nextId(prefix: string): string {

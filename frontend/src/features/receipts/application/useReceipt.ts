@@ -5,21 +5,21 @@ import { NotFoundError } from '@/shared/http/errors';
 import type { Receipt } from '../domain/receipt';
 import { receiptKeys } from './queryKeys';
 import { useReceiptsApi } from './receiptsApiContext';
-import { RECEIPTS_REFRESH_INTERVAL_MS } from './useListReceipts';
+import { RECEIPTS_REFRESH_INTERVAL_MS } from './useMyReceipts';
 
 export type ReceiptState =
   | { status: 'loading' }
-  /** Unknown, of another list, or the user is not a member (PD-63). */
+  /** Unknown, or the user is neither its owner, a recipient nor in a linked list (PD-182). */
   | { status: 'notFound' }
   | { status: 'error'; retry: () => void }
   | { status: 'success'; receipt: Receipt };
 
 /** A receipt for its review. While it is being read it polls, so the draft shows up by itself. */
-export function useReceipt(listId: string, receiptId: string): ReceiptState {
+export function useReceipt(receiptId: string): ReceiptState {
   const api = useReceiptsApi();
   const query = useQuery({
-    queryKey: receiptKeys.detail(listId, receiptId),
-    queryFn: ({ signal }) => api.getReceipt(listId, receiptId, { signal }),
+    queryKey: receiptKeys.detail(receiptId),
+    queryFn: ({ signal }) => api.getReceipt(receiptId, { signal }),
     refetchInterval: (current) =>
       current.state.data?.status === 'reading' ? RECEIPTS_REFRESH_INTERVAL_MS : false,
     refetchIntervalInBackground: false,

@@ -16,8 +16,7 @@ type Edit =
   | { type: 'removeLine'; lineId: string }
   | { type: 'link'; lineId: string; productId: string }
   | { type: 'unlink'; lineId: string }
-  | { type: 'confirm' }
-  | { type: 'delete' };
+  | { type: 'confirm' };
 
 export interface ReceiptEditing {
   update: (changes: ReceiptChanges) => void;
@@ -28,55 +27,40 @@ export interface ReceiptEditing {
   link: (lineId: string, productId: string) => void;
   unlink: (lineId: string) => void;
   confirm: (onDone?: () => void) => void;
-  /** `onDone` runs once the receipt is gone. */
-  deleteReceipt: (onDone: () => void) => void;
   pending: boolean;
   error: EditError | null;
 }
 
-/** The review of a receipt: every edit reloads it, and the list's receipts and spending. */
-export function useReceiptEditing(listId: string, receiptId: string): ReceiptEditing {
+/** The review of a receipt (PD-184): every edit reloads it, the receipts and the spending. */
+export function useReceiptEditing(receiptId: string): ReceiptEditing {
   const api = useReceiptsApi();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: async (edit: Edit): Promise<void> => {
       switch (edit.type) {
         case 'update':
-          return api.updateReceipt(listId, receiptId, edit.changes);
+          return api.updateReceipt(receiptId, edit.changes);
         case 'addLine':
-          await api.addLine(listId, receiptId, edit.line);
+          await api.addLine(receiptId, edit.line);
           return;
         case 'updateLine':
-          return api.updateLine(listId, receiptId, edit.lineId, edit.changes);
+          return api.updateLine(receiptId, edit.lineId, edit.changes);
         case 'removeLine':
-          return api.removeLine(listId, receiptId, edit.lineId);
+          return api.removeLine(receiptId, edit.lineId);
         case 'link':
-          return api.linkLine(listId, receiptId, edit.lineId, edit.productId);
+          return api.linkLine(receiptId, edit.lineId, edit.productId);
         case 'unlink':
-          return api.unlinkLine(listId, receiptId, edit.lineId);
+          return api.unlinkLine(receiptId, edit.lineId);
         case 'confirm':
-          return api.confirmReceipt(listId, receiptId);
-        case 'delete':
-          return api.deleteReceipt(listId, receiptId);
+          return api.confirmReceipt(receiptId);
       }
     },
-    onSettled: (_result, _error, edit) => {
-      if (edit.type === 'delete') {
-        return queryClient.invalidateQueries({
-          queryKey: receiptKeys.ofList(listId),
-          refetchType: 'none',
-        });
-      }
-      return queryClient.invalidateQueries({ queryKey: receiptKeys.ofList(listId) });
-    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: receiptKeys.all }),
   });
 
   const run = (edit: Edit, onDone?: () => void) => {
     mutation.mutate(edit, {
       onSuccess: () => {
-        if (edit.type === 'delete') {
-          queryClient.removeQueries({ queryKey: receiptKeys.detail(listId, receiptId) });
-        }
         onDone?.();
       },
     });
@@ -103,9 +87,6 @@ export function useReceiptEditing(listId: string, receiptId: string): ReceiptEdi
     },
     confirm: (onDone) => {
       run({ type: 'confirm' }, onDone);
-    },
-    deleteReceipt: (onDone) => {
-      run({ type: 'delete' }, onDone);
     },
     pending: mutation.isPending,
     error:

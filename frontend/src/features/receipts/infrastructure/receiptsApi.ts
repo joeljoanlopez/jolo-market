@@ -6,81 +6,118 @@ import type {
   LineKind,
   LineProduct,
   LineQuantity,
-  ListReceipts,
   MonthlySpending,
+  MyReceipts,
   QuantityUnit,
   Receipt,
   ReceiptLine,
+  ReceiptListRef,
+  ReceiptRole,
   ReceiptStatus,
   ReceiptSummary,
   ReceiptUser,
   SupermarketSpending,
 } from '../domain/receipt';
 
-/** Receipts API client (docs/architecture.md#http-api-draft, `/api/lists/{id}/receipts` rows). */
+/** Receipts API client (docs/architecture.md#http-api-draft, `/api/receipts` rows). */
 export function createReceiptsApi(http: HttpClient): ReceiptsApi {
-  const listPath = (listId: string, rest: string) =>
-    `/api/lists/${encodeURIComponent(listId)}${rest}`;
-  const receiptPath = (listId: string, receiptId: string, rest = '') =>
-    listPath(listId, `/receipts/${encodeURIComponent(receiptId)}${rest}`);
-  const linePath = (listId: string, receiptId: string, lineId: string, rest = '') =>
-    receiptPath(listId, receiptId, `/lines/${encodeURIComponent(lineId)}${rest}`);
+  const withList = (path: string, listId: string | null) =>
+    listId === null ? path : `${path}?list=${encodeURIComponent(listId)}`;
+  const receiptPath = (receiptId: string, rest = '') =>
+    `/api/receipts/${encodeURIComponent(receiptId)}${rest}`;
+  const linePath = (receiptId: string, lineId: string, rest = '') =>
+    receiptPath(receiptId, `/lines/${encodeURIComponent(lineId)}${rest}`);
 
   return {
-    async listReceipts(listId, options) {
-      return toListReceipts(await http.get(listPath(listId, '/receipts'), options));
+    async myReceipts(listId, options) {
+      return toMyReceipts(await http.get(withList('/api/receipts', listId), options));
     },
 
-    async listSpending(listId, options) {
-      const json = object(await http.get(listPath(listId, '/spending'), options), 'spending');
+    async spending(listId, options) {
+      const json = object(
+        await http.get(withList('/api/receipts/spending', listId), options),
+        'spending',
+      );
       return list(json.months, 'spending.months').map(toMonth);
     },
 
-    async getReceipt(listId, receiptId, options) {
-      return toReceipt(await http.get(receiptPath(listId, receiptId), options));
+    async getReceipt(receiptId, options) {
+      return toReceipt(await http.get(receiptPath(receiptId), options));
     },
 
-    photoUrl(listId, receiptId) {
-      return receiptPath(listId, receiptId, '/photo');
+    photoUrl(receiptId) {
+      return receiptPath(receiptId, '/photo');
     },
 
-    async uploadReceipt(listId, supermarketId, photo) {
+    async uploadReceipt(supermarketId, photo, listId) {
       const form = new FormData();
       form.append('supermarketId', supermarketId);
       form.append('photo', photo, photo.name);
-      return idOf(await http.postForm(listPath(listId, '/receipts'), form));
+      if (listId !== null) {
+        form.append('listId', listId);
+      }
+      return idOf(await http.postForm('/api/receipts', form));
     },
 
-    async updateReceipt(listId, receiptId, changes) {
-      await http.patch(receiptPath(listId, receiptId), changes);
+    async updateReceipt(receiptId, changes) {
+      await http.patch(receiptPath(receiptId), changes);
     },
 
-    async addLine(listId, receiptId, line) {
-      return idOf(await http.post(receiptPath(listId, receiptId, '/lines'), line));
+    async addLine(receiptId, line) {
+      return idOf(await http.post(receiptPath(receiptId, '/lines'), line));
     },
 
-    async updateLine(listId, receiptId, lineId, changes) {
-      await http.patch(linePath(listId, receiptId, lineId), changes);
+    async updateLine(receiptId, lineId, changes) {
+      await http.patch(linePath(receiptId, lineId), changes);
     },
 
-    async removeLine(listId, receiptId, lineId) {
-      await http.delete(linePath(listId, receiptId, lineId));
+    async removeLine(receiptId, lineId) {
+      await http.delete(linePath(receiptId, lineId));
     },
 
-    async linkLine(listId, receiptId, lineId, productId) {
-      await http.put(linePath(listId, receiptId, lineId, '/product'), { productId });
+    async linkLine(receiptId, lineId, productId) {
+      await http.put(linePath(receiptId, lineId, '/product'), { productId });
     },
 
-    async unlinkLine(listId, receiptId, lineId) {
-      await http.delete(linePath(listId, receiptId, lineId, '/product'));
+    async unlinkLine(receiptId, lineId) {
+      await http.delete(linePath(receiptId, lineId, '/product'));
     },
 
-    async confirmReceipt(listId, receiptId) {
-      await http.post(receiptPath(listId, receiptId, '/confirm'));
+    async confirmReceipt(receiptId) {
+      await http.post(receiptPath(receiptId, '/confirm'));
     },
 
-    async deleteReceipt(listId, receiptId) {
-      await http.delete(receiptPath(listId, receiptId));
+    async deleteReceipt(receiptId) {
+      await http.delete(receiptPath(receiptId));
+    },
+
+    async joinReceipt(shareToken) {
+      return idOf(await http.post(`/api/receipts/join/${encodeURIComponent(shareToken)}`));
+    },
+
+    async regenerateShareToken(receiptId) {
+      const json = object(await http.post(receiptPath(receiptId, '/share-token')), 'shareToken');
+      return string(json.shareToken, 'shareToken');
+    },
+
+    async removeRecipient(receiptId, userId) {
+      await http.delete(receiptPath(receiptId, `/recipients/${encodeURIComponent(userId)}`));
+    },
+
+    async leaveReceipt(receiptId) {
+      await http.post(receiptPath(receiptId, '/leave'));
+    },
+
+    async linkToList(receiptId, listId) {
+      await http.put(receiptPath(receiptId, `/lists/${encodeURIComponent(listId)}`));
+    },
+
+    async unlinkFromList(receiptId, listId) {
+      await http.delete(receiptPath(receiptId, `/lists/${encodeURIComponent(listId)}`));
+    },
+
+    async duplicateReceipt(receiptId) {
+      return idOf(await http.post(receiptPath(receiptId, '/duplicate')));
     },
   };
 }
@@ -88,10 +125,11 @@ export function createReceiptsApi(http: HttpClient): ReceiptsApi {
 type Json = Record<string, unknown>;
 
 const statuses: readonly ReceiptStatus[] = ['reading', 'draft', 'confirmed'];
+const roles: readonly ReceiptRole[] = ['owner', 'recipient', 'listMember'];
 const kinds: readonly LineKind[] = ['product', 'discount'];
 const units: readonly QuantityUnit[] = ['units', 'kg'];
 
-function toListReceipts(body: unknown): ListReceipts {
+function toMyReceipts(body: unknown): MyReceipts {
   const json = object(body, 'receipts');
   return {
     pending: list(json.pending, 'receipts.pending').map(toSummary),
@@ -101,6 +139,10 @@ function toListReceipts(body: unknown): ListReceipts {
 
 function toSummary(value: unknown): ReceiptSummary {
   const json = object(value, 'receipt');
+  return { ...toBase(json), lists: list(json.lists, 'receipt.lists').map(toListRef) };
+}
+
+function toBase(json: Json): Omit<ReceiptSummary, 'lists'> {
   return {
     id: string(json.id, 'receipt.id'),
     status: oneOf(json.status, statuses, 'receipt.status'),
@@ -108,7 +150,7 @@ function toSummary(value: unknown): ReceiptSummary {
     supermarketName: string(json.supermarketName, 'receipt.supermarketName'),
     date: nullable(json.date, (date) => string(date, 'receipt.date')),
     totalCents: nullable(json.totalCents, (cents) => integer(cents, 'receipt.totalCents')),
-    uploader: toUser(json.uploader),
+    owner: toUser(json.owner),
     uploadedAt: dateTime(json.uploadedAt, 'receipt.uploadedAt'),
   };
 }
@@ -116,11 +158,15 @@ function toSummary(value: unknown): ReceiptSummary {
 function toReceipt(body: unknown): Receipt {
   const json = object(body, 'receipt');
   return {
-    ...toSummary(json),
+    ...toBase(json),
+    role: oneOf(json.role, roles, 'receipt.role'),
     differenceCents: nullable(json.differenceCents, (cents) =>
       integer(cents, 'receipt.differenceCents'),
     ),
     lines: list(json.lines, 'receipt.lines').map(toLine),
+    shareToken: nullable(json.shareToken, (token) => string(token, 'receipt.shareToken')),
+    recipients: list(json.recipients, 'receipt.recipients').map(toUser),
+    linkedLists: list(json.linkedLists, 'receipt.linkedLists').map(toListRef),
   };
 }
 
@@ -155,11 +201,16 @@ function toProduct(value: unknown): LineProduct {
 }
 
 function toUser(value: unknown): ReceiptUser {
-  const json = object(value, 'uploader');
+  const json = object(value, 'user');
   return {
-    id: string(json.id, 'uploader.id'),
-    username: string(json.username, 'uploader.username'),
+    id: string(json.id, 'user.id'),
+    username: string(json.username, 'user.username'),
   };
+}
+
+function toListRef(value: unknown): ReceiptListRef {
+  const json = object(value, 'list');
+  return { id: string(json.id, 'list.id'), name: string(json.name, 'list.name') };
 }
 
 function toMonth(value: unknown): MonthlySpending {
