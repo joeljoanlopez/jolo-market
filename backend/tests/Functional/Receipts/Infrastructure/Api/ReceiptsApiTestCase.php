@@ -56,11 +56,11 @@ abstract class ReceiptsApiTestCase extends ShoppingListApiTestCase
     }
 
     /**
-     * Uploads to /api/receipts, linked to $listId when given; $legacyList uses the list URL of E10.
+     * Uploads to /api/receipts, linked to $listId when given.
      *
      * @param array<string, string> $server
      */
-    protected function uploadPhoto(string $contents = self::JPEG, string $supermarketId = 'mercadona', ?string $listId = self::LIST, string $fileName = 'ticket.jpg', array $server = ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'], ?string $legacyList = null): void
+    protected function uploadPhoto(string $contents = self::JPEG, string $supermarketId = 'mercadona', ?string $listId = self::LIST, string $fileName = 'ticket.jpg', array $server = ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']): void
     {
         $path = tempnam(sys_get_temp_dir(), 'receipt-');
         self::assertIsString($path);
@@ -68,13 +68,13 @@ abstract class ReceiptsApiTestCase extends ShoppingListApiTestCase
         $this->files[] = $path;
 
         $parameters = ['supermarketId' => $supermarketId];
-        if (null !== $listId && null === $legacyList) {
+        if (null !== $listId) {
             $parameters['listId'] = $listId;
         }
 
         $this->client->request(
             'POST',
-            null === $legacyList ? '/api/receipts' : '/api/lists/'.$legacyList.'/receipts',
+            '/api/receipts',
             parameters: $parameters,
             files: ['photo' => new UploadedFile($path, $fileName, 'image/jpeg', test: true)],
             server: $server,

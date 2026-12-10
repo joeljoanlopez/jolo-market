@@ -41,19 +41,6 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function the_list_url_of_e10_still_uploads_a_receipt_linked_to_that_list(): void
-    {
-        $this->actAs('joan');
-
-        $this->uploadPhoto(legacyList: self::LIST);
-
-        self::assertResponseStatusCodeSame(202);
-        $id = $this->json()['id'];
-        self::assertIsString($id);
-        self::assertSame([self::LIST], $this->linkedListsOf($id));
-    }
-
-    #[Test]
     public function the_worker_turns_it_into_an_empty_draft_while_no_reader_exists(): void
     {
         $this->actAs('maria');
@@ -69,8 +56,6 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
         $this->actAs('pedro');
 
         $this->uploadPhoto();
-        $this->assertProblem(404);
-        $this->uploadPhoto(legacyList: self::LIST);
         $this->assertProblem(404);
         $this->uploadPhoto(listId: self::UNKNOWN);
         $this->assertProblem(404);

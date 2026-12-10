@@ -64,7 +64,7 @@ The `Receipts` context stops depending on a list for ownership. Like `Recipes` (
 - [x] E23.24 Replace the receipts section of the list page's side panel (`ListReceiptsContainer` in `renderListExtras`) with a "Tickets" link to `/receipts?list=<listId>`, next to "Recetas" (PD-189, PD-173). Test it.
 - [x] E23.25 Redirect `/lists/:listId/receipts/:receiptId` to `/receipts/:receiptId` (PD-188). Test it.
 - [x] E23.26 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8), and say "ticket" instead of "tique" in every receipts text (PD-194).
-- [ ] E23.27 Remove the `/api/lists/{id}/receipts…` routes kept by E23.16, and the frontend code nothing uses any more (PD-191).
+- [x] E23.27 Remove the `/api/lists/{id}/receipts…` routes kept by E23.16, and the frontend code nothing uses any more (PD-191).
 
 ### End to end
 

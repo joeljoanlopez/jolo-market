@@ -315,7 +315,6 @@ curl -b jar -H "$H" -X PUT http://localhost:8080/api/receipts/<receiptId>/lists/
 curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/duplicate       # 201 {id} of your copy
 ```
 
-The `/api/lists/<id>/receipts…` and `/api/lists/<id>/spending` URLs of E10 still answer on the same rules until the UI moves to `/api/receipts` (PD-191).
 
 A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. The worker reads with the AI of `RECEIPT_AI_BASE_URL` when it is set (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)), and with the OCR otherwise; it logs who read each receipt (`readBy`) and why a reader failed, never the receipt text. A receipt nobody could read becomes an empty draft to fill in by hand.
 

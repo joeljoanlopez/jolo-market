@@ -83,19 +83,23 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function the_receipt_url_of_e10_still_answers_with_the_uploader(): void
+    public function the_list_receipt_urls_of_e10_are_gone(): void
     {
         $this->actAs('maria');
         $id = $this->uploadedDraft();
-        $this->actAs('joan');
 
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts/'.$id);
-
-        self::assertResponseIsSuccessful();
-        $json = $this->json();
-        self::assertSame($id, $json['id']);
-        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $json['uploader']);
-        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $json['owner']);
+        foreach ([
+            ['GET', '/api/lists/'.self::LIST.'/receipts'],
+            ['GET', '/api/lists/'.self::LIST.'/spending'],
+            ['GET', '/api/lists/'.self::LIST.'/receipts/'.$id],
+            ['GET', '/api/lists/'.self::LIST.'/receipts/'.$id.'/photo'],
+            ['POST', '/api/lists/'.self::LIST.'/receipts/'.$id.'/confirm'],
+            ['DELETE', '/api/lists/'.self::LIST.'/receipts/'.$id],
+        ] as [$method, $uri]) {
+            $this->send($method, $uri);
+            self::assertResponseStatusCodeSame(404, $method.' '.$uri);
+        }
+        self::assertNotNull($this->storedReceipt($id));
     }
 
     #[Test]
@@ -158,14 +162,6 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         $this->actAs('joan');
 
         self::assertSame([$linked], $this->pendingIds('/api/receipts?list='.self::LIST));
-
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts');
-        self::assertResponseIsSuccessful();
-        $pending = $this->json()['pending'];
-        self::assertIsArray($pending);
-        self::assertSame([$linked], array_column($pending, 'id'));
-        self::assertIsArray($pending[0]);
-        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $pending[0]['uploader']);
     }
 
     #[Test]
@@ -187,7 +183,7 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
             ]],
         ]];
 
-        foreach (['/api/receipts/spending', '/api/receipts/spending?list='.self::LIST, '/api/lists/'.self::LIST.'/spending'] as $uri) {
+        foreach (['/api/receipts/spending', '/api/receipts/spending?list='.self::LIST] as $uri) {
             $this->send('GET', $uri);
             self::assertResponseIsSuccessful();
             self::assertSame($expected, $this->json(), $uri);
@@ -216,9 +212,6 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
             '/api/receipts/'.$id,
             '/api/receipts?list='.self::LIST,
             '/api/receipts/spending?list='.self::LIST,
-            '/api/lists/'.self::LIST.'/receipts',
-            '/api/lists/'.self::LIST.'/spending',
-            '/api/lists/'.self::LIST.'/receipts/'.$id,
         ] as $uri) {
             $this->send('GET', $uri);
             $this->assertProblem(404);
