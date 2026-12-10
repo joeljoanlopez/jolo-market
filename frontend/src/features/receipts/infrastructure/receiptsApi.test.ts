@@ -12,7 +12,7 @@ const api = createReceiptsApi(createHttpClient({ baseUrl }));
 const receiptsPath = `${baseUrl}/api/receipts`;
 const receiptPath = `${receiptsPath}/r1`;
 
-const summaryJson = {
+const baseJson = {
   id: 'r1',
   status: 'confirmed',
   supermarketId: 'mercadona',
@@ -21,13 +21,12 @@ const summaryJson = {
   totalCents: 2599,
   owner: { id: 'u1', username: 'maria' },
   uploadedAt: '2026-11-14T18:00:00+00:00',
-  lists: [{ id: 'l1', name: 'Compra semanal' }],
 };
 
-const { lists: _lists, ...withoutLists } = summaryJson;
+const summaryJson = { ...baseJson, lists: [{ id: 'l1', name: 'Compra semanal' }] };
 
 const receiptJson = {
-  ...withoutLists,
+  ...baseJson,
   status: 'draft',
   role: 'owner',
   differenceCents: -50,
@@ -230,7 +229,8 @@ describe('receiptsApi', () => {
 
   it('sends the sharing, linking and duplicating actions to their endpoints', async () => {
     const calls: string[] = [];
-    const record = (answer: () => Response) =>
+    const record =
+      (answer: () => Response) =>
       ({ request }: { request: Request }) => {
         calls.push(`${request.method} ${new URL(request.url).pathname}`);
         return answer();

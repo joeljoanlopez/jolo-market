@@ -1,45 +1,53 @@
 import { useId } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Checkbox } from '@/shared/ui/atoms/Checkbox/Checkbox';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
-import type { RecipeListRef } from '../../domain/recipe';
+export interface ToggledList {
+  id: string;
+  name: string;
+}
 
-interface RecipeListsPanelProps {
+export interface ListTogglesPanelCopy {
+  title: string;
+  hint: string;
+  none: string;
+  failed: string;
+}
+
+interface ListTogglesPanelProps {
   /** The lists the owner owns or has joined, or `null` while they load. */
-  lists: RecipeListRef[] | null;
+  lists: ToggledList[] | null;
   linkedListIds: ReadonlySet<string>;
   pending: boolean;
   failed: boolean;
   onToggle: (listId: string, linked: boolean) => void;
+  copy: ListTogglesPanelCopy;
 }
 
-/** Owner only: shares the recipe with the users of their lists, one toggle per list (PD-139). */
-export function RecipeListsPanel({
+/** Owner only: shares it with the users of their lists, one toggle per list (PD-139, PD-183). */
+export function ListTogglesPanel({
   lists,
   linkedListIds,
   pending,
   failed,
   onToggle,
-}: RecipeListsPanelProps) {
-  const { t } = useTranslation();
+  copy,
+}: ListTogglesPanelProps) {
   const titleId = useId();
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
       <span id={titleId}>
         <Text as="h2" size="lg" weight="bold">
-          {t('recipes.lists.title')}
+          {copy.title}
         </Text>
       </span>
       <Text size="sm" tone="muted">
-        {t('recipes.lists.hint')}
+        {copy.hint}
       </Text>
-      {lists !== null && lists.length === 0 ? (
-        <Text size="sm">{t('recipes.lists.none')}</Text>
-      ) : null}
+      {lists !== null && lists.length === 0 ? <Text size="sm">{copy.none}</Text> : null}
       {lists !== null && lists.length > 0 ? (
         <ul className="flex flex-col">
           {lists.map((list) => (
@@ -58,7 +66,7 @@ export function RecipeListsPanel({
           ))}
         </ul>
       ) : null}
-      {failed ? <Alert>{t('recipes.lists.failed')}</Alert> : null}
+      {failed ? <Alert>{copy.failed}</Alert> : null}
     </section>
   );
 }

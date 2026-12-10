@@ -12,8 +12,9 @@ import { SearchPageContainer } from '@/features/catalog/ui/containers/SearchPage
 import { RecipeBookContainer } from '@/features/recipes/ui/containers/RecipeBookContainer';
 import { RecipeJoinPageContainer } from '@/features/recipes/ui/containers/RecipeJoinPageContainer';
 import { RecipePageContainer } from '@/features/recipes/ui/containers/RecipePageContainer';
-import { ListReceiptsContainer } from '@/features/receipts/ui/containers/ListReceiptsContainer';
+import { ReceiptJoinPageContainer } from '@/features/receipts/ui/containers/ReceiptJoinPageContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
+import { ReceiptsPageContainer } from '@/features/receipts/ui/containers/ReceiptsPageContainer';
 import { AddToListContainer } from '@/features/shopping-list/ui/containers/AddToListContainer';
 import { BackToListContainer } from '@/features/shopping-list/ui/containers/BackToListContainer';
 import { JoinPageContainer } from '@/features/shopping-list/ui/containers/JoinPageContainer';
@@ -25,17 +26,13 @@ import { RequireAdmin } from './guards/RequireAdmin';
 import { RequireAuth } from './guards/RequireAuth';
 import { RequireSetupDone } from './guards/RequireSetupDone';
 import { NotFoundPage } from './NotFoundPage';
+import { OldReceiptRedirect } from './OldReceiptRedirect';
 
 // The catalog never imports the shopping-list feature: its pages get this action from here.
 function addToList(product: Product, listId?: string) {
   return (
     <AddToListContainer productId={product.id} productName={product.name} targetListId={listId} />
   );
-}
-
-// The shopping list never imports the receipts feature: its page gets the section from here.
-function listReceipts(listId: string) {
-  return <ListReceiptsContainer listId={listId} />;
 }
 
 function backToList(listId: string) {
@@ -70,19 +67,16 @@ export const routes: RouteObject[] = [
                 element: <ProductPageContainer renderProductActions={addToList} />,
               },
               { path: 'profile', element: <ProfilePageContainer /> },
-              {
-                path: 'lists/:listId',
-                element: <ListPageContainer renderListExtras={listReceipts} />,
-              },
-              {
-                path: 'lists/:listId/receipts/:receiptId',
-                element: <ReceiptPageContainer notFound={<NotFoundPage />} />,
-              },
+              { path: 'lists/:listId', element: <ListPageContainer /> },
+              { path: 'lists/:listId/receipts/:receiptId', element: <OldReceiptRedirect /> },
               // Inside RequireAuth: a visitor without a session logs in first and comes back.
               { path: 'join/:token', element: <JoinPageContainer /> },
               { path: 'recipes', element: <RecipeBookContainer /> },
               { path: 'recipes/:recipeId', element: <RecipePageContainer /> },
               { path: 'recipes/join/:token', element: <RecipeJoinPageContainer /> },
+              { path: 'receipts', element: <ReceiptsPageContainer /> },
+              { path: 'receipts/:receiptId', element: <ReceiptPageContainer /> },
+              { path: 'receipts/join/:token', element: <ReceiptJoinPageContainer /> },
               {
                 element: <RequireAdmin />,
                 children: [{ path: 'admin/users', element: <UsersPageContainer /> }],

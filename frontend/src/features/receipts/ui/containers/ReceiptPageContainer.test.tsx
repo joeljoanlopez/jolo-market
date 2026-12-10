@@ -7,10 +7,11 @@ import { aProduct } from '@/features/catalog/ui/components/testProduct';
 import es from '@/shared/i18n/locales/es.json';
 import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeProductCatalog } from '@/test/FakeProductCatalog';
-import { FakeReceiptsApi } from '@/test/FakeReceiptsApi';
+import { FakeReceiptsApi, type StoredReceipt } from '@/test/FakeReceiptsApi';
+import { JOAN, MARIA } from '@/test/FakeShoppingLists';
 import { locationOf, renderApp } from '@/test/renderApp';
 
-import type { Receipt, ReceiptLine } from '../../domain/receipt';
+import type { ReceiptLine } from '../../domain/receipt';
 
 const copy = es.receipts;
 
@@ -33,7 +34,7 @@ const milkLine: ReceiptLine = {
   },
 };
 
-function setUp(receipt: Partial<Receipt> = {}) {
+function setUp(receipt: Partial<StoredReceipt> = {}) {
   const receipts = new FakeReceiptsApi();
   const seeded = receipts.seed({
     date: '2026-11-14',
@@ -62,13 +63,18 @@ function setUp(receipt: Partial<Receipt> = {}) {
 
 function renderReview(
   { receipts, catalog, receiptId }: ReturnType<typeof setUp>,
-  listId = 'list-1',
+  path = `/receipts/${receiptId}`,
 ) {
-  return renderApp(`/lists/${listId}/receipts/${receiptId}`, {
+  return renderApp(path, {
     auth: FakeAuthGateway.loggedInAs(maria),
+    lists: receipts.lists,
     receipts,
     catalog,
   });
+}
+
+async function panel() {
+  return screen.findByRole('complementary', { name: copy.review.panel });
 }
 
 async function lineRow(text: string) {
@@ -95,7 +101,7 @@ describe('ReceiptPageContainer', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: copy.review.photo })).toHaveAttribute(
       'src',
-      `/api/lists/list-1/receipts/${context.receiptId}/photo`,
+      `/api/receipts/${context.receiptId}/photo`,
     );
     expect(screen.getByLabelText(copy.review.date)).toHaveValue('2026-11-14');
     expect(screen.getByLabelText(copy.review.total)).toHaveValue('5,34');
@@ -237,20 +243,6 @@ describe('ReceiptPageContainer', () => {
     expect(await screen.findByText(copy.review.errors.invalid)).toBeInTheDocument();
   });
 
-  it('deletes the receipt after asking, and goes back to the list (PD-42)', async () => {
-    const context = setUp();
-    const router = renderReview(context);
-
-    await userEvent.click(await screen.findByRole('button', { name: copy.review.delete }));
-    expect(screen.getByText(copy.review.confirmDelete)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: copy.review.confirmDeleteAction }));
-
-    await waitFor(() => {
-      expect(locationOf(router)).toBe('/lists/list-1');
-    });
-    expect(context.receipts.receipts.has(context.receiptId)).toBe(false);
-  });
-
   it('shows a receipt still being read without its editor', async () => {
     const context = setUp({ status: 'reading', date: null, totalCents: null, lines: [] });
     renderReview(context);
@@ -259,10 +251,165 @@ describe('ReceiptPageContainer', () => {
     expect(screen.queryByRole('button', { name: copy.review.confirm })).not.toBeInTheDocument();
   });
 
-  it('shows the not-found page to someone who is not a member', async () => {
-    const context = setUp();
-    renderReview(context, 'list-9');
+  it('shows the not-found state to someone without access (PD-182)', async () => {
+    const context = setUp({ owner: JOAN });
+    renderReview(context);
 
-    expect(await screen.findByRole('heading', { name: es.notFound.title })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: copy.notFound.title }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: copy.notFound.back })).toHaveAttribute(
+      'href',
+      '/receipts',
+    );
+  });
+
+  it('goes back to the receipts, keeping the list it came from', async () => {
+    const context = setUp();
+    renderReview(context, `/receipts/${context.receiptId}?list=list-7`);
+
+    expect(await screen.findByRole('link', { name: copy.review.back })).toHaveAttribute(
+      'href',
+      '/receipts?list=list-7',
+    );
+  });
+});
+
+describe('ReceiptPageContainer for the owner (PD-182 to PD-184)', () => {
+  it('shows the share link, who follows it and a toggle per list', async () => {
+    const context = setUp({ recipients: [JOAN] });
+    const casa = context.receipts.lists.seed({ name: 'Casa' });
+    context.receipts.lists.seed({ name: 'Piso' });
+    renderReview(context);
+
+    const aside = await panel();
+    expect(within(aside).getByLabelText(copy.share.label)).toHaveValue(
+      `${window.location.origin}/receipts/join/receipt-token-${context.receiptId}`,
+    );
+    const recipients = within(aside).getByRole('region', { name: copy.recipients.title });
+    expect(recipients).toHaveTextContent('joan');
+
+    await userEvent.click(await within(aside).findByRole('checkbox', { name: 'Casa' }));
+
+    await waitFor(() => {
+      expect(context.receipts.receipts.get(context.receiptId)?.linkedListIds).toEqual([casa.id]);
+    });
+    expect(within(aside).getByRole('checkbox', { name: 'Casa' })).toBeChecked();
+    expect(within(aside).getByRole('checkbox', { name: 'Piso' })).not.toBeChecked();
+  });
+
+  it('removes a recipient', async () => {
+    const context = setUp({ recipients: [JOAN] });
+    renderReview(context);
+
+    await userEvent.click(
+      within(await panel()).getByRole('button', {
+        name: copy.recipients.remove.replace('{{username}}', 'joan'),
+      }),
+    );
+
+    expect(await within(await panel()).findByText(copy.recipients.none)).toBeInTheDocument();
+  });
+
+  it('deletes the receipt after asking, and goes back to the receipts (PD-42)', async () => {
+    const context = setUp();
+    const router = renderReview(context);
+
+    await userEvent.click(within(await panel()).getByRole('button', { name: copy.actions.delete }));
+    expect(screen.getByText(copy.actions.confirmDelete)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: copy.actions.confirm }));
+
+    await waitFor(() => {
+      expect(locationOf(router)).toBe('/receipts');
+    });
+    expect(context.receipts.receipts.has(context.receiptId)).toBe(false);
+  });
+
+  it('cannot leave its own receipt', async () => {
+    const context = setUp();
+    renderReview(context);
+
+    const aside = await panel();
+    expect(within(aside).queryByRole('button', { name: copy.actions.leave })).toBeNull();
+  });
+});
+
+describe('ReceiptPageContainer for a recipient (PD-182, PD-184)', () => {
+  it('names the owner, hides the sharing and deletion, and lets them stop following', async () => {
+    const context = setUp({ owner: JOAN, recipients: [MARIA] });
+    const router = renderReview(context);
+
+    expect(
+      await screen.findByText(copy.review.ownedBy.replace('{{username}}', 'joan')),
+    ).toBeInTheDocument();
+    const aside = await panel();
+    expect(within(aside).queryByLabelText(copy.share.label)).toBeNull();
+    expect(within(aside).queryByRole('region', { name: copy.recipients.title })).toBeNull();
+    expect(within(aside).queryByRole('region', { name: copy.lists.title })).toBeNull();
+    expect(within(aside).queryByRole('button', { name: copy.actions.delete })).toBeNull();
+
+    await userEvent.click(within(aside).getByRole('button', { name: copy.actions.leave }));
+
+    await waitFor(() => {
+      expect(locationOf(router)).toBe('/receipts');
+    });
+    expect(context.receipts.receipts.get(context.receiptId)?.recipients).toEqual([]);
+  });
+
+  it('still reviews and confirms it', async () => {
+    const context = setUp({ owner: JOAN, recipients: [MARIA] });
+    renderReview(context);
+
+    await userEvent.click(await screen.findByRole('button', { name: copy.review.confirm }));
+
+    await waitFor(() => {
+      expect(context.receipts.receipts.get(context.receiptId)?.status).toBe('confirmed');
+    });
+  });
+});
+
+describe('ReceiptPageContainer for a member of a linked list (PD-183, PD-184)', () => {
+  it('neither leaves nor deletes it', async () => {
+    const context = setUp({ owner: JOAN });
+    const piso = context.receipts.lists.seed({ owner: JOAN, members: [MARIA] });
+    context.receipts.receipts.get(context.receiptId)?.linkedListIds.push(piso.id);
+    renderReview(context);
+
+    const aside = await panel();
+    expect(within(aside).getByRole('button', { name: copy.actions.duplicate })).toBeEnabled();
+    expect(within(aside).queryByRole('button', { name: copy.actions.leave })).toBeNull();
+    expect(within(aside).queryByRole('button', { name: copy.actions.delete })).toBeNull();
+  });
+});
+
+describe('ReceiptPageContainer duplicating (PD-186)', () => {
+  it('duplicates the receipt and opens the copy', async () => {
+    const context = setUp({ owner: JOAN, recipients: [MARIA] });
+    const router = renderReview(context, `/receipts/${context.receiptId}?list=list-7`);
+
+    await userEvent.click(
+      within(await panel()).getByRole('button', { name: copy.actions.duplicate }),
+    );
+
+    await waitFor(() => {
+      expect(locationOf(router)).not.toBe(`/receipts/${context.receiptId}?list=list-7`);
+    });
+    const copyOf = [...context.receipts.receipts.values()].find(
+      (receipt) => receipt.duplicatedFrom === context.receiptId,
+    );
+    expect(copyOf?.owner).toEqual(MARIA);
+    expect(locationOf(router)).toBe(`/receipts/${copyOf?.id ?? ''}?list=list-7`);
+    expect(
+      await screen.findByRole('complementary', { name: copy.review.panel }),
+    ).toBeInTheDocument();
+  });
+
+  it('cannot duplicate a receipt still being read', async () => {
+    const context = setUp({ status: 'reading', date: null, totalCents: null, lines: [] });
+    renderReview(context);
+
+    expect(
+      within(await panel()).getByRole('button', { name: copy.actions.duplicate }),
+    ).toBeDisabled();
   });
 });

@@ -269,7 +269,8 @@
       "items": "Elementos de la lista",
       "empty": "La lista está vacía. Añade lo que necesites.",
       "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo.",
-      "recipes": "Recetas"
+      "recipes": "Recetas",
+      "receipts": "Tickets"
     },
     "filter": {
       "label": "Filtrar por supermercado",
@@ -397,43 +398,56 @@
     }
   },
   "receipts": {
-    "section": {
-      "title": "Tiques y gasto",
-      "loading": "Cargando tiques…",
-      "loadFailed": "No se han podido cargar los tiques.",
-      "retry": "Reintentar"
+    "page": {
+      "title": "Tickets",
+      "listTitle": "Tickets de {{list}}",
+      "all": "Ver todos mis tickets",
+      "loading": "Cargando tickets…",
+      "loadFailed": "No se han podido cargar los tickets.",
+      "retry": "Reintentar",
+      "emptyTitle": "Todavía no hay tickets",
+      "emptyHint": "Sube la foto de un ticket para revisarlo y ver cuánto gastas.",
+      "emptyAction": "Subir un ticket",
+      "listNotFoundTitle": "Lista no encontrada",
+      "listNotFound": "Esta lista no existe o ya no estás en ella."
     },
     "upload": {
-      "title": "Subir un tique",
+      "title": "Subir un ticket",
       "supermarket": "Supermercado",
       "chooseSupermarket": "Elige un supermercado",
-      "photo": "Foto del tique",
+      "photo": "Foto del ticket",
       "photoHint": "JPEG, PNG o WebP de hasta 10 MB.",
-      "submit": "Subir tique",
+      "submit": "Subir ticket",
       "uploading": "Subiendo…",
       "errors": {
         "type": "La foto tiene que ser JPEG, PNG o WebP.",
         "size": "La foto no puede pasar de 10 MB.",
         "missing": "Elige un supermercado y una foto.",
         "invalid": "El servidor no ha aceptado la foto o el supermercado.",
-        "failed": "No se ha podido subir el tique. Inténtalo de nuevo."
-      }
+        "failed": "No se ha podido subir el ticket. Inténtalo de nuevo."
+      },
+      "open": "Subir ticket",
+      "cancel": "Cancelar"
     },
     "pending": {
       "title": "Por revisar",
       "reading": "Leyendo…",
       "draft": "Borrador",
-      "review": "Revisar el tique de {{supermarket}} subido por {{username}}"
+      "review": "Revisar el ticket de {{supermarket}}",
+      "reviewAction": "Revisar"
+    },
+    "shared": {
+      "by": "De {{username}}",
+      "byThrough": "De {{username}} · en {{lists}}"
     },
     "confirmed": {
-      "title": "Tiques confirmados",
-      "empty": "Todavía no hay tiques confirmados.",
-      "uploadedBy": "Subido por {{username}}",
-      "open": "Ver el tique de {{supermarket}} del {{date}}"
+      "title": "Confirmados",
+      "empty": "Todavía no hay tickets confirmados.",
+      "open": "Ver el ticket de {{supermarket}} del {{date}}"
     },
     "spending": {
       "title": "Gasto por mes",
-      "empty": "El gasto aparece al confirmar tiques.",
+      "empty": "El gasto aparece al confirmar tickets.",
       "month": "Gasto de {{month}}"
     },
     "quantity": {
@@ -441,21 +455,21 @@
       "kg": "kg"
     },
     "review": {
-      "title": "Tique de {{supermarket}}",
-      "loading": "Cargando el tique…",
-      "loadFailed": "No se ha podido cargar el tique.",
+      "title": "Ticket de {{supermarket}}",
+      "loading": "Cargando el ticket…",
+      "loadFailed": "No se ha podido cargar el ticket.",
       "retry": "Reintentar",
-      "back": "Volver a la lista",
-      "reading": "Leyendo el tique… En unos segundos podrás revisarlo.",
+      "back": "Volver a mis tickets",
+      "reading": "Leyendo el ticket… En unos segundos podrás revisarlo.",
       "confirmedStatus": "Confirmado",
       "draftStatus": "Borrador",
-      "uploadedBy": "Subido por {{username}}",
-      "photo": "Foto del tique",
+      "ownedBy": "De {{username}}",
+      "photo": "Foto del ticket",
       "date": "Fecha",
       "total": "Total pagado (€)",
       "save": "Guardar",
       "lines": "Líneas",
-      "noLines": "No hay líneas. Añade las del tique.",
+      "noLines": "No hay líneas. Añade las del ticket.",
       "difference": "Los productos menos los descuentos no coinciden con el total: hay {{amount}} de diferencia.",
       "confirm": "Confirmar",
       "confirmAgain": "Confirmar de nuevo",
@@ -465,10 +479,7 @@
         "amount": "Escribe un importe mayor que 0, con hasta dos decimales.",
         "quantity": "Escribe de 1 a 999 unidades, o de 0,001 a 99,999 kg."
       },
-      "delete": "Borrar tique",
-      "confirmDelete": "¿Borrar este tique y su foto? No se puede deshacer.",
-      "confirmDeleteAction": "Borrar",
-      "cancel": "Cancelar"
+      "panel": "Compartir y ajustes del ticket"
     },
     "line": {
       "product": "Producto",
@@ -498,6 +509,55 @@
       "pick": "Enlazar {{name}}",
       "closeSearch": "Cerrar la búsqueda",
       "discountAmount": "−{{amount}}"
+    },
+    "share": {
+      "label": "Enlace para compartir",
+      "hint": "Quien lo abra con su cuenta tendrá el ticket entre los suyos y podrá revisarlo.",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado"
+    },
+    "recipients": {
+      "title": "Personas que lo siguen",
+      "none": "Todavía no lo sigue nadie por enlace.",
+      "remove": "Quitar a {{username}}",
+      "regenerate": "Generar enlace nuevo",
+      "confirmRegenerate": "¿Generar un enlace nuevo? El enlace actual dejará de funcionar. Quien ya lo sigue lo conservará.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "lists": {
+      "title": "Compartir con listas",
+      "hint": "Quien esté en una lista marcada verá el ticket y podrá revisarlo.",
+      "none": "No tienes listas con las que compartirlo.",
+      "failed": "No se ha podido cambiar con qué listas se comparte. Inténtalo de nuevo."
+    },
+    "actions": {
+      "duplicate": "Duplicar",
+      "leave": "Dejar de seguir",
+      "delete": "Borrar ticket",
+      "confirmDelete": "¿Borrar este ticket y su foto? Se borrará para todos y no se puede deshacer.",
+      "confirm": "Borrar",
+      "cancel": "Cancelar",
+      "errors": {
+        "regenerateLink": "No se ha podido generar el enlace nuevo. Inténtalo de nuevo.",
+        "removeRecipient": "No se ha podido quitar a esa persona. Inténtalo de nuevo.",
+        "delete": "No se ha podido borrar el ticket. Inténtalo de nuevo.",
+        "leave": "No se ha podido dejar de seguir el ticket. Inténtalo de nuevo.",
+        "duplicate": "No se ha podido duplicar el ticket. Inténtalo de nuevo."
+      }
+    },
+    "join": {
+      "joining": "Abriendo el ticket…",
+      "invalidTitle": "Este enlace no funciona",
+      "invalid": "El enlace no es válido o ya no está activo. Pide uno nuevo a quien te lo envió.",
+      "failed": "No se ha podido abrir el enlace.",
+      "retry": "Reintentar",
+      "back": "Ir a mis tickets"
+    },
+    "notFound": {
+      "title": "Ticket no encontrado",
+      "description": "Este ticket no existe, se ha borrado o ya no tienes acceso a él.",
+      "back": "Volver a mis tickets"
     }
   },
   "recipes": {
@@ -627,6 +687,7 @@
     "label": "Navegación principal",
     "lists": "Listas",
     "recipes": "Recetas",
+    "receipts": "Tickets",
     "search": "Buscar",
     "profile": "Perfil",
     "searchField": "Buscar en el catálogo"

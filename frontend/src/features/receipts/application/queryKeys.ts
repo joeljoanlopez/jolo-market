@@ -8,4 +8,6 @@ export const receiptKeys = {
   mine: (listId: string | null) => ['receipts', 'mine', listId ?? 'all'] as const,
   spending: (listId: string | null) => ['receipts', 'spending', listId ?? 'all'] as const,
   detail: (receiptId: string) => ['receipts', 'receipt', receiptId] as const,
+  /** Not under `all`: reloading after a join must not join again. */
+  join: (shareToken: string) => ['receipt-join', shareToken] as const,
 };

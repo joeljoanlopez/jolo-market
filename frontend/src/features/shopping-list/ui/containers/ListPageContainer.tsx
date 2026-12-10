@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ChefHat } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChefHat, Receipt } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -43,13 +43,8 @@ import { SupermarketFilter } from '../components/SupermarketFilter';
 import { SupermarketTotals } from '../components/SupermarketTotals';
 import { useAddItemForm } from './useAddItemForm';
 
-interface ListPageContainerProps {
-  /** Sections of other features shown under the list, such as its receipts (E10); the routes compose them. */
-  renderListExtras?: (listId: string) => ReactNode;
-}
-
 /** `/lists/:listId`: an open list, kept up to date while it is on screen (PD-7). */
-export function ListPageContainer({ renderListExtras }: ListPageContainerProps = {}) {
+export function ListPageContainer() {
   const { t } = useTranslation();
   const { listId = '' } = useParams();
   const state = useShoppingList(listId);
@@ -73,11 +68,11 @@ export function ListPageContainer({ renderListExtras }: ListPageContainerProps =
         </div>
       );
     case 'success':
-      return <OpenList list={state.list} extras={renderListExtras?.(state.list.id) ?? null} />;
+      return <OpenList list={state.list} />;
   }
 }
 
-function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
+function OpenList({ list }: { list: ShoppingList }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const items = useListItems(list.id);
@@ -221,7 +216,14 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
               onCopy={shareLink.onCopy}
             />
           ) : null}
-          {extras}
+          {/* The receipts linked to this list, and its spending (PD-189). */}
+          <Link
+            to={`/receipts?${new URLSearchParams({ list: list.id }).toString()}`}
+            className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
+          >
+            <Icon icon={Receipt} size="sm" />
+            {t('lists.page.receipts')}
+          </Link>
           {/* The recipe book with this list chosen for adding (PD-138, PD-173). */}
           <Link
             to={`/recipes?${new URLSearchParams({ list: list.id }).toString()}`}

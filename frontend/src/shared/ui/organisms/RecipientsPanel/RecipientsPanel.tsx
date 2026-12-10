@@ -1,26 +1,39 @@
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
-import type { RecipeUser } from '../../domain/recipe';
+export interface Recipient {
+  id: string;
+  username: string;
+}
+
+export interface RecipientsPanelCopy {
+  title: string;
+  none: string;
+  remove: (username: string) => string;
+  regenerate: string;
+  confirmRegenerate: string;
+  confirm: string;
+  cancel: string;
+}
 
 interface RecipientsPanelProps {
-  recipients: RecipeUser[];
+  recipients: Recipient[];
   pending: boolean;
   onRemoveRecipient: (userId: string) => void;
   onRegenerateLink: () => void;
+  copy: RecipientsPanelCopy;
 }
 
-/** Owner only: who follows the recipe by link, removing them, and a new link (asked first, PD-137). */
+/** Owner only: who follows it by link, removing them, and a new link (asked first, PD-137). */
 export function RecipientsPanel({
   recipients,
   pending,
   onRemoveRecipient,
   onRegenerateLink,
+  copy,
 }: RecipientsPanelProps) {
-  const { t } = useTranslation();
   const titleId = useId();
   const [confirming, setConfirming] = useState(false);
 
@@ -28,11 +41,11 @@ export function RecipientsPanel({
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
       <span id={titleId}>
         <Text as="h2" size="lg" weight="bold">
-          {t('recipes.recipients.title')}
+          {copy.title}
         </Text>
       </span>
       {recipients.length === 0 ? (
-        <Text size="sm">{t('recipes.recipients.none')}</Text>
+        <Text size="sm">{copy.none}</Text>
       ) : (
         <ul className="flex flex-col gap-2">
           {recipients.map((recipient) => (
@@ -46,7 +59,7 @@ export function RecipientsPanel({
                   onRemoveRecipient(recipient.id);
                 }}
               >
-                {t('recipes.recipients.remove', { username: recipient.username })}
+                {copy.remove(recipient.username)}
               </Button>
             </li>
           ))}
@@ -54,7 +67,7 @@ export function RecipientsPanel({
       )}
       {confirming ? (
         <div className="flex flex-col gap-2">
-          <Text size="sm">{t('recipes.recipients.confirmRegenerate')}</Text>
+          <Text size="sm">{copy.confirmRegenerate}</Text>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="danger"
@@ -65,7 +78,7 @@ export function RecipientsPanel({
                 setConfirming(false);
               }}
             >
-              {t('recipes.recipients.confirm')}
+              {copy.confirm}
             </Button>
             <Button
               variant="secondary"
@@ -74,7 +87,7 @@ export function RecipientsPanel({
                 setConfirming(false);
               }}
             >
-              {t('recipes.recipients.cancel')}
+              {copy.cancel}
             </Button>
           </div>
         </div>
@@ -88,7 +101,7 @@ export function RecipientsPanel({
               setConfirming(true);
             }}
           >
-            {t('recipes.recipients.regenerate')}
+            {copy.regenerate}
           </Button>
         </div>
       )}

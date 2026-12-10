@@ -80,7 +80,7 @@ describe('useReceiptManagement', () => {
     api.currentUser = JOAN;
     const receipt = api.seed({ owner: MARIA, recipients: [JOAN] });
     const { result } = renderHookWithReceipts(() => useReceiptManagement(receipt.id), api);
-    let copyId: string | null = null;
+    let copyId = null as string | null;
 
     act(() => {
       result.current.duplicate((id) => {
@@ -91,7 +91,10 @@ describe('useReceiptManagement', () => {
     await waitFor(() => {
       expect(copyId).not.toBeNull();
     });
-    expect(api.receipts.get(copyId ?? '')).toMatchObject({ owner: JOAN, duplicatedFrom: receipt.id });
+    expect(api.receipts.get(copyId ?? '')).toMatchObject({
+      owner: JOAN,
+      duplicatedFrom: receipt.id,
+    });
   });
 
   it('names the action that failed', async () => {

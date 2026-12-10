@@ -97,7 +97,12 @@ describe('useSpending', () => {
   it('loads the spending of a list', async () => {
     const api = new FakeReceiptsApi();
     const list = api.lists.seed();
-    api.seed({ status: 'confirmed', date: '2026-11-14', totalCents: 500, linkedListIds: [list.id] });
+    api.seed({
+      status: 'confirmed',
+      date: '2026-11-14',
+      totalCents: 500,
+      linkedListIds: [list.id],
+    });
     api.seed({ status: 'confirmed', date: '2026-11-15', totalCents: 2599 });
 
     const { result } = renderHookWithReceipts(() => useSpending(list.id, false), api);

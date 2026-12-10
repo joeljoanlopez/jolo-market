@@ -1142,7 +1142,7 @@ describe('ListPageContainer: layout (E22.13)', () => {
     ['a phone', false],
     ['a PC', true],
   ])(
-    'keeps members, share link, receipts and list actions reachable on %s',
+    'keeps members, share link, tickets and list actions reachable on %s',
     async (_name, desktop) => {
       const lists = new FakeShoppingLists();
       const stored = lists.seed({ members: [JOAN] });
@@ -1151,9 +1151,7 @@ describe('ListPageContainer: layout (E22.13)', () => {
       const panel = await screen.findByRole('complementary', { name: copy.page.panel });
       expect(within(panel).getByRole('region', { name: copy.members.title })).toBeVisible();
       expect(within(panel).getByLabelText(copy.share.label)).toBeVisible();
-      expect(
-        await within(panel).findByRole('region', { name: es.receipts.section.title }),
-      ).toBeVisible();
+      expect(within(panel).getByRole('link', { name: copy.page.receipts })).toBeVisible();
       expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
     },
   );
@@ -1161,8 +1159,25 @@ describe('ListPageContainer: layout (E22.13)', () => {
   it.each([
     ['the owner', (lists: FakeShoppingLists) => lists.seed()],
     ['a member', (lists: FakeShoppingLists) => seedSharedByJoan(lists)],
+  ])('gives %s a "Tickets" link to the receipts of this list (PD-189)', async (_who, seed) => {
+    const lists = new FakeShoppingLists();
+    const stored = seed(lists);
+    const router = renderList(lists, stored.id);
+    const user = userEvent.setup();
+
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+    const receipts = within(panel).getByRole('link', { name: copy.page.receipts });
+    expect(receipts).toHaveAttribute('href', `/receipts?list=${stored.id}`);
+
+    await user.click(receipts);
+    expect(locationOf(router)).toBe(`/receipts?list=${stored.id}`);
+  });
+
+  it.each([
+    ['the owner', (lists: FakeShoppingLists) => lists.seed()],
+    ['a member', (lists: FakeShoppingLists) => seedSharedByJoan(lists)],
   ])(
-    'gives %s a "Recetas" shortcut next to the receipts, with this list chosen (PD-173)',
+    'gives %s a "Recetas" shortcut after "Tickets", with this list chosen (PD-173)',
     async (_who, seed) => {
       const lists = new FakeShoppingLists();
       const stored = seed(lists);
@@ -1170,9 +1185,7 @@ describe('ListPageContainer: layout (E22.13)', () => {
       const user = userEvent.setup();
 
       const panel = await screen.findByRole('complementary', { name: copy.page.panel });
-      const receipts = await within(panel).findByRole('region', {
-        name: es.receipts.section.title,
-      });
+      const receipts = within(panel).getByRole('link', { name: copy.page.receipts });
       const shortcut = within(panel).getByRole('link', { name: copy.page.recipes });
       expect(shortcut).toHaveAttribute('href', `/recipes?list=${stored.id}`);
       expect(
