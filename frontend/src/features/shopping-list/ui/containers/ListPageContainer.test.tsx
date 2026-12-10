@@ -1158,6 +1158,32 @@ describe('ListPageContainer: layout (E22.13)', () => {
     },
   );
 
+  it.each([
+    ['the owner', (lists: FakeShoppingLists) => lists.seed()],
+    ['a member', (lists: FakeShoppingLists) => seedSharedByJoan(lists)],
+  ])(
+    'gives %s a "Recetas" shortcut next to the receipts, with this list chosen (PD-173)',
+    async (_who, seed) => {
+      const lists = new FakeShoppingLists();
+      const stored = seed(lists);
+      const router = renderList(lists, stored.id);
+      const user = userEvent.setup();
+
+      const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+      const receipts = await within(panel).findByRole('region', {
+        name: es.receipts.section.title,
+      });
+      const shortcut = within(panel).getByRole('link', { name: copy.page.recipes });
+      expect(shortcut).toHaveAttribute('href', `/recipes?list=${stored.id}`);
+      expect(
+        receipts.compareDocumentPosition(shortcut) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      await user.click(shortcut);
+      expect(locationOf(router)).toBe(`/recipes?list=${stored.id}`);
+    },
+  );
+
   it('shows the panel after the items in the page order', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ items: [product('milk', 0, MILK)] });

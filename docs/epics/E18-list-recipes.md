@@ -74,7 +74,7 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 - [x] E18.21 Add "Compartir con listas" to the owner's recipe page: the lists they own or have joined, each with a link/unlink toggle (PD-139); the "shared with me" entries show the list through which the recipe arrives.
 - [x] E18.22 Add "Añadir a la lista" to the recipe page: a selector of the user's lists (from "My lists"), with none chosen by default (PD-180), the add action and the result with how many ingredients were added and how many skipped, per reason, and a "Ver la lista" link (PD-135, PD-138, PD-180). With `?list=<listId>` that list is already chosen and the recipe book shows the recipes linked to it first inside each group (PD-139, PD-178); an unknown or inaccessible id is ignored, as in PD-82.
   - Note: the recipe book keeps `?list=` in the links to each recipe, so the recipe page opens with that list chosen.
-- [ ] E18.23 Add the "Recetas" shortcut to the side panel of the list page, next to the receipts entry, that opens `/recipes?list=<listId>` (PD-138, PD-173). Test it in `ListPageContainer`.
+- [x] E18.23 Add the "Recetas" shortcut to the side panel of the list page, next to the receipts entry, that opens `/recipes?list=<listId>` (PD-138, PD-173). Test it in `ListPageContainer`.
 - [ ] E18.24 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
 ### End to end

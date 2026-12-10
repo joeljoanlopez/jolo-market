@@ -268,7 +268,8 @@
       "purchased": "Comprado ({{count}})",
       "items": "Elementos de la lista",
       "empty": "La lista está vacía. Añade lo que necesites.",
-      "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."
+      "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo.",
+      "recipes": "Recetas"
     },
     "filter": {
       "label": "Filtrar por supermercado",

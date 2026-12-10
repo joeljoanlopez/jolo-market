@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { ChefHat } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useSupermarkets } from '@/features/catalog/application/useSupermarkets';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Button } from '@/shared/ui/atoms/Button/Button';
+import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { cn } from '@/shared/ui/lib/cn';
 import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
@@ -220,6 +222,14 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
             />
           ) : null}
           {extras}
+          {/* The recipe book with this list chosen for adding (PD-138, PD-173). */}
+          <Link
+            to={`/recipes?${new URLSearchParams({ list: list.id }).toString()}`}
+            className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
+          >
+            <Icon icon={ChefHat} size="sm" />
+            {t('lists.page.recipes')}
+          </Link>
           {management.failedAction === null ? null : (
             <Alert>{actionErrors[management.failedAction]}</Alert>
           )}
