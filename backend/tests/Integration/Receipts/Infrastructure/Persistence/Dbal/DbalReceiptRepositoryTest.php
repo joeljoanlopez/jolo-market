@@ -6,7 +6,9 @@ namespace App\Tests\Integration\Receipts\Infrastructure\Persistence\Dbal;
 
 use App\Receipts\Domain\Model\LineKind;
 use App\Receipts\Domain\Model\ReadResult;
+use App\Receipts\Domain\Model\Receipt;
 use App\Receipts\Domain\Model\ReceiptLine;
+use App\Receipts\Domain\Model\Recipient;
 use App\Receipts\Domain\Port\ReceiptChangedConcurrently;
 use App\Receipts\Domain\ValueObject\LineQuantity;
 use App\Receipts\Domain\ValueObject\LineText;
@@ -19,7 +21,9 @@ use App\Receipts\Domain\ValueObject\ReceiptDate;
 use App\Receipts\Domain\ValueObject\ReceiptId;
 use App\Receipts\Domain\ValueObject\ReceiptLineId;
 use App\Receipts\Domain\ValueObject\ReceiptStatus;
+use App\Receipts\Domain\ValueObject\ShareToken;
 use App\Shared\Domain\ValueObject\Money;
+use App\Shared\Domain\ValueObject\UserId;
 use PHPUnit\Framework\Attributes\Test;
 
 final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
@@ -30,9 +34,12 @@ final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
         $this->repository->save(self::uploaded(1));
 
         $receipt = $this->load(1);
-        self::assertSame(self::LIST, $receipt->listId()->value());
+        self::assertSame(self::MARIA, $receipt->ownerId()->value());
+        self::assertSame(self::shareToken(1), $receipt->shareToken()->value());
+        self::assertEquals([ListId::fromString(self::LIST)], $receipt->linkedListIds());
+        self::assertSame([], $receipt->recipients());
+        self::assertNull($receipt->duplicatedFrom());
         self::assertSame('mercadona', $receipt->supermarketId()->value());
-        self::assertSame(self::MARIA, $receipt->uploaderId()->value());
         self::assertSame(PhotoType::PNG, $receipt->photoType());
         self::assertEquals(new \DateTimeImmutable('2026-11-14 18:00:00.123456', new \DateTimeZone('UTC')), $receipt->uploadedAt());
         self::assertSame(ReceiptStatus::READING, $receipt->status());
@@ -40,7 +47,7 @@ final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
         self::assertNull($receipt->date());
         self::assertNull($receipt->total());
         self::assertSame([], $receipt->lines());
-        self::assertSame(1, $receipt->loadedVersion());
+        self::assertSame(2, $receipt->loadedVersion());
     }
 
     #[Test]
@@ -119,19 +126,91 @@ final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
     }
 
     #[Test]
-    public function it_finds_and_removes_the_receipts_of_a_list(): void
+    public function it_stores_the_recipients_and_the_linked_lists_and_rewrites_them_on_save(): void
+    {
+        $this->repository->save(self::uploaded(1));
+        $receipt = $this->load(1);
+        $receipt->join(UserId::fromString(self::JOAN), new \DateTimeImmutable('2026-11-15 10:00:00.5', new \DateTimeZone('UTC')));
+        $receipt->join(UserId::fromString(self::PEDRO), new \DateTimeImmutable('2026-11-15 11:00:00', new \DateTimeZone('UTC')));
+        $receipt->linkToList(UserId::fromString(self::MARIA), ListId::fromString(self::OTHER_LIST));
+        $receipt->regenerateShareToken(UserId::fromString(self::MARIA), ShareToken::fromString(self::shareToken(9)));
+        $this->repository->save($receipt);
+
+        $loaded = $this->load(1);
+        self::assertEquals([
+            new Recipient(UserId::fromString(self::JOAN), new \DateTimeImmutable('2026-11-15 10:00:00.5', new \DateTimeZone('UTC'))),
+            new Recipient(UserId::fromString(self::PEDRO), new \DateTimeImmutable('2026-11-15 11:00:00', new \DateTimeZone('UTC'))),
+        ], $loaded->recipients());
+        self::assertEquals([ListId::fromString(self::LIST), ListId::fromString(self::OTHER_LIST)], $loaded->linkedListIds());
+        self::assertSame(self::shareToken(9), $loaded->shareToken()->value());
+
+        $loaded->leave(UserId::fromString(self::JOAN));
+        $loaded->unlinkFromList(UserId::fromString(self::MARIA), ListId::fromString(self::LIST));
+        $this->repository->save($loaded);
+
+        $again = $this->load(1);
+        self::assertCount(1, $again->recipients());
+        self::assertEquals([ListId::fromString(self::OTHER_LIST)], $again->linkedListIds());
+    }
+
+    #[Test]
+    public function it_finds_a_receipt_by_its_share_token_case_sensitively(): void
+    {
+        $this->repository->save(self::uploaded(1));
+
+        self::assertSame(self::receiptId(1), $this->repository->findByShareToken(ShareToken::fromString(self::shareToken(1)))?->id()->value());
+        self::assertNull($this->repository->findByShareToken(ShareToken::fromString(strtoupper(self::shareToken(1)))));
+    }
+
+    #[Test]
+    public function it_finds_the_receipts_a_user_owns_follows_or_reaches_through_a_list_each_once(): void
+    {
+        $this->repository->save(self::uploaded(1, null, ownerId: self::JOAN));
+        $followed = self::uploaded(2, null);
+        $followed->join(UserId::fromString(self::JOAN), new \DateTimeImmutable());
+        $this->repository->save($followed);
+        $this->repository->save(self::uploaded(3, self::OTHER_LIST));
+        $both = self::uploaded(4, self::OTHER_LIST);
+        $both->join(UserId::fromString(self::JOAN), new \DateTimeImmutable());
+        $this->repository->save($both);
+        $this->repository->save(self::uploaded(5, self::LIST));
+
+        $found = $this->repository->findAccessibleBy(UserId::fromString(self::JOAN), [ListId::fromString(self::OTHER_LIST)]);
+
+        self::assertEqualsCanonicalizing([self::receiptId(1), self::receiptId(2), self::receiptId(3), self::receiptId(4)], self::idsOf($found));
+        self::assertEqualsCanonicalizing([self::receiptId(1), self::receiptId(2), self::receiptId(4)], self::idsOf($this->repository->findAccessibleBy(UserId::fromString(self::JOAN), [])));
+    }
+
+    #[Test]
+    public function it_finds_the_receipts_linked_to_a_list(): void
     {
         $this->repository->save(self::uploaded(1));
         $this->repository->save(self::uploaded(2));
         $this->repository->save(self::uploaded(3, self::OTHER_LIST));
+        $this->repository->save(self::uploaded(4, null));
 
-        self::assertCount(2, $this->repository->findByList(ListId::fromString(self::LIST)));
+        self::assertEqualsCanonicalizing([self::receiptId(1), self::receiptId(2)], self::idsOf($this->repository->findLinkedToList(ListId::fromString(self::LIST))));
+    }
 
-        $this->repository->removeByList(ListId::fromString(self::LIST));
+    #[Test]
+    public function a_copy_keeps_its_source_until_the_source_is_deleted(): void
+    {
+        $this->confirmed(1, '2026-11-14', 100);
+        $copy = $this->load(1)->duplicate(
+            ReceiptId::fromString(self::receiptId(2)),
+            UserId::fromString(self::JOAN),
+            ShareToken::fromString(self::shareToken(2)),
+            [],
+            new \DateTimeImmutable('2026-11-20 09:00:00', new \DateTimeZone('UTC')),
+        );
+        $this->repository->save($copy);
 
-        self::assertSame([], $this->repository->findByList(ListId::fromString(self::LIST)));
-        self::assertCount(1, $this->repository->findByList(ListId::fromString(self::OTHER_LIST)));
-        self::assertSame(0, $this->countRows('receipt_line'));
+        self::assertSame(self::receiptId(1), $this->load(2)->duplicatedFrom()?->value());
+        self::assertSame(ReceiptStatus::CONFIRMED, $this->load(2)->status());
+
+        $this->repository->remove(ReceiptId::fromString(self::receiptId(1)));
+
+        self::assertNull($this->load(2)->duplicatedFrom());
     }
 
     #[Test]
@@ -146,6 +225,29 @@ final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
 
         self::assertNull($this->repository->findById(ReceiptId::fromString(self::receiptId(1))));
         self::assertSame(0, $this->countRows('receipt_line'));
+        self::assertSame(0, $this->countRows('receipt_list'));
+    }
+
+    #[Test]
+    public function removing_a_receipt_removes_its_recipients(): void
+    {
+        $receipt = self::uploaded(1);
+        $receipt->join(UserId::fromString(self::JOAN), new \DateTimeImmutable());
+        $this->repository->save($receipt);
+
+        $this->repository->remove(ReceiptId::fromString(self::receiptId(1)));
+
+        self::assertSame(0, $this->countRows('receipt_recipient'));
+    }
+
+    /**
+     * @param list<Receipt> $receipts
+     *
+     * @return list<string>
+     */
+    private static function idsOf(array $receipts): array
+    {
+        return array_map(static fn (Receipt $receipt): string => $receipt->id()->value(), $receipts);
     }
 
     private static function lineId(int $n): ReceiptLineId
