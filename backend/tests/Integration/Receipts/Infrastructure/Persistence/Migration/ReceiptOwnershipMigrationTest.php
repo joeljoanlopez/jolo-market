@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
  * E23.14: receipts stored before E23 move to an owner and stay linked to their list (PD-187, PD-192).
@@ -38,10 +39,7 @@ final class ReceiptOwnershipMigrationTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        self::bootKernel();
-        $connection = self::getContainer()->get(Connection::class);
-        self::assertInstanceOf(Connection::class, $connection);
-        $this->connection = $connection;
+        $this->reboot();
         $this->connection->executeStatement('DELETE FROM receipt');
         $this->deleteList();
         $this->migrate(self::BEFORE_E23);
@@ -88,13 +86,28 @@ final class ReceiptOwnershipMigrationTest extends KernelTestCase
         self::assertCount(4, array_unique($tokens));
     }
 
+    /**
+     * Doctrine freezes a migration once it ran, and the booted kernel keeps the same instances, so
+     * every migrate run gets a fresh kernel.
+     */
     private function migrate(string $version): void
     {
-        $kernel = self::$kernel ?? self::fail('The kernel is not booted.');
+        $kernel = $this->reboot();
         $application = new Application($kernel);
         $tester = new CommandTester($application->find('doctrine:migrations:migrate'));
         $tester->execute(['version' => $version, '--allow-no-migration' => true], ['interactive' => false]);
         $tester->assertCommandIsSuccessful();
+    }
+
+    private function reboot(): KernelInterface
+    {
+        self::ensureKernelShutdown();
+        $kernel = self::bootKernel();
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+        $this->connection = $connection;
+
+        return $kernel;
     }
 
     private function deleteList(): void
