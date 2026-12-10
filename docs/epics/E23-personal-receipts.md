@@ -4,7 +4,7 @@
 
 Delivered in two pull requests (PD-191): phase A is the backend, the migration and the API (E23.1 to E23.16), phase B the frontend, the end-to-end journey and the remaining docs (E23.17 to E23.29).
 
-Related decisions: PD-15, PD-36, PD-43, PD-64, PD-65, PD-67, PD-68, PD-129, PD-130, PD-136, PD-137, PD-139, PD-163, PD-170, PD-172, PD-173, PD-179, PD-182, PD-183, PD-184, PD-185, PD-186, PD-187, PD-188, PD-189, PD-190, PD-191, PD-192, PD-193. PD-63 is replaced and PD-70 amended. Open questions: none.
+Related decisions: PD-15, PD-36, PD-43, PD-64, PD-65, PD-67, PD-68, PD-129, PD-130, PD-136, PD-137, PD-139, PD-163, PD-170, PD-172, PD-173, PD-179, PD-182, PD-183, PD-184, PD-185, PD-186, PD-187, PD-188, PD-189, PD-190, PD-191, PD-192, PD-193, PD-194. PD-63 is replaced and PD-70 amended. Open questions: none.
 
 ## Acceptance criteria
 
@@ -63,7 +63,7 @@ The `Receipts` context stops depending on a list for ownership. Like `Recipes` (
 - [ ] E23.23 Add `ReceiptJoinPageContainer` at `/receipts/join/:token`: it joins and opens the receipt, or shows the not-found state for an unknown link (PD-182). Test it.
 - [ ] E23.24 Replace the receipts section of the list page's side panel (`ListReceiptsContainer` in `renderListExtras`) with a "Tickets" link to `/receipts?list=<listId>`, next to "Recetas" (PD-189, PD-173). Test it.
 - [ ] E23.25 Redirect `/lists/:listId/receipts/:receiptId` to `/receipts/:receiptId` (PD-188). Test it.
-- [ ] E23.26 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
+- [ ] E23.26 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8), and say "ticket" instead of "tique" in every receipts text (PD-194).
 - [ ] E23.27 Remove the `/api/lists/{id}/receipts…` routes kept by E23.16, and the frontend code nothing uses any more (PD-191).
 
 ### End to end
