@@ -502,6 +502,7 @@
   "nav": {
     "label": "Navegación principal",
     "lists": "Listas",
+    "recipes": "Recetas",
     "search": "Buscar",
     "profile": "Perfil",
     "searchField": "Buscar en el catálogo"

@@ -10,6 +10,9 @@ import type { AuthGateway } from '@/features/auth/application/AuthGateway';
 import { AuthGatewayContext } from '@/features/auth/application/authGatewayContext';
 import type { ProductCatalog } from '@/features/catalog/application/ProductCatalog';
 import { ProductCatalogContext } from '@/features/catalog/application/productCatalogContext';
+import type { Recipes } from '@/features/recipes/application/Recipes';
+import { RecipesContext } from '@/features/recipes/application/recipesContext';
+import { createRecipesApi } from '@/features/recipes/infrastructure/recipesApi';
 import type { ReceiptsApi } from '@/features/receipts/application/ReceiptsApi';
 import { ReceiptsApiContext } from '@/features/receipts/application/receiptsApiContext';
 import { createReceiptsApi } from '@/features/receipts/infrastructure/receiptsApi';
@@ -37,6 +40,8 @@ interface AppProps {
   shoppingLists?: ShoppingLists;
   /** Defaults to the API client on this origin; tests pass a fake. */
   receipts?: ReceiptsApi;
+  /** Defaults to the API client on this origin; tests pass a fake. */
+  recipes?: Recipes;
   /** Defaults to this browser's localStorage; tests pass an in-memory store. */
   themePreferenceStore?: ThemePreferenceStore;
   /** Defaults to the browser's prefers-color-scheme; tests pass a fake. */
@@ -55,6 +60,7 @@ export function App({
   userAdministration,
   shoppingLists,
   receipts,
+  recipes,
   themePreferenceStore,
   systemColorScheme,
   viewport,
@@ -65,6 +71,9 @@ export function App({
   );
   const [receiptsApi] = useState(
     () => receipts ?? createReceiptsApi(createHttpClient({ baseUrl: window.location.origin })),
+  );
+  const [recipesApi] = useState(
+    () => recipes ?? createRecipesApi(createHttpClient({ baseUrl: window.location.origin })),
   );
   const [themeStore] = useState(
     () => themePreferenceStore ?? createLocalStorageThemePreferenceStore(),
@@ -80,11 +89,13 @@ export function App({
             <ProductCatalogContext value={productCatalog}>
               <ShoppingListsContext value={lists}>
                 <ReceiptsApiContext value={receiptsApi}>
-                  <ThemePreferenceProvider store={themeStore} systemColorScheme={systemScheme}>
-                    <ViewportContext value={browserViewport}>
-                      <RouterProvider router={router} />
-                    </ViewportContext>
-                  </ThemePreferenceProvider>
+                  <RecipesContext value={recipesApi}>
+                    <ThemePreferenceProvider store={themeStore} systemColorScheme={systemScheme}>
+                      <ViewportContext value={browserViewport}>
+                        <RouterProvider router={router} />
+                      </ViewportContext>
+                    </ThemePreferenceProvider>
+                  </RecipesContext>
                 </ReceiptsApiContext>
               </ShoppingListsContext>
             </ProductCatalogContext>

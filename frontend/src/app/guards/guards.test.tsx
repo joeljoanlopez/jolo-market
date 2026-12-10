@@ -39,6 +39,14 @@ describe('RequireAuth', () => {
     });
   });
 
+  it('keeps a recipe link as the target, so the visitor comes back to it after login', async () => {
+    const router = renderApp('/recipes/join/s3cr3t-token');
+
+    await waitFor(() => {
+      expect(locationOf(router)).toBe('/login?next=%2Frecipes%2Fjoin%2Fs3cr3t-token');
+    });
+  });
+
   it('sends an anonymous visitor at the home page to /login without a target', async () => {
     const router = renderApp('/');
 
