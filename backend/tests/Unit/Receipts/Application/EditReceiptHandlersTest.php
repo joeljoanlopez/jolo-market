@@ -301,7 +301,6 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         }
     }
 
-
     private function addLine(string $receiptId, string $kind, string $text, ?string $unit, ?int $quantity, int $amountCents): string
     {
         return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, $receiptId, $kind, $text, $unit, $quantity, $amountCents));
