@@ -10,14 +10,14 @@ use PHPUnit\Framework\Attributes\Test;
 final class EditReceiptApiTest extends ReceiptsApiTestCase
 {
     #[Test]
-    public function a_member_reviews_and_confirms_a_receipt(): void
+    public function a_list_member_reviews_and_confirms_a_receipt(): void
     {
         $bread = $this->seedProduct(1, 'Pan de molde', 135, brand: 'Hacendado');
         $milk = $this->seedProduct(2, 'Leche entera', 125, brand: 'Hacendado');
         $this->actAs('maria');
         $id = $this->uploadedDraft();
         $this->actAs('joan');
-        $base = '/api/lists/'.self::LIST.'/receipts/'.$id;
+        $base = '/api/receipts/'.$id;
 
         $this->send('PATCH', $base, ['date' => '2026-11-14', 'totalCents' => 400]);
         self::assertResponseStatusCodeSame(204);
@@ -68,7 +68,7 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         $bread = $this->seedProduct(1, 'Pan de molde', 135);
         $this->actAs('maria');
         $first = $this->uploadedDraft();
-        $base = '/api/lists/'.self::LIST.'/receipts/'.$first;
+        $base = '/api/receipts/'.$first;
         $this->send('PATCH', $base, ['date' => '2026-11-14', 'totalCents' => 135]);
         $this->send('POST', $base.'/lines', ['kind' => 'product', 'text' => 'PAN MOLDE', 'unit' => 'units', 'quantity' => 1, 'amountCents' => 135]);
         $line = $this->json()['id'];
@@ -77,8 +77,8 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         $this->send('POST', $base.'/confirm');
 
         $second = $this->uploadedDraft();
-        $this->send('POST', '/api/lists/'.self::LIST.'/receipts/'.$second.'/lines', ['kind' => 'product', 'text' => 'pan  molde', 'unit' => 'units', 'quantity' => 1, 'amountCents' => 135]);
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts/'.$second);
+        $this->send('POST', '/api/receipts/'.$second.'/lines', ['kind' => 'product', 'text' => 'pan  molde', 'unit' => 'units', 'quantity' => 1, 'amountCents' => 135]);
+        $this->send('GET', '/api/receipts/'.$second);
 
         $json = $this->json();
         self::assertIsArray($json['lines']);
@@ -88,7 +88,46 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function a_member_deletes_a_receipt_with_its_photo(): void
+    public function the_list_urls_of_e10_still_edit_a_receipt(): void
+    {
+        $this->actAs('maria');
+        $id = $this->uploadedDraft();
+        $this->actAs('joan');
+        $base = '/api/lists/'.self::LIST.'/receipts/'.$id;
+
+        $this->send('PATCH', $base, ['date' => '2026-11-14', 'totalCents' => 100]);
+        self::assertResponseStatusCodeSame(204);
+        $this->send('POST', $base.'/lines', ['kind' => 'discount', 'text' => 'DTO', 'amountCents' => 10]);
+        self::assertResponseStatusCodeSame(201);
+        $line = $this->json()['id'];
+        self::assertIsString($line);
+        $this->send('PATCH', $base.'/lines/'.$line, ['text' => 'DESCUENTO', 'amountCents' => 20]);
+        self::assertResponseStatusCodeSame(204);
+        $this->send('DELETE', $base.'/lines/'.$line);
+        self::assertResponseStatusCodeSame(204);
+        $this->send('POST', $base.'/confirm');
+        self::assertResponseStatusCodeSame(204);
+
+        self::assertSame(ReceiptStatus::CONFIRMED, $this->storedReceipt($id)?->status());
+    }
+
+    #[Test]
+    public function the_owner_deletes_a_receipt_with_its_photo(): void
+    {
+        $this->actAs('maria');
+        $this->uploadPhoto();
+        $id = $this->json()['id'];
+        self::assertIsString($id);
+
+        $this->send('DELETE', '/api/receipts/'.$id);
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->storedReceipt($id));
+        self::assertNull($this->storedPhoto($id));
+    }
+
+    #[Test]
+    public function only_the_owner_deletes_a_receipt(): void
     {
         $this->actAs('maria');
         $this->uploadPhoto();
@@ -96,11 +135,12 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         self::assertIsString($id);
         $this->actAs('joan');
 
+        $this->send('DELETE', '/api/receipts/'.$id);
+        $this->assertProblem(404);
         $this->send('DELETE', '/api/lists/'.self::LIST.'/receipts/'.$id);
+        $this->assertProblem(404);
 
-        self::assertResponseStatusCodeSame(204);
-        self::assertNull($this->storedReceipt($id));
-        self::assertNull($this->storedPhoto($id));
+        self::assertNotNull($this->storedReceipt($id));
     }
 
     #[Test]
@@ -111,9 +151,9 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         $id = $this->json()['id'];
         self::assertIsString($id);
 
-        $this->send('PATCH', '/api/lists/'.self::LIST.'/receipts/'.$id, ['totalCents' => 100]);
+        $this->send('PATCH', '/api/receipts/'.$id, ['totalCents' => 100]);
         $this->assertProblem(409);
-        $this->send('POST', '/api/lists/'.self::LIST.'/receipts/'.$id.'/confirm');
+        $this->send('POST', '/api/receipts/'.$id.'/confirm');
         $this->assertProblem(409);
         self::assertSame(ReceiptStatus::READING, $this->storedReceipt($id)?->status());
     }
@@ -124,7 +164,7 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         $this->seedProduct(1, 'Leche', 100, supermarket: 'aldi');
         $this->actAs('maria');
         $id = $this->uploadedDraft();
-        $base = '/api/lists/'.self::LIST.'/receipts/'.$id;
+        $base = '/api/receipts/'.$id;
         $this->send('POST', $base.'/lines', ['kind' => 'product', 'text' => 'LECHE', 'unit' => 'units', 'quantity' => 1, 'amountCents' => 100]);
         $line = $this->json()['id'];
         self::assertIsString($line);
@@ -148,18 +188,18 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function outsiders_and_unknown_receipts_or_lines_get_404(): void
+    public function strangers_and_unknown_receipts_or_lines_get_404(): void
     {
         $this->actAs('maria');
         $id = $this->uploadedDraft();
-        $base = '/api/lists/'.self::LIST.'/receipts/'.$id;
+        $base = '/api/receipts/'.$id;
         $this->send('POST', $base.'/lines', ['kind' => 'discount', 'text' => 'DTO', 'amountCents' => 10]);
         $line = $this->json()['id'];
         self::assertIsString($line);
 
         $this->send('PATCH', $base.'/lines/'.self::UNKNOWN, ['text' => 'PAN']);
         $this->assertProblem(404);
-        $this->send('DELETE', '/api/lists/'.self::LIST.'/receipts/'.self::UNKNOWN);
+        $this->send('DELETE', '/api/receipts/'.self::UNKNOWN);
         $this->assertProblem(404);
 
         $this->actAs('pedro');

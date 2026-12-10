@@ -297,20 +297,25 @@ Each item of `GET /api/lists/<id>` carries `section` (where it is shown) and `se
 
 ### Receipts API
 
-Receipts of a list, for its owner and members (anyone else gets `404`). The upload is multipart; every write needs `X-Requested-With: XMLHttpRequest`. Full table in [`docs/architecture.md`](docs/architecture.md#http-api-draft):
+Each user's receipts (E23): their owner, the users who follow one by its link and the members of the lists it is linked to see, edit, confirm and duplicate it; only the owner deletes, shares and links it. Anyone else gets `404`. The upload is multipart; every write needs `X-Requested-With: XMLHttpRequest`. Full table in [`docs/architecture.md`](docs/architecture.md#http-api-draft):
 
 ```sh
 H='X-Requested-With: XMLHttpRequest'
-curl -b jar -H "$H" -F supermarketId=mercadona -F photo=@ticket.jpg http://localhost:8080/api/lists/<id>/receipts   # 202 {id}, being read
-curl -b jar 'http://localhost:8080/api/lists/<id>/receipts'                     # {pending, confirmed}
-curl -b jar 'http://localhost:8080/api/lists/<id>/spending'                     # {months: [{month, totalCents, supermarkets}]}
-curl -b jar 'http://localhost:8080/api/lists/<id>/receipts/<receiptId>'         # receipt with lines and differenceCents
-curl -b jar -o ticket.jpg 'http://localhost:8080/api/lists/<id>/receipts/<receiptId>/photo'
-curl -b jar -H "$H" -H 'Content-Type: application/json' -X PATCH -d '{"date":"2026-11-14","totalCents":2599}' http://localhost:8080/api/lists/<id>/receipts/<receiptId>   # 204
-curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"kind":"product","text":"LECHE ENT.","unit":"units","quantity":6,"amountCents":534}' http://localhost:8080/api/lists/<id>/receipts/<receiptId>/lines   # 201 {id}
-curl -b jar -H "$H" -H 'Content-Type: application/json' -X PUT -d '{"productId":"<productId>"}' http://localhost:8080/api/lists/<id>/receipts/<receiptId>/lines/<lineId>/product   # 204
-curl -b jar -H "$H" -X POST http://localhost:8080/api/lists/<id>/receipts/<receiptId>/confirm   # 204; 422 without date or total
+curl -b jar -H "$H" -F supermarketId=mercadona -F photo=@ticket.jpg -F listId=<listId> http://localhost:8080/api/receipts   # 202 {id}, being read; listId is optional
+curl -b jar 'http://localhost:8080/api/receipts'                                # {pending, confirmed}; ?list=<listId> for one list
+curl -b jar 'http://localhost:8080/api/receipts/spending'                       # {months: [{month, totalCents, supermarkets}]}; ?list=<listId> for one list
+curl -b jar 'http://localhost:8080/api/receipts/<receiptId>'                    # receipt with role, owner, lines and differenceCents
+curl -b jar -o ticket.jpg 'http://localhost:8080/api/receipts/<receiptId>/photo'
+curl -b jar -H "$H" -H 'Content-Type: application/json' -X PATCH -d '{"date":"2026-11-14","totalCents":2599}' http://localhost:8080/api/receipts/<receiptId>   # 204
+curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"kind":"product","text":"LECHE ENT.","unit":"units","quantity":6,"amountCents":534}' http://localhost:8080/api/receipts/<receiptId>/lines   # 201 {id}
+curl -b jar -H "$H" -H 'Content-Type: application/json' -X PUT -d '{"productId":"<productId>"}' http://localhost:8080/api/receipts/<receiptId>/lines/<lineId>/product   # 204
+curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/confirm   # 204; 422 without date or total
+curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/join/<shareToken>     # 200 {id}, now followed
+curl -b jar -H "$H" -X PUT http://localhost:8080/api/receipts/<receiptId>/lists/<listId>   # 204, owner only
+curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/duplicate       # 201 {id} of your copy
 ```
+
+The `/api/lists/<id>/receipts…` and `/api/lists/<id>/spending` URLs of E10 still answer on the same rules until the UI moves to `/api/receipts` (PD-191).
 
 A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. The worker reads with the AI of `RECEIPT_AI_BASE_URL` when it is set (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)), and with the OCR otherwise; it logs who read each receipt (`readBy`) and why a reader failed, never the receipt text. A receipt nobody could read becomes an empty draft to fill in by hand.
 
@@ -584,6 +589,8 @@ docker image prune -f     # remove the old images
 The php container applies new migrations when it starts. [Auto-deploy](#auto-deploy-optional) does the same after every merge to `main` with a green CI.
 
 **Upgrading to receipts (E10):** the stack gains a `worker` service, which reads uploaded receipts and removes the receipts of deleted lists, and a `receipts` volume with the photos. Nothing needs to be set: `docker compose up -d --build --wait` creates both. Back up the photos with the database from then on (below).
+
+**Upgrading to personal receipts (E23):** a migration gives every stored receipt an owner (its uploader, or the list's owner when the uploader had left the list) and links it to its list when the list still exists (PD-187, PD-192). Nothing needs to be set. From then on the worker unlinks receipts from deleted lists instead of removing them.
 
 **Upgrading to the Typesense search (E16):** the stack gains a `typesense` service that needs `TYPESENSE_API_KEY` in the root `.env`. Add it before pulling (`echo "TYPESENSE_API_KEY=$(openssl rand -hex 32)" >> .env`): without it Compose refuses to start, and so does auto-deploy. The php container builds the search index on its first start.
 

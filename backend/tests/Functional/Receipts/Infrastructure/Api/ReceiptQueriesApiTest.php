@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
 {
     #[Test]
-    public function a_member_gets_a_receipt_with_its_lines_and_difference(): void
+    public function a_list_member_gets_a_receipt_with_its_lines_and_difference(): void
     {
         $milk = $this->seedProduct(1, 'Leche entera', 125, brand: 'Hacendado');
         $this->actAs('joan');
@@ -29,17 +29,19 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         });
         $this->actAs('maria');
 
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts/'.$id);
+        $this->send('GET', '/api/receipts/'.$id);
 
         self::assertResponseIsSuccessful();
         $json = $this->json();
         self::assertSame($id, $json['id']);
         self::assertSame('draft', $json['status']);
+        self::assertSame('listMember', $json['role']);
         self::assertSame('mercadona', $json['supermarketId']);
         self::assertSame('Mercadona', $json['supermarketName']);
         self::assertSame('2026-11-14', $json['date']);
         self::assertSame(1000, $json['totalCents']);
-        self::assertSame(['id' => $this->joan, 'username' => 'joan'], $json['uploader']);
+        self::assertSame(['id' => $this->joan, 'username' => 'joan'], $json['owner']);
+        self::assertArrayNotHasKey('uploader', $json);
         self::assertIsString($json['uploadedAt']);
         self::assertSame(-300, $json['differenceCents']);
         self::assertArrayNotHasKey('readBy', $json);
@@ -54,18 +56,58 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
                 'linkedProduct' => null, 'suggestedProduct' => null,
             ],
         ], $json['lines']);
+        self::assertNull($json['shareToken']);
+        self::assertSame([], $json['recipients']);
+        self::assertSame([], $json['linkedLists']);
     }
 
     #[Test]
-    public function the_list_shows_pending_and_confirmed_receipts_apart(): void
+    public function the_owner_gets_the_share_token_recipients_and_linked_lists(): void
     {
         $this->actAs('maria');
-        $draft = $this->uploadedDraft();
+        $id = $this->uploadedDraft();
+        $token = $this->shareTokenOf($id);
+        $this->actAs('pedro');
+        $this->send('POST', '/api/receipts/join/'.$token);
+        $this->actAs('maria');
+
+        $this->send('GET', '/api/receipts/'.$id);
+
+        self::assertResponseIsSuccessful();
+        $json = $this->json();
+        self::assertSame('owner', $json['role']);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $json['owner']);
+        self::assertSame($token, $json['shareToken']);
+        self::assertSame([['id' => $this->pedro, 'username' => 'pedro']], $json['recipients']);
+        self::assertSame([['id' => self::LIST, 'name' => 'Compra semanal']], $json['linkedLists']);
+    }
+
+    #[Test]
+    public function the_receipt_url_of_e10_still_answers_with_the_uploader(): void
+    {
+        $this->actAs('maria');
+        $id = $this->uploadedDraft();
+        $this->actAs('joan');
+
+        $this->send('GET', '/api/lists/'.self::LIST.'/receipts/'.$id);
+
+        self::assertResponseIsSuccessful();
+        $json = $this->json();
+        self::assertSame($id, $json['id']);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $json['uploader']);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $json['owner']);
+    }
+
+    #[Test]
+    public function a_user_sees_their_receipts_pending_and_confirmed_apart(): void
+    {
+        $this->actAs('maria');
+        $draft = $this->uploadedDraft(listId: null);
         $confirmed = $this->confirmedReceipt('2026-11-10', 2599);
-        $this->uploadPhoto();
+        $this->uploadPhoto(listId: null);
         $reading = $this->json()['id'];
 
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts');
+        $this->send('GET', '/api/receipts');
 
         self::assertResponseIsSuccessful();
         $json = $this->json();
@@ -79,7 +121,51 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         self::assertSame('2026-11-10', $summary['date']);
         self::assertSame(2599, $summary['totalCents']);
         self::assertSame('Mercadona', $summary['supermarketName']);
-        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $summary['uploader']);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $summary['owner']);
+        self::assertSame([['id' => self::LIST, 'name' => 'Compra semanal']], $summary['lists']);
+    }
+
+    #[Test]
+    public function a_user_sees_the_receipts_shared_with_them_and_those_of_their_lists(): void
+    {
+        $this->actAs('maria');
+        $ofTheList = $this->uploadedDraft();
+        $private = $this->uploadedDraft(listId: null);
+        $shared = $this->uploadedDraft(listId: null);
+        $token = $this->shareTokenOf($shared);
+        $this->actAs('pedro');
+        $this->send('POST', '/api/receipts/join/'.$token);
+        $own = $this->uploadedDraft(listId: null);
+
+        $pedroSees = $this->pendingIds('/api/receipts');
+        $this->actAs('joan');
+        $joanSees = $this->pendingIds('/api/receipts');
+
+        sort($pedroSees);
+        $expected = [$shared, $own];
+        sort($expected);
+        self::assertSame($expected, $pedroSees);
+        self::assertSame([$ofTheList], $joanSees);
+        self::assertNotContains($private, [...$pedroSees, ...$joanSees]);
+    }
+
+    #[Test]
+    public function the_receipts_of_one_list_are_those_linked_to_it(): void
+    {
+        $this->actAs('maria');
+        $linked = $this->uploadedDraft();
+        $this->uploadedDraft(listId: null);
+        $this->actAs('joan');
+
+        self::assertSame([$linked], $this->pendingIds('/api/receipts?list='.self::LIST));
+
+        $this->send('GET', '/api/lists/'.self::LIST.'/receipts');
+        self::assertResponseIsSuccessful();
+        $pending = $this->json()['pending'];
+        self::assertIsArray($pending);
+        self::assertSame([$linked], array_column($pending, 'id'));
+        self::assertIsArray($pending[0]);
+        self::assertSame(['id' => $this->maria, 'username' => 'maria'], $pending[0]['uploader']);
     }
 
     #[Test]
@@ -91,10 +177,7 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         $this->confirmedReceipt('2026-10-31', 300);
         $this->uploadedDraft();
 
-        $this->send('GET', '/api/lists/'.self::LIST.'/spending');
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['months' => [
+        $expected = ['months' => [
             ['month' => '2026-11', 'totalCents' => 1500, 'supermarkets' => [
                 ['supermarketId' => 'aldi', 'supermarketName' => 'Aldi', 'totalCents' => 500],
                 ['supermarketId' => 'mercadona', 'supermarketName' => 'Mercadona', 'totalCents' => 1000],
@@ -102,18 +185,42 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
             ['month' => '2026-10', 'totalCents' => 300, 'supermarkets' => [
                 ['supermarketId' => 'mercadona', 'supermarketName' => 'Mercadona', 'totalCents' => 300],
             ]],
-        ]], $this->json());
+        ]];
+
+        foreach (['/api/receipts/spending', '/api/receipts/spending?list='.self::LIST, '/api/lists/'.self::LIST.'/spending'] as $uri) {
+            $this->send('GET', $uri);
+            self::assertResponseIsSuccessful();
+            self::assertSame($expected, $this->json(), $uri);
+        }
     }
 
     #[Test]
-    public function outsiders_get_404_for_receipts_spending_and_a_receipt(): void
+    public function the_spending_of_a_list_counts_only_the_receipts_linked_to_it(): void
+    {
+        $this->actAs('maria');
+        $this->confirmedReceipt('2026-11-10', 1000);
+        $this->confirmedReceipt('2026-11-12', 500, listId: null);
+
+        self::assertSame(1000, $this->monthTotal('/api/receipts/spending?list='.self::LIST));
+        self::assertSame(1500, $this->monthTotal('/api/receipts/spending'));
+    }
+
+    #[Test]
+    public function strangers_get_404_for_a_receipt_and_for_a_list_they_are_not_in(): void
     {
         $this->actAs('maria');
         $id = $this->uploadedDraft();
         $this->actAs('pedro');
 
-        foreach (['/receipts', '/spending', '/receipts/'.$id] as $path) {
-            $this->send('GET', '/api/lists/'.self::LIST.$path);
+        foreach ([
+            '/api/receipts/'.$id,
+            '/api/receipts?list='.self::LIST,
+            '/api/receipts/spending?list='.self::LIST,
+            '/api/lists/'.self::LIST.'/receipts',
+            '/api/lists/'.self::LIST.'/spending',
+            '/api/lists/'.self::LIST.'/receipts/'.$id,
+        ] as $uri) {
+            $this->send('GET', $uri);
             $this->assertProblem(404);
         }
     }
@@ -123,14 +230,15 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
     {
         $this->actAs('maria');
 
-        $this->send('GET', '/api/lists/'.self::LIST.'/receipts/'.self::UNKNOWN);
-
+        $this->send('GET', '/api/receipts/'.self::UNKNOWN);
+        $this->assertProblem(404);
+        $this->send('GET', '/api/receipts/not-a-receipt-id');
         $this->assertProblem(404);
     }
 
-    protected function confirmedReceipt(string $date, int $totalCents, string $supermarketId = 'mercadona'): string
+    protected function confirmedReceipt(string $date, int $totalCents, string $supermarketId = 'mercadona', ?string $listId = self::LIST): string
     {
-        $id = $this->uploadedDraft($supermarketId);
+        $id = $this->uploadedDraft($supermarketId, $listId);
         $this->edit($id, static function ($receipt) use ($date, $totalCents): void {
             $receipt->changeDate(ReceiptDate::fromString($date), new \DateTimeImmutable('2026-11-20'));
             $receipt->changeTotal(Money::eur($totalCents));
@@ -138,6 +246,34 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         });
 
         return $id;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function pendingIds(string $uri): array
+    {
+        $this->send('GET', $uri);
+        self::assertResponseIsSuccessful();
+        $pending = $this->json()['pending'];
+        self::assertIsArray($pending);
+
+        return array_values(array_column($pending, 'id'));
+    }
+
+    /**
+     * The total of the only month of the spending at $uri.
+     */
+    private function monthTotal(string $uri): mixed
+    {
+        $this->send('GET', $uri);
+        self::assertResponseIsSuccessful();
+        $months = $this->json()['months'];
+        self::assertIsArray($months);
+        self::assertCount(1, $months);
+        self::assertIsArray($months[0]);
+
+        return $months[0]['totalCents'];
     }
 
     /**
