@@ -1,16 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChefHat } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
-import {
-  useProductSearch,
-  type ProductSearchState,
-} from '@/features/catalog/application/useProductSearch';
 import { useSupermarkets } from '@/features/catalog/application/useSupermarkets';
-import type { Product } from '@/features/catalog/domain/product';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Button } from '@/shared/ui/atoms/Button/Button';
+import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { cn } from '@/shared/ui/lib/cn';
 import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
@@ -26,20 +23,14 @@ import {
   type ListItem,
   type ShoppingList,
 } from '../../domain/shoppingList';
-import {
-  NO_HIGHLIGHT,
-  highlightAfter,
-  searchResultsPath,
-  suggestionOptions,
-  type Highlight,
-} from '../../domain/suggestions';
+import { searchResultsPath } from '../../domain/suggestions';
 import {
   hiddenWithoutSupermarket,
   isSupermarketChip,
   itemsOfSupermarket,
   supermarketChips,
 } from '../../domain/supermarketFilter';
-import { AddItemForm, type OpenSuggestions } from '../components/AddItemForm';
+import { AddItemForm } from '../components/AddItemForm';
 import { ListActions } from '../components/ListActions';
 import { ListHeader } from '../components/ListHeader';
 import { ListItemRow } from '../components/ListItemRow';
@@ -50,6 +41,7 @@ import { PurchasedGroup } from '../components/PurchasedGroup';
 import { ShareLinkButton } from '../components/ShareLinkButton';
 import { SupermarketFilter } from '../components/SupermarketFilter';
 import { SupermarketTotals } from '../components/SupermarketTotals';
+import { useAddItemForm } from './useAddItemForm';
 
 interface ListPageContainerProps {
   /** Sections of other features shown under the list, such as its receipts (E10); the routes compose them. */
@@ -91,7 +83,7 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
   const items = useListItems(list.id);
   const management = useListManagement(list.id);
   const supermarketNames = useSupermarketNames(list);
-  const addition = useAddItemForm(list.id);
+  const addition = useAddItemForm((text) => searchResultsPath(text, list.id));
   const filter = useSupermarketFilter(list);
   const goHome = () => {
     void navigate('/');
@@ -230,6 +222,14 @@ function OpenList({ list, extras }: { list: ShoppingList; extras: ReactNode }) {
             />
           ) : null}
           {extras}
+          {/* The recipe book with this list chosen for adding (PD-138, PD-173). */}
+          <Link
+            to={`/recipes?${new URLSearchParams({ list: list.id }).toString()}`}
+            className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
+          >
+            <Icon icon={ChefHat} size="sm" />
+            {t('lists.page.recipes')}
+          </Link>
           {management.failedAction === null ? null : (
             <Alert>{actionErrors[management.failedAction]}</Alert>
           )}
@@ -299,77 +299,6 @@ function useSupermarketFilter(list: ShoppingList) {
         return next;
       });
     },
-  };
-}
-
-/**
- * State of the add-item form: the typed text searches the catalog (PD-80), and after an item
- * is added the form is ready for the next one, with the focus still in the field (PD-81).
- */
-function useAddItemForm(listId: string) {
-  const textRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState('');
-  const [quantity, setQuantity] = useState('1');
-  const [highlighted, setHighlighted] = useState<Highlight>(NO_HIGHLIGHT);
-  const [closed, setClosed] = useState(false);
-  const search = useProductSearch({ text });
-  const suggestions = closed ? null : openSuggestions(search, highlighted, text, listId);
-
-  return {
-    quantity: Number(quantity),
-    reset: () => {
-      setText('');
-      setQuantity('1');
-      setHighlighted(NO_HIGHLIGHT);
-      setClosed(false);
-      textRef.current?.focus();
-    },
-    form: {
-      text,
-      quantity,
-      suggestions,
-      textRef,
-      onTextChange: (next: string) => {
-        setText(next);
-        setHighlighted(highlightAfter(highlighted, { type: 'textChanged' }));
-        setClosed(false);
-      },
-      onQuantityChange: setQuantity,
-      onMoveHighlight: (direction: 'next' | 'previous') => {
-        setHighlighted(
-          highlightAfter(highlighted, {
-            type: direction,
-            optionCount: suggestions?.search.options.length ?? 0,
-          }),
-        );
-      },
-      onCloseSuggestions: () => {
-        setClosed(true);
-        setHighlighted(NO_HIGHLIGHT);
-      },
-      onRetrySuggestions: () => {
-        if (search.status === 'error') {
-          search.retry();
-        }
-      },
-    },
-  };
-}
-
-function openSuggestions(
-  search: ProductSearchState,
-  highlighted: Highlight,
-  text: string,
-  listId: string,
-): OpenSuggestions | null {
-  if (search.status === 'idle') {
-    return null;
-  }
-  const products: Product[] = search.status === 'success' ? search.data.items : [];
-  return {
-    search: { status: search.status, options: suggestionOptions(products) },
-    highlighted,
-    seeAllHref: searchResultsPath(text.trim(), listId),
   };
 }
 

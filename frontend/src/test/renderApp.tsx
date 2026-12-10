@@ -7,6 +7,7 @@ import { routes as appRoutes } from '@/app/routes';
 import { FakeAuthGateway } from './FakeAuthGateway';
 import { FakeProductCatalog } from './FakeProductCatalog';
 import { FakeReceiptsApi } from './FakeReceiptsApi';
+import { FakeRecipes } from './FakeRecipes';
 import { FakeShoppingLists } from './FakeShoppingLists';
 import { FakeSystemColorScheme } from './FakeSystemColorScheme';
 import { FakeUserAdministration } from './FakeUserAdministration';
@@ -21,6 +22,8 @@ interface RenderAppOptions {
   administration?: FakeUserAdministration;
   lists?: FakeShoppingLists;
   receipts?: FakeReceiptsApi;
+  /** Shares the user, lists and catalog of `lists` unless given. */
+  recipes?: FakeRecipes;
   themeStore?: InMemoryThemePreferenceStore;
   systemColorScheme?: FakeSystemColorScheme;
   /** A phone unless told otherwise. */
@@ -37,6 +40,7 @@ export function renderApp(
     administration = new FakeUserAdministration(),
     lists = new FakeShoppingLists(),
     receipts = new FakeReceiptsApi(),
+    recipes = new FakeRecipes(lists),
     themeStore = new InMemoryThemePreferenceStore(),
     systemColorScheme = new FakeSystemColorScheme(),
     viewport = new FakeViewport(),
@@ -54,6 +58,7 @@ export function renderApp(
       userAdministration={administration}
       shoppingLists={lists}
       receipts={receipts}
+      recipes={recipes}
       themePreferenceStore={themeStore}
       systemColorScheme={systemColorScheme}
       viewport={viewport}

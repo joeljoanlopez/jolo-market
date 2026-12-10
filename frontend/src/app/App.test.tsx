@@ -63,7 +63,7 @@ describe('App', () => {
   });
 
   describe('navigation (PD-155)', () => {
-    const entries = [es.nav.lists, es.nav.search, es.nav.profile];
+    const entries = [es.nav.lists, es.nav.recipes, es.nav.search, es.nav.profile];
 
     it('shows the bottom bar on a phone, with every entry and the current one marked', async () => {
       renderApp('/search?q=leche', { auth: FakeAuthGateway.loggedInAs(maria) });
@@ -78,6 +78,25 @@ describe('App', () => {
       );
       expect(within(nav).getByRole('link', { name: es.nav.lists })).not.toHaveAttribute(
         'aria-current',
+      );
+    });
+
+    it('shows Recetas as the second entry and marks it on a recipe page (PD-172)', async () => {
+      renderApp('/recipes/join/abc', { auth: FakeAuthGateway.loggedInAs(maria) });
+
+      const nav = await screen.findByRole('navigation', { name: es.nav.label });
+      expect(
+        within(nav)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual(entries);
+      expect(within(nav).getByRole('link', { name: es.nav.recipes })).toHaveAttribute(
+        'href',
+        '/recipes',
+      );
+      expect(within(nav).getByRole('link', { name: es.nav.recipes })).toHaveAttribute(
+        'aria-current',
+        'page',
       );
     });
 

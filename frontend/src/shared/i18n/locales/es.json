@@ -268,7 +268,8 @@
       "purchased": "Comprado ({{count}})",
       "items": "Elementos de la lista",
       "empty": "La lista está vacía. Añade lo que necesites.",
-      "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."
+      "itemFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo.",
+      "recipes": "Recetas"
     },
     "filter": {
       "label": "Filtrar por supermercado",
@@ -499,9 +500,133 @@
       "discountAmount": "−{{amount}}"
     }
   },
+  "recipes": {
+    "book": {
+      "title": "Recetas",
+      "mine": "Mis recetas",
+      "shared": "Compartidas conmigo",
+      "mineEmpty": "Aún no tienes recetas propias.",
+      "sharedBy": "De {{username}}",
+      "sharedByThrough": "De {{username}} · en {{lists}}",
+      "ingredients_one": "{{count}} ingrediente",
+      "ingredients_other": "{{count}} ingredientes",
+      "emptyTitle": "Aún no tienes recetas",
+      "emptyHint": "Guarda tus comidas con sus ingredientes y añádelas a una lista cuando vayas a comprar.",
+      "emptyAction": "Crear mi primera receta",
+      "loading": "Cargando recetas…",
+      "loadFailed": "No se han podido cargar las recetas.",
+      "retry": "Reintentar"
+    },
+    "create": {
+      "open": "Nueva receta",
+      "name": "Nombre de la receta",
+      "submit": "Crear receta",
+      "cancel": "Cancelar",
+      "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
+      "failed": "No se ha podido crear la receta. Inténtalo de nuevo."
+    },
+    "page": {
+      "loading": "Cargando la receta…",
+      "loadFailed": "No se ha podido cargar la receta.",
+      "retry": "Reintentar",
+      "ownedBy": "Receta de {{username}}",
+      "breadcrumb": "Ruta de navegación",
+      "panel": "Compartir y ajustes de la receta"
+    },
+    "rename": {
+      "open": "Renombrar",
+      "name": "Nombre de la receta",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
+      "failed": "No se ha podido cambiar el nombre. Inténtalo de nuevo."
+    },
+    "add": {
+      "text": "Ingrediente",
+      "invalid": "Escribe entre 1 y 120 caracteres y una cantidad de 1 a 99. Un producto no puede pasar de 99 ni estar agotado.",
+      "failed": "No se ha podido añadir el ingrediente. Inténtalo de nuevo.",
+      "full": "La receta ya tiene 50 ingredientes, el máximo. Quita alguno para añadir otro."
+    },
+    "ingredients": {
+      "title": "Ingredientes",
+      "empty": "Aún no hay ingredientes. Añade el primero.",
+      "unavailable": "No disponible",
+      "unknownProduct": "Producto retirado del catálogo",
+      "decrease": "Menos {{name}}",
+      "increase": "Más {{name}}",
+      "remove": "Quitar {{name}}",
+      "removeShort": "Quitar",
+      "changeFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."
+    },
+    "notFound": {
+      "title": "Receta no encontrada",
+      "description": "Esta receta no existe, se ha borrado o ya no tienes acceso a ella.",
+      "back": "Volver a mis recetas"
+    },
+    "share": {
+      "label": "Enlace para compartir",
+      "hint": "Quien lo abra con su cuenta tendrá la receta en «Compartidas conmigo» y podrá editarla.",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado"
+    },
+    "recipients": {
+      "title": "Personas que la siguen",
+      "none": "Todavía no la sigue nadie por enlace.",
+      "remove": "Quitar a {{username}}",
+      "regenerate": "Generar enlace nuevo",
+      "confirmRegenerate": "¿Generar un enlace nuevo? El enlace actual dejará de funcionar. Quien ya la sigue la conservará.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "actions": {
+      "duplicate": "Duplicar",
+      "leave": "Dejar de seguir",
+      "delete": "Borrar receta",
+      "confirmDelete": "¿Borrar «{{name}}»? Se borrará para todos y no se puede deshacer.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "errors": {
+        "regenerateLink": "No se ha podido generar el enlace nuevo. Inténtalo de nuevo.",
+        "removeRecipient": "No se ha podido quitar a esa persona. Inténtalo de nuevo.",
+        "delete": "No se ha podido borrar la receta. Inténtalo de nuevo.",
+        "leave": "No se ha podido dejar de seguir la receta. Inténtalo de nuevo.",
+        "duplicate": "No se ha podido duplicar la receta. Inténtalo de nuevo."
+      }
+    },
+    "join": {
+      "joining": "Abriendo la receta…",
+      "invalidTitle": "Este enlace no funciona",
+      "invalid": "El enlace no es válido o ya no está activo. Pide uno nuevo a quien te lo envió.",
+      "failed": "No se ha podido abrir el enlace.",
+      "retry": "Reintentar",
+      "back": "Ir a mis recetas"
+    },
+    "lists": {
+      "title": "Compartir con listas",
+      "hint": "Quien esté en una lista marcada verá la receta y podrá editarla.",
+      "none": "No tienes listas con las que compartirla.",
+      "failed": "No se ha podido cambiar con qué listas se comparte. Inténtalo de nuevo."
+    },
+    "addToList": {
+      "title": "Añadir a la lista",
+      "list": "Lista",
+      "choose": "Elige una lista",
+      "submit": "Añadir a la lista",
+      "resultLabel": "Resultado de añadir a la lista",
+      "added_one": "{{count}} ingrediente añadido a «{{list}}»",
+      "added_other": "{{count}} ingredientes añadidos a «{{list}}»",
+      "alreadyInList_one": "{{count}} ya estaba en la lista",
+      "alreadyInList_other": "{{count}} ya estaban en la lista",
+      "unavailable_one": "{{count}} no disponible",
+      "unavailable_other": "{{count}} no disponibles",
+      "viewList": "Ver la lista",
+      "failed": "No se han podido añadir los ingredientes. Inténtalo de nuevo."
+    }
+  },
   "nav": {
     "label": "Navegación principal",
     "lists": "Listas",
+    "recipes": "Recetas",
     "search": "Buscar",
     "profile": "Perfil",
     "searchField": "Buscar en el catálogo"

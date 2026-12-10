@@ -69,6 +69,12 @@ describe('ProductSuggestions', () => {
     expect(second).toHaveTextContent('Bonpreu');
   });
 
+  it('has no link to every result where there is no search page to go to (PD-177)', () => {
+    renderSuggestions({ seeAllHref: null });
+
+    expect(screen.queryByRole('link', { name: copy.seeAll })).not.toBeInTheDocument();
+  });
+
   it('links to every result of the search (PD-82)', () => {
     renderSuggestions();
 
