@@ -14,7 +14,7 @@ use App\Receipts\Domain\ValueObject\LineText;
 use App\Shared\Domain\ValueObject\Money;
 
 /**
- * PD-66: any member edits the text, quantity or amount of a line. A new text is linked by the
+ * PD-66, PD-184: anyone with access edits the text, quantity or amount of a line. A new text is linked by the
  * memory or gets a suggestion again; other edits keep the link (PD-128).
  */
 final readonly class UpdateLineHandler
@@ -35,7 +35,7 @@ final readonly class UpdateLineHandler
         }
         $amount = null === $command->amountCents ? null : Money::eur($command->amountCents);
 
-        $this->updater->update($command->actorId, $command->listId, $command->receiptId, function (Receipt $receipt) use ($lineId, $text, $quantity, $amount): void {
+        $this->updater->update($command->actorId, $command->receiptId, function (Receipt $receipt) use ($lineId, $text, $quantity, $amount): void {
             $line = self::line($receipt, $lineId->value());
             if (!$line->isProduct() && null !== $quantity) {
                 throw InvalidLine::noQuantityForDiscount();

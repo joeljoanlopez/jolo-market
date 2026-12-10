@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Receipts\Application;
 
-use App\Receipts\Application\GetListReceipts\ReceiptSummary;
+use App\Receipts\Application\GetMyReceipts\ReceiptSummary;
 use App\Receipts\Application\GetReceipt\ReceiptUserView;
 use App\Receipts\Domain\Model\Receipt;
+use App\Shared\Domain\ValueObject\UserId;
 
 /**
  * What the receipt queries share.
@@ -18,8 +19,9 @@ final class ReceiptViews
     /**
      * @param array<string, string> $usernames        by user id
      * @param array<string, string> $supermarketNames by supermarket id
+     * @param list<UserList>        $lists            the viewer's lists the receipt is linked to
      */
-    public static function summary(Receipt $receipt, array $usernames, array $supermarketNames): ReceiptSummary
+    public static function summary(Receipt $receipt, array $usernames, array $supermarketNames, array $lists): ReceiptSummary
     {
         return new ReceiptSummary(
             $receipt->id()->value(),
@@ -28,18 +30,26 @@ final class ReceiptViews
             self::supermarketName($receipt, $supermarketNames),
             $receipt->date()?->value(),
             $receipt->total()?->cents(),
-            self::uploader($receipt, $usernames),
+            self::owner($receipt, $usernames),
             self::uploadedAt($receipt),
+            $lists,
         );
     }
 
     /**
      * @param array<string, string> $usernames by user id
      */
-    public static function uploader(Receipt $receipt, array $usernames): ReceiptUserView
+    public static function owner(Receipt $receipt, array $usernames): ReceiptUserView
     {
-        // The uploader may have left the list; the receipt stays and still names them (PD-63).
-        return new ReceiptUserView($receipt->uploaderId()->value(), $usernames[$receipt->uploaderId()->value()] ?? '');
+        return self::user($receipt->ownerId(), $usernames);
+    }
+
+    /**
+     * @param array<string, string> $usernames by user id
+     */
+    public static function user(UserId $userId, array $usernames): ReceiptUserView
+    {
+        return new ReceiptUserView($userId->value(), $usernames[$userId->value()] ?? '');
     }
 
     /**

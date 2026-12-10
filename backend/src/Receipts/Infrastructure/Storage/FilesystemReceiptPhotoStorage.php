@@ -42,6 +42,14 @@ final readonly class FilesystemReceiptPhotoStorage implements ReceiptPhotoStorag
         return false === $contents ? null : $contents;
     }
 
+    public function copy(ReceiptId $from, ReceiptId $to): void
+    {
+        $contents = $this->read($from);
+        if (null !== $contents) {
+            $this->store($to, $contents);
+        }
+    }
+
     public function delete(ReceiptId $id): void
     {
         $path = $this->pathOf($id);

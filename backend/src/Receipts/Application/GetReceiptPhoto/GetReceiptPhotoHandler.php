@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Receipts\Application\GetReceiptPhoto;
 
-use App\Receipts\Application\ReceiptNotFound;
 use App\Receipts\Application\ReceiptUpdater;
+use App\Receipts\Domain\Model\ReceiptNotFound;
 use App\Receipts\Domain\Port\ReceiptPhotoStorage;
 
 /**
- * PD-63, PD-68: the photo, shown next to the receipt to the owner and members of its list only.
+ * PD-68, PD-182: the photo, shown next to the receipt only to whoever may see the receipt.
  */
 final readonly class GetReceiptPhotoHandler
 {
@@ -21,7 +21,7 @@ final readonly class GetReceiptPhotoHandler
 
     public function __invoke(GetReceiptPhotoQuery $query): ReceiptPhoto
     {
-        $receipt = $this->updater->load($query->actorId, $query->listId, $query->receiptId);
+        $receipt = $this->updater->load($query->actorId, $query->receiptId);
         $contents = $this->photos->read($receipt->id()) ?? throw ReceiptNotFound::withId($query->receiptId);
 
         return new ReceiptPhoto($contents, $receipt->photoType()->mediaType());

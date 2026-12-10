@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Receipts\Infrastructure\Api;
 
-use App\Receipts\Application\GetListReceipts\ListReceiptsView;
-use App\Receipts\Application\GetListReceipts\ReceiptSummary;
-use App\Receipts\Application\GetListSpending\MonthlySpending;
-use App\Receipts\Application\GetListSpending\SupermarketSpending;
+use App\Receipts\Application\GetMyReceipts\MyReceiptsView;
+use App\Receipts\Application\GetMyReceipts\ReceiptSummary;
 use App\Receipts\Application\GetReceipt\ReceiptLineProductView;
 use App\Receipts\Application\GetReceipt\ReceiptLineView;
 use App\Receipts\Application\GetReceipt\ReceiptUserView;
 use App\Receipts\Application\GetReceipt\ReceiptView;
+use App\Receipts\Application\GetSpending\MonthlySpending;
+use App\Receipts\Application\GetSpending\SupermarketSpending;
+use App\Receipts\Application\UserList;
 
 /**
  * The JSON of the receipt endpoints (docs/architecture.md, HTTP API).
@@ -26,26 +27,43 @@ final class ReceiptJson
         return [
             'id' => $receipt->id,
             'status' => $receipt->status,
+            'role' => $receipt->role,
             'supermarketId' => $receipt->supermarketId,
             'supermarketName' => $receipt->supermarketName,
             'date' => $receipt->date,
             'totalCents' => $receipt->totalCents,
-            'uploader' => self::user($receipt->uploader),
+            'owner' => self::user($receipt->owner),
             'uploadedAt' => $receipt->uploadedAt,
             'differenceCents' => $receipt->differenceCents,
             'lines' => array_map(self::line(...), $receipt->lines),
+            'shareToken' => $receipt->shareToken,
+            'recipients' => array_map(self::user(...), $receipt->recipients),
+            'linkedLists' => array_map(self::list(...), $receipt->linkedLists),
         ];
     }
 
     /**
      * @return array{pending: list<array<string, mixed>>, confirmed: list<array<string, mixed>>}
      */
-    public static function list(ListReceiptsView $receipts): array
+    public static function receipts(MyReceiptsView $receipts): array
     {
         return [
             'pending' => array_map(self::summary(...), $receipts->pending),
             'confirmed' => array_map(self::summary(...), $receipts->confirmed),
         ];
+    }
+
+    /**
+     * The JSON of the list receipt endpoints of E10, which named the owner "uploader". They go
+     * when the UI moves to /api/receipts (PD-191).
+     *
+     * @param array<string, mixed> $json a receipt or a summary
+     *
+     * @return array<string, mixed>
+     */
+    public static function withUploader(array $json): array
+    {
+        return [...$json, 'uploader' => $json['owner']];
     }
 
     /**
@@ -78,8 +96,9 @@ final class ReceiptJson
             'supermarketName' => $receipt->supermarketName,
             'date' => $receipt->date,
             'totalCents' => $receipt->totalCents,
-            'uploader' => self::user($receipt->uploader),
+            'owner' => self::user($receipt->owner),
             'uploadedAt' => $receipt->uploadedAt,
+            'lists' => array_map(self::list(...), $receipt->lists),
         ];
     }
 
@@ -114,5 +133,13 @@ final class ReceiptJson
     private static function user(ReceiptUserView $user): array
     {
         return ['id' => $user->id, 'username' => $user->username];
+    }
+
+    /**
+     * @return array{id: string, name: string}
+     */
+    private static function list(UserList $list): array
+    {
+        return ['id' => $list->id, 'name' => $list->name];
     }
 }

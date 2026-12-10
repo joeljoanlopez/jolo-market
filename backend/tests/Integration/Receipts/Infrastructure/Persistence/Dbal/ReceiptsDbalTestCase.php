@@ -10,6 +10,7 @@ use App\Receipts\Domain\ValueObject\ListId;
 use App\Receipts\Domain\ValueObject\PhotoType;
 use App\Receipts\Domain\ValueObject\ReceiptDate;
 use App\Receipts\Domain\ValueObject\ReceiptId;
+use App\Receipts\Domain\ValueObject\ShareToken;
 use App\Receipts\Domain\ValueObject\SupermarketId;
 use App\Receipts\Infrastructure\Persistence\Dbal\DbalReceiptRepository;
 use App\Shared\Domain\ValueObject\Money;
@@ -22,6 +23,8 @@ abstract class ReceiptsDbalTestCase extends KernelTestCase
     protected const string LIST = '0193bbbb-0000-7000-8000-000000000001';
     protected const string OTHER_LIST = '0193bbbb-0000-7000-8000-000000000002';
     protected const string MARIA = '0192f3a4-7b1c-7d2e-8f30-000000000001';
+    protected const string JOAN = '0192f3a4-7b1c-7d2e-8f30-000000000002';
+    protected const string PEDRO = '0192f3a4-7b1c-7d2e-8f30-000000000003';
     protected const string MILK = '0191bbbb-0000-7000-8000-000000000001';
     protected const string BREAD = '0191bbbb-0000-7000-8000-000000000002';
 
@@ -57,24 +60,37 @@ abstract class ReceiptsDbalTestCase extends KernelTestCase
         return \sprintf('0193aaaa-0000-7000-8000-%012d', $n);
     }
 
-    protected static function uploaded(int $n, string $listId = self::LIST, string $supermarketId = 'mercadona'): Receipt
+    protected static function shareToken(int $n): string
     {
-        return Receipt::upload(
-            ReceiptId::fromString(self::receiptId($n)),
-            ListId::fromString($listId),
-            SupermarketId::fromString($supermarketId),
-            UserId::fromString(self::MARIA),
-            PhotoType::PNG,
-            new \DateTimeImmutable('2026-11-14 18:00:00.123456', new \DateTimeZone('UTC')),
-        );
+        return \sprintf('receipt-token-%020d', $n);
     }
 
     /**
-     * Saved, read as nothing, dated, totalled and confirmed, as a member would.
+     * Owned by $ownerId, with share token $n, and linked to $listId when given.
      */
-    protected function confirmed(int $n, string $date, int $totalCents, string $listId = self::LIST, string $supermarketId = 'mercadona'): void
+    protected static function uploaded(int $n, ?string $listId = self::LIST, string $supermarketId = 'mercadona', string $ownerId = self::MARIA): Receipt
     {
-        $this->repository->save(self::uploaded($n, $listId, $supermarketId));
+        $receipt = Receipt::upload(
+            ReceiptId::fromString(self::receiptId($n)),
+            UserId::fromString($ownerId),
+            SupermarketId::fromString($supermarketId),
+            PhotoType::PNG,
+            ShareToken::fromString(self::shareToken($n)),
+            new \DateTimeImmutable('2026-11-14 18:00:00.123456', new \DateTimeZone('UTC')),
+        );
+        if (null !== $listId) {
+            $receipt->linkToList(UserId::fromString($ownerId), ListId::fromString($listId));
+        }
+
+        return $receipt;
+    }
+
+    /**
+     * Saved, read as nothing, dated, totalled and confirmed.
+     */
+    protected function confirmed(int $n, string $date, int $totalCents, ?string $listId = self::LIST, string $supermarketId = 'mercadona', string $ownerId = self::MARIA): void
+    {
+        $this->repository->save(self::uploaded($n, $listId, $supermarketId, $ownerId));
         $receipt = $this->load($n);
         $receipt->completeReading(ReadResult::failed(), new \DateTimeImmutable('2026-12-31'));
         $receipt->changeDate(ReceiptDate::fromString($date), new \DateTimeImmutable('2026-12-31'));

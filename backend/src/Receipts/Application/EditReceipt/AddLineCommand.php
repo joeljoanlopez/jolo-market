@@ -8,7 +8,6 @@ final readonly class AddLineCommand
 {
     public function __construct(
         public string $actorId,
-        public string $listId,
         public string $receiptId,
         // "product" or "discount"
         public string $kind,

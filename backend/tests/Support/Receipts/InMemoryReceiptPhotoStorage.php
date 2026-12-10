@@ -22,6 +22,13 @@ final class InMemoryReceiptPhotoStorage implements ReceiptPhotoStorage
         return $this->photos[$id->value()] ?? null;
     }
 
+    public function copy(ReceiptId $from, ReceiptId $to): void
+    {
+        if (isset($this->photos[$from->value()])) {
+            $this->photos[$to->value()] = $this->photos[$from->value()];
+        }
+    }
+
     public function delete(ReceiptId $id): void
     {
         unset($this->photos[$id->value()]);

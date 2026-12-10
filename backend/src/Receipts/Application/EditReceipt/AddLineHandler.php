@@ -15,7 +15,7 @@ use App\Shared\Domain\IdGenerator;
 use App\Shared\Domain\ValueObject\Money;
 
 /**
- * PD-66: any member adds a product or discount line. A product line is linked by the memory or
+ * PD-66, PD-184: anyone with access adds a product or discount line. A product line is linked by the memory or
  * gets a suggestion, like a line read from the photo (PD-128).
  */
 final readonly class AddLineHandler
@@ -46,7 +46,7 @@ final readonly class AddLineHandler
         }
         $amount = Money::eur($command->amountCents);
 
-        return $this->updater->update($command->actorId, $command->listId, $command->receiptId, function (Receipt $receipt) use ($text, $quantity, $amount): string {
+        return $this->updater->update($command->actorId, $command->receiptId, function (Receipt $receipt) use ($text, $quantity, $amount): string {
             $lineId = ReceiptLineId::fromString($this->ids->generate()->value());
             if (null === $quantity) {
                 $receipt->addDiscountLine($lineId, $text, $amount);

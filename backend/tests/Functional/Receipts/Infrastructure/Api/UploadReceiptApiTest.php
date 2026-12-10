@@ -10,7 +10,24 @@ use PHPUnit\Framework\Attributes\Test;
 final class UploadReceiptApiTest extends ReceiptsApiTestCase
 {
     #[Test]
-    public function a_member_uploads_a_photo_and_gets_the_receipt_id_at_once(): void
+    public function any_user_uploads_a_photo_of_their_own_and_gets_the_receipt_id_at_once(): void
+    {
+        $this->actAs('pedro');
+
+        $this->uploadPhoto(listId: null);
+
+        self::assertResponseStatusCodeSame(202);
+        $id = $this->json()['id'];
+        self::assertIsString($id);
+        $receipt = $this->storedReceipt($id) ?? self::fail('The receipt is not stored.');
+        self::assertSame(ReceiptStatus::READING, $receipt->status());
+        self::assertSame($this->pedro, $receipt->ownerId()->value());
+        self::assertSame([], $this->linkedListsOf($id));
+        self::assertSame(self::JPEG, $this->storedPhoto($id));
+    }
+
+    #[Test]
+    public function a_member_uploads_a_photo_linked_to_a_list_of_theirs(): void
     {
         $this->actAs('joan');
 
@@ -19,8 +36,21 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
         self::assertResponseStatusCodeSame(202);
         $id = $this->json()['id'];
         self::assertIsString($id);
-        self::assertSame(ReceiptStatus::READING, $this->storedReceipt($id)?->status());
-        self::assertSame(self::JPEG, $this->storedPhoto($id));
+        self::assertSame($this->joan, $this->storedReceipt($id)?->ownerId()->value());
+        self::assertSame([self::LIST], $this->linkedListsOf($id));
+    }
+
+    #[Test]
+    public function the_list_url_of_e10_still_uploads_a_receipt_linked_to_that_list(): void
+    {
+        $this->actAs('joan');
+
+        $this->uploadPhoto(legacyList: self::LIST);
+
+        self::assertResponseStatusCodeSame(202);
+        $id = $this->json()['id'];
+        self::assertIsString($id);
+        self::assertSame([self::LIST], $this->linkedListsOf($id));
     }
 
     #[Test]
@@ -34,13 +64,20 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function an_outsider_gets_404(): void
+    public function uploading_to_a_list_the_user_is_not_in_gets_404_and_stores_nothing(): void
     {
         $this->actAs('pedro');
 
         $this->uploadPhoto();
-
         $this->assertProblem(404);
+        $this->uploadPhoto(legacyList: self::LIST);
+        $this->assertProblem(404);
+        $this->uploadPhoto(listId: self::UNKNOWN);
+        $this->assertProblem(404);
+
+        $this->actAs('maria');
+        $this->send('GET', '/api/receipts');
+        self::assertSame(['pending' => [], 'confirmed' => []], $this->json());
     }
 
     #[Test]
@@ -78,7 +115,7 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
     {
         $this->actAs('maria');
 
-        $this->client->request('POST', '/api/lists/'.self::LIST.'/receipts', parameters: ['supermarketId' => 'mercadona'], server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        $this->client->request('POST', '/api/receipts', parameters: ['supermarketId' => 'mercadona'], server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         $this->assertProblem(422);
 
         $this->uploadPhoto(supermarketId: '');

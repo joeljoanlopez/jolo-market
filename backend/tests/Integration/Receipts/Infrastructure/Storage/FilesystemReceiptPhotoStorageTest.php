@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 final class FilesystemReceiptPhotoStorageTest extends TestCase
 {
     private const string RECEIPT = '0193aaaa-0000-7000-8000-000000000001';
+    private const string COPY = '0193aaaa-0000-7000-8000-000000000002';
 
     private string $directory;
 
@@ -39,6 +40,28 @@ final class FilesystemReceiptPhotoStorageTest extends TestCase
 
         self::assertSame("\xFF\xD8\xFFphoto", $storage->read(ReceiptId::fromString(self::RECEIPT)));
         self::assertSame([$this->directory.'/'.self::RECEIPT], glob($this->directory.'/*'));
+    }
+
+    #[Test]
+    public function copying_stores_the_same_photo_under_the_other_receipt(): void
+    {
+        $storage = new FilesystemReceiptPhotoStorage($this->directory);
+        $storage->store(ReceiptId::fromString(self::RECEIPT), 'photo');
+
+        $storage->copy(ReceiptId::fromString(self::RECEIPT), ReceiptId::fromString(self::COPY));
+        $storage->delete(ReceiptId::fromString(self::RECEIPT));
+
+        self::assertSame('photo', $storage->read(ReceiptId::fromString(self::COPY)));
+    }
+
+    #[Test]
+    public function copying_a_missing_photo_stores_nothing(): void
+    {
+        $storage = new FilesystemReceiptPhotoStorage($this->directory);
+
+        $storage->copy(ReceiptId::fromString(self::RECEIPT), ReceiptId::fromString(self::COPY));
+
+        self::assertNull($storage->read(ReceiptId::fromString(self::COPY)));
     }
 
     #[Test]

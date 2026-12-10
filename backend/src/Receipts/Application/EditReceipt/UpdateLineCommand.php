@@ -8,7 +8,6 @@ final readonly class UpdateLineCommand
 {
     public function __construct(
         public string $actorId,
-        public string $listId,
         public string $receiptId,
         public string $lineId,
         // each null field is kept as it is; unit and quantity go together

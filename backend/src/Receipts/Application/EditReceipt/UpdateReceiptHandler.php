@@ -12,7 +12,7 @@ use App\Shared\Domain\Clock;
 use App\Shared\Domain\ValueObject\Money;
 
 /**
- * PD-66: any member edits the date and the total of a draft or a confirmed receipt.
+ * PD-66, PD-184: anyone with access edits the date and the total of a draft or a confirmed receipt.
  */
 final readonly class UpdateReceiptHandler
 {
@@ -30,7 +30,7 @@ final readonly class UpdateReceiptHandler
         }
         $total = null === $command->totalCents ? null : Money::eur($command->totalCents);
 
-        $this->updater->update($command->actorId, $command->listId, $command->receiptId, function (Receipt $receipt) use ($date, $total): void {
+        $this->updater->update($command->actorId, $command->receiptId, function (Receipt $receipt) use ($date, $total): void {
             if (null !== $date) {
                 $receipt->changeDate($date, $this->clock->now());
             }

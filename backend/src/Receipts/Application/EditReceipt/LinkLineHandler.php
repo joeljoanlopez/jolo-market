@@ -11,7 +11,7 @@ use App\Receipts\Domain\ValueObject\ProductId;
 use App\Shared\Domain\ValueObject\InvalidUuid;
 
 /**
- * PD-67: a member accepts the suggestion or picks another product, which must be a product of the
+ * PD-67, PD-184: anyone with access accepts the suggestion or picks another product, which must be a product of the
  * receipt's supermarket, available or not.
  */
 final readonly class LinkLineHandler
@@ -26,7 +26,7 @@ final readonly class LinkLineHandler
     {
         $lineId = ReceiptUpdater::lineId($command->lineId);
 
-        $this->updater->update($command->actorId, $command->listId, $command->receiptId, function (Receipt $receipt) use ($command, $lineId): void {
+        $this->updater->update($command->actorId, $command->receiptId, function (Receipt $receipt) use ($command, $lineId): void {
             $supermarketId = $receipt->supermarketId()->value();
             try {
                 $productId = ProductId::fromString($command->productId);

@@ -8,7 +8,6 @@ final readonly class UpdateReceiptCommand
 {
     public function __construct(
         public string $actorId,
-        public string $listId,
         public string $receiptId,
         // "YYYY-MM-DD"; null keeps the current date
         public ?string $date,
