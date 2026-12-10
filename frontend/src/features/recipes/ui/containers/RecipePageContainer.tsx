@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
-import { useMyLists } from '@/features/shopping-list/application/useMyLists';
 import { AddItemForm } from '@/features/shopping-list/ui/components/AddItemForm';
 import { useAddItemForm } from '@/features/shopping-list/ui/containers/useAddItemForm';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
@@ -12,14 +11,11 @@ import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { useRecipe } from '../../application/useRecipe';
 import { useRecipeEditing, type RecipeEditError } from '../../application/useRecipeEditing';
+import { useAddRecipeToList } from '../../application/useAddRecipeToList';
 import { useRecipeLinks } from '../../application/useRecipeLinks';
 import { useRecipeManagement } from '../../application/useRecipeManagement';
-import {
-  hasRoomForIngredients,
-  recipeJoinPath,
-  type Recipe,
-  type RecipeListRef,
-} from '../../domain/recipe';
+import { hasRoomForIngredients, recipeJoinPath, type Recipe } from '../../domain/recipe';
+import { AddToListPanel } from '../components/AddToListPanel';
 import { IngredientRow } from '../components/IngredientRow';
 import { RecipeActions } from '../components/RecipeActions';
 import { RecipeHeader } from '../components/RecipeHeader';
@@ -27,6 +23,7 @@ import { RecipeListsPanel } from '../components/RecipeListsPanel';
 import { RecipeNotFound } from '../components/RecipeNotFound';
 import { RecipeShareLink } from '../components/RecipeShareLink';
 import { RecipientsPanel } from '../components/RecipientsPanel';
+import { useChosenList, useUserLists, withChosenList } from './useChosenList';
 
 /** `/recipes/:recipeId`: an open recipe, kept up to date while it is on screen (PD-174). */
 export function RecipePageContainer() {
@@ -66,6 +63,9 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
   const shareLink = useShareLink(recipe);
   const links = useRecipeLinks(recipe.id);
   const userLists = useUserLists();
+  const chosenList = useChosenList();
+  const [pickedList, setPickedList] = useState<string | null | undefined>(undefined);
+  const addToList = useAddRecipeToList(recipe.id);
   const navigate = useNavigate();
   const goToBook = () => {
     void navigate('/recipes');
@@ -80,7 +80,7 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
       <RecipeHeader
         name={recipe.name}
         ownerUsername={recipe.owner.username}
-        bookHref="/recipes"
+        bookHref={withChosenList('/recipes', chosenList)}
         renaming={editing.renaming}
         renameError={
           editing.renameError === null ? null : editErrors('rename')[editing.renameError]
@@ -144,6 +144,16 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
           aria-label={t('recipes.page.panel')}
           className="flex flex-col gap-6 md:sticky md:top-20"
         >
+          <AddToListPanel
+            lists={userLists}
+            // `?list=` chooses the list until the user picks another one (PD-138, PD-180).
+            selected={pickedList === undefined ? chosenList : pickedList}
+            pending={addToList.pending}
+            result={addToList.result}
+            failed={addToList.failed}
+            onSelect={setPickedList}
+            onAdd={addToList.add}
+          />
           {shareLink === null ? null : (
             <RecipeShareLink
               link={shareLink.link}
@@ -219,12 +229,4 @@ function useShareLink(recipe: Recipe) {
       });
     },
   };
-}
-
-/** The lists the user owns or has joined ("My lists"), or `null` while they load or fail. */
-function useUserLists(): RecipeListRef[] | null {
-  const myLists = useMyLists();
-  return myLists.status === 'success'
-    ? myLists.lists.map((list) => ({ id: list.id, name: list.name }))
-    : null;
 }

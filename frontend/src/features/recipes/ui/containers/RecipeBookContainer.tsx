@@ -13,9 +13,10 @@ import {
   useRecipeBook,
   type CreateRecipeError,
 } from '../../application/useRecipeBook';
-import type { RecipeBook } from '../../domain/recipe';
+import { orderForList, type RecipeBook } from '../../domain/recipe';
 import { CreateRecipeForm } from '../components/CreateRecipeForm';
 import { RecipeSummaryList } from '../components/RecipeSummaryList';
+import { useChosenList, withChosenList } from './useChosenList';
 
 /** `/recipes`: the recipe book, mine and shared with me, and the create form (PD-138, PD-181). */
 export function RecipeBookContainer() {
@@ -85,7 +86,11 @@ function BookGroups({ book, onCreate }: { book: RecipeBook; onCreate: () => void
   const { t } = useTranslation();
   const mineId = useId();
   const sharedId = useId();
-  const hrefOf = (recipeId: string) => `/recipes/${recipeId}`;
+  // With `?list=`, the recipes linked to it go first and each recipe opens with it chosen (PD-178).
+  const chosenList = useChosenList();
+  const hrefOf = (recipeId: string) => withChosenList(`/recipes/${recipeId}`, chosenList);
+  const mine = orderForList(book.mine, chosenList);
+  const shared = orderForList(book.shared, chosenList);
 
   if (book.mine.length === 0 && book.shared.length === 0) {
     return (
@@ -111,7 +116,7 @@ function BookGroups({ book, onCreate }: { book: RecipeBook; onCreate: () => void
         ) : (
           <RecipeSummaryList
             label={t('recipes.book.mine')}
-            recipes={book.mine}
+            recipes={mine}
             shared={false}
             hrefOf={hrefOf}
           />
@@ -126,7 +131,7 @@ function BookGroups({ book, onCreate }: { book: RecipeBook; onCreate: () => void
           </span>
           <RecipeSummaryList
             label={t('recipes.book.shared')}
-            recipes={book.shared}
+            recipes={shared}
             shared
             hrefOf={hrefOf}
           />

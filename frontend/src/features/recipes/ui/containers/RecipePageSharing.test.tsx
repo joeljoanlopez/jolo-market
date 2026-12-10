@@ -141,6 +141,9 @@ describe('RecipePageContainer: sharing (E18.20)', () => {
 
     await user.click(await screen.findByRole('button', { name: copy.actions.duplicate }));
 
+    await waitFor(() => {
+      expect(recipes.recipes.size).toBe(2);
+    });
     const copyOfIt = [...recipes.recipes.values()].find((stored) => stored.id !== recipe.id);
     await waitFor(() => {
       expect(locationOf(router)).toBe(`/recipes/${copyOfIt?.id ?? 'none'}`);

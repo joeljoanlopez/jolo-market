@@ -605,6 +605,21 @@
       "hint": "Quien esté en una lista marcada verá la receta y podrá editarla.",
       "none": "No tienes listas con las que compartirla.",
       "failed": "No se ha podido cambiar con qué listas se comparte. Inténtalo de nuevo."
+    },
+    "addToList": {
+      "title": "Añadir a la lista",
+      "list": "Lista",
+      "choose": "Elige una lista",
+      "submit": "Añadir a la lista",
+      "resultLabel": "Resultado de añadir a la lista",
+      "added_one": "{{count}} ingrediente añadido a «{{list}}»",
+      "added_other": "{{count}} ingredientes añadidos a «{{list}}»",
+      "alreadyInList_one": "{{count}} ya estaba en la lista",
+      "alreadyInList_other": "{{count}} ya estaban en la lista",
+      "unavailable_one": "{{count}} no disponible",
+      "unavailable_other": "{{count}} no disponibles",
+      "viewList": "Ver la lista",
+      "failed": "No se han podido añadir los ingredientes. Inténtalo de nuevo."
     }
   },
   "nav": {
