@@ -28,6 +28,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E20 — La Sirena in the catalog](E20-lasirena-catalog.md) | Add La Sirena as the fifth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13, E19 | Blocked (question) |
 | [E21 — Carrefour in the catalog](E21-carrefour-catalog.md) | Add Carrefour as the sixth supermarket so its prices are compared with the other chains; starts with a spike on its data source | E1, E2, E13, E19, E20 | Blocked (question) |
 | [E22 — UI redesign](E22-ui-redesign.md) | Bottom bar on phones and top bar on PCs, a user menu, two-column list and search, compact list rows with a row menu, progress cards on the home and a deeper visual style; delivered in five phases | E2, E4, E5, E10, E11, E14, E15 | Done |
+| [E23 — Receipts belong to a user](E23-personal-receipts.md) | A receipt belongs to its uploader, who shares it with a secret link and links it to lists; recipients and list members see, edit, confirm and duplicate it; spending per user and per list | E10, E18, E22 | Not started |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 
