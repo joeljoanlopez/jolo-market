@@ -7,6 +7,11 @@ export interface RecipeLinks {
   /** Owner: shares the recipe with the users of one of their lists (PD-139). */
   link: (listId: string) => void;
   unlink: (listId: string) => void;
+  /**
+   * The linked list ids with the change being saved already applied, so a toggle shows the
+   * user's choice at once instead of waiting for the reload.
+   */
+  shown: (linkedListIds: readonly string[]) => ReadonlySet<string>;
   pending: boolean;
   failed: boolean;
 }
@@ -31,6 +36,18 @@ export function useRecipeLinks(recipeId: string): RecipeLinks {
     },
     unlink: (listId) => {
       mutation.mutate({ listId, linked: false });
+    },
+    shown: (linkedListIds) => {
+      const ids = new Set(linkedListIds);
+      if (mutation.isPending) {
+        const { listId, linked } = mutation.variables;
+        if (linked) {
+          ids.add(listId);
+        } else {
+          ids.delete(listId);
+        }
+      }
+      return ids;
     },
     pending: mutation.isPending,
     failed: mutation.isError,

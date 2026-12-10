@@ -172,7 +172,7 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
           {recipe.role === 'owner' ? (
             <RecipeListsPanel
               lists={userLists}
-              linkedListIds={new Set(recipe.linkedLists.map((list) => list.id))}
+              linkedListIds={links.shown(recipe.linkedLists.map((list) => list.id))}
               pending={links.pending}
               failed={links.failed}
               onToggle={(listId, linked) => {

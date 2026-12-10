@@ -55,6 +55,35 @@ describe('RecipePageContainer: share with lists (E18.21)', () => {
     });
   });
 
+  it('shows the toggle changed at once, while the link is being saved', async () => {
+    const recipes = new FakeRecipes();
+    recipes.lists.seed({ name: 'Compra semanal' });
+    const recipe = recipes.seed();
+    let finish = () => {};
+    const link = recipes.linkToList.bind(recipes);
+    recipes.linkToList = (recipeId, listId) =>
+      new Promise((resolve, reject) => {
+        finish = () => {
+          link(recipeId, listId).then(resolve, reject);
+        };
+      });
+    renderRecipe(recipes, recipe.id);
+    const user = userEvent.setup();
+
+    const toggle = await screen.findByRole('checkbox', { name: 'Compra semanal' });
+    await user.click(toggle);
+
+    expect(toggle).toBeChecked();
+    finish();
+    await waitFor(() => {
+      expect(recipe.linkedListIds).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: 'Compra semanal' })).toBeEnabled();
+    });
+    expect(screen.getByRole('checkbox', { name: 'Compra semanal' })).toBeChecked();
+  });
+
   it('says when the owner has no list to share with', async () => {
     const recipes = new FakeRecipes();
     const recipe = recipes.seed();
