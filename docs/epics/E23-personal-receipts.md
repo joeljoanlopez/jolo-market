@@ -68,8 +68,8 @@ The `Receipts` context stops depending on a list for ownership. Like `Recipes` (
 
 ### End to end
 
-- [ ] E23.28 Rewrite `frontend/e2e/receipts.spec.ts`: a user uploads a receipt from `/receipts`, reviews and confirms it and sees the spending; links it to a list, and a member of that list finds it through the list's "Tickets" link, edits it and duplicates it, and the copy opens; a second user opens the share link and sees it; the owner unlinks it and the member loses it; a user with no access gets the not-found state; a receipt uploaded from `/receipts?list=` shows in that list (PD-182 to PD-189).
+- [x] E23.28 Rewrite `frontend/e2e/receipts.spec.ts`: a user uploads a receipt from `/receipts`, reviews and confirms it and sees the spending; links it to a list, and a member of that list finds it through the list's "Tickets" link, edits it and duplicates it, and the copy opens; a second user opens the share link and sees it; the owner unlinks it and the member loses it; a user with no access gets the not-found state; a receipt uploaded from `/receipts?list=` shows in that list (PD-182 to PD-189).
 
 ### Docs
 
-- [ ] E23.29 Update `docs/architecture.md` (frontend structure, key flow 6, the navigation in `AppShell`) and the README (the feature). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E23 to `Done` in `docs/epics/README.md`.
+- [x] E23.29 Update `docs/architecture.md` (frontend structure, key flow 6, the navigation in `AppShell`) and the README (the feature). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E23 to `Done` in `docs/epics/README.md`.
