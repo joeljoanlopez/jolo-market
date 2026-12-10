@@ -523,6 +523,43 @@
       "cancel": "Cancelar",
       "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
       "failed": "No se ha podido crear la receta. Inténtalo de nuevo."
+    },
+    "page": {
+      "loading": "Cargando la receta…",
+      "loadFailed": "No se ha podido cargar la receta.",
+      "retry": "Reintentar",
+      "ownedBy": "Receta de {{username}}",
+      "breadcrumb": "Ruta de navegación"
+    },
+    "rename": {
+      "open": "Renombrar",
+      "name": "Nombre de la receta",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
+      "failed": "No se ha podido cambiar el nombre. Inténtalo de nuevo."
+    },
+    "add": {
+      "text": "Ingrediente",
+      "invalid": "Escribe entre 1 y 120 caracteres y una cantidad de 1 a 99. Un producto no puede pasar de 99 ni estar agotado.",
+      "failed": "No se ha podido añadir el ingrediente. Inténtalo de nuevo.",
+      "full": "La receta ya tiene 50 ingredientes, el máximo. Quita alguno para añadir otro."
+    },
+    "ingredients": {
+      "title": "Ingredientes",
+      "empty": "Aún no hay ingredientes. Añade el primero.",
+      "unavailable": "No disponible",
+      "unknownProduct": "Producto retirado del catálogo",
+      "decrease": "Menos {{name}}",
+      "increase": "Más {{name}}",
+      "remove": "Quitar {{name}}",
+      "removeShort": "Quitar",
+      "changeFailed": "No se ha podido guardar el cambio. Inténtalo de nuevo."
+    },
+    "notFound": {
+      "title": "Receta no encontrada",
+      "description": "Esta receta no existe, se ha borrado o ya no tienes acceso a ella.",
+      "back": "Volver a mis recetas"
     }
   },
   "nav": {

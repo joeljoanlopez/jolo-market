@@ -38,7 +38,8 @@ interface ProductSuggestionsProps {
   text: string;
   search: SuggestionSearch;
   highlighted: Highlight;
-  seeAllHref: string;
+  /** "Ver todos los resultados" (PD-82), or `null` where there is no search page to go to (PD-177). */
+  seeAllHref: string | null;
   onPickText: () => void;
   onPickProduct: (product: Product) => void;
   onRetry: () => void;
@@ -107,9 +108,11 @@ export function ProductSuggestions({
           {t('lists.suggestions.empty', { text })}
         </Text>
       )}
-      <Link to={seeAllHref} className="px-3 text-sm underline underline-offset-2">
-        {t('lists.suggestions.seeAll')}
-      </Link>
+      {seeAllHref === null ? null : (
+        <Link to={seeAllHref} className="px-3 text-sm underline underline-offset-2">
+          {t('lists.suggestions.seeAll')}
+        </Link>
+      )}
     </div>
   );
 }

@@ -13,10 +13,12 @@ import { ProductSuggestions, type SuggestionSearch } from './ProductSuggestions'
 export interface OpenSuggestions {
   search: SuggestionSearch;
   highlighted: Highlight;
-  seeAllHref: string;
+  seeAllHref: string | null;
 }
 
 interface AddItemFormProps {
+  /** The label of the text field; a list asks "Qué necesitas" by default. */
+  textLabel?: string;
   text: string;
   /** As typed, so the field can be empty while the user edits it. */
   quantity: string;
@@ -42,6 +44,7 @@ interface AddItemFormProps {
  * search (PD-80, PD-81). The text field is a combobox that controls the suggestion list.
  */
 export function AddItemForm({
+  textLabel,
   text,
   quantity,
   error,
@@ -76,7 +79,7 @@ export function AddItemForm({
         <div className="flex-1">
           <FormField
             ref={textRef}
-            label={t('lists.add.text')}
+            label={textLabel ?? t('lists.add.text')}
             name="text"
             value={text}
             maxLength={MAX_ITEM_TEXT_LENGTH}
