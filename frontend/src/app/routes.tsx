@@ -10,6 +10,7 @@ import { ProductPageContainer } from '@/features/catalog/ui/containers/ProductPa
 import { SearchPageContainer } from '@/features/catalog/ui/containers/SearchPageContainer';
 
 import { RecipeBookContainer } from '@/features/recipes/ui/containers/RecipeBookContainer';
+import { RecipeJoinPageContainer } from '@/features/recipes/ui/containers/RecipeJoinPageContainer';
 import { RecipePageContainer } from '@/features/recipes/ui/containers/RecipePageContainer';
 import { ListReceiptsContainer } from '@/features/receipts/ui/containers/ListReceiptsContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
@@ -81,6 +82,7 @@ export const routes: RouteObject[] = [
               { path: 'join/:token', element: <JoinPageContainer /> },
               { path: 'recipes', element: <RecipeBookContainer /> },
               { path: 'recipes/:recipeId', element: <RecipePageContainer /> },
+              { path: 'recipes/join/:token', element: <RecipeJoinPageContainer /> },
               {
                 element: <RequireAdmin />,
                 children: [{ path: 'admin/users', element: <UsersPageContainer /> }],

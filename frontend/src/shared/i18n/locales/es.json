@@ -529,7 +529,8 @@
       "loadFailed": "No se ha podido cargar la receta.",
       "retry": "Reintentar",
       "ownedBy": "Receta de {{username}}",
-      "breadcrumb": "Ruta de navegación"
+      "breadcrumb": "Ruta de navegación",
+      "panel": "Compartir y ajustes de la receta"
     },
     "rename": {
       "open": "Renombrar",
@@ -560,6 +561,44 @@
       "title": "Receta no encontrada",
       "description": "Esta receta no existe, se ha borrado o ya no tienes acceso a ella.",
       "back": "Volver a mis recetas"
+    },
+    "share": {
+      "label": "Enlace para compartir",
+      "hint": "Quien lo abra con su cuenta tendrá la receta en «Compartidas conmigo» y podrá editarla.",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado"
+    },
+    "recipients": {
+      "title": "Personas que la siguen",
+      "none": "Todavía no la sigue nadie por enlace.",
+      "remove": "Quitar a {{username}}",
+      "regenerate": "Generar enlace nuevo",
+      "confirmRegenerate": "¿Generar un enlace nuevo? El enlace actual dejará de funcionar. Quien ya la sigue la conservará.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "actions": {
+      "duplicate": "Duplicar",
+      "leave": "Dejar de seguir",
+      "delete": "Borrar receta",
+      "confirmDelete": "¿Borrar «{{name}}»? Se borrará para todos y no se puede deshacer.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "errors": {
+        "regenerateLink": "No se ha podido generar el enlace nuevo. Inténtalo de nuevo.",
+        "removeRecipient": "No se ha podido quitar a esa persona. Inténtalo de nuevo.",
+        "delete": "No se ha podido borrar la receta. Inténtalo de nuevo.",
+        "leave": "No se ha podido dejar de seguir la receta. Inténtalo de nuevo.",
+        "duplicate": "No se ha podido duplicar la receta. Inténtalo de nuevo."
+      }
+    },
+    "join": {
+      "joining": "Abriendo la receta…",
+      "invalidTitle": "Este enlace no funciona",
+      "invalid": "El enlace no es válido o ya no está activo. Pide uno nuevo a quien te lo envió.",
+      "failed": "No se ha podido abrir el enlace.",
+      "retry": "Reintentar",
+      "back": "Ir a mis recetas"
     }
   },
   "nav": {
