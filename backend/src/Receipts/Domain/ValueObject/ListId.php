@@ -7,7 +7,7 @@ namespace App\Receipts\Domain\ValueObject;
 use App\Shared\Domain\ValueObject\Uuid;
 
 /**
- * The shopping list a receipt belongs to (PD-63). Receipts know a list only by its id.
+ * A shopping list a receipt is linked to (PD-183). Receipts know a list only by its id.
  */
 final readonly class ListId
 {

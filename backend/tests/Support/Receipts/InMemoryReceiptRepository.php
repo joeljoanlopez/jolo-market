@@ -9,6 +9,8 @@ use App\Receipts\Domain\Port\ReceiptChangedConcurrently;
 use App\Receipts\Domain\Port\ReceiptRepository;
 use App\Receipts\Domain\ValueObject\ListId;
 use App\Receipts\Domain\ValueObject\ReceiptId;
+use App\Receipts\Domain\ValueObject\ShareToken;
+use App\Shared\Domain\ValueObject\UserId;
 
 /**
  * Keeps copies, like database rows, and checks the loaded version on save like the DBAL adapter.
@@ -46,11 +48,14 @@ final class InMemoryReceiptRepository implements ReceiptRepository
         $copy = clone $receipt;
         $this->receipts[$receipt->id()->value()] = Receipt::reconstitute(
             $copy->id(),
-            $copy->listId(),
+            $copy->ownerId(),
             $copy->supermarketId(),
-            $copy->uploaderId(),
             $copy->photoType(),
             $copy->uploadedAt(),
+            $copy->shareToken(),
+            $copy->recipients(),
+            $copy->linkedListIds(),
+            $copy->duplicatedFrom(),
             $copy->status(),
             $copy->readBy(),
             $copy->date(),
@@ -72,29 +77,65 @@ final class InMemoryReceiptRepository implements ReceiptRepository
         return null === $receipt ? null : clone $receipt;
     }
 
-    public function findByList(ListId $listId): array
+    public function findByShareToken(ShareToken $shareToken): ?Receipt
     {
-        $found = [];
         foreach ($this->receipts as $receipt) {
-            if ($receipt->listId()->equals($listId)) {
-                $found[] = clone $receipt;
+            if ($receipt->shareToken()->equals($shareToken)) {
+                return clone $receipt;
             }
         }
 
-        return $found;
+        return null;
     }
 
-    public function removeByList(ListId $listId): void
+    public function findAccessibleBy(UserId $userId, array $listIds): array
     {
-        foreach ($this->receipts as $id => $receipt) {
-            if ($receipt->listId()->equals($listId)) {
-                unset($this->receipts[$id]);
+        return $this->where(static function (Receipt $receipt) use ($userId, $listIds): bool {
+            if ($receipt->isOwnedBy($userId) || $receipt->isFollowedBy($userId)) {
+                return true;
             }
-        }
+            foreach ($listIds as $listId) {
+                if ($receipt->isLinkedTo($listId)) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+    }
+
+    public function findLinkedToList(ListId $listId): array
+    {
+        return $this->where(static fn (Receipt $receipt): bool => $receipt->isLinkedTo($listId));
+    }
+
+    /**
+     * @return list<Receipt> every stored receipt, for the in-memory read models
+     */
+    public function all(): array
+    {
+        return $this->where(static fn (): bool => true);
     }
 
     public function count(): int
     {
         return \count($this->receipts);
+    }
+
+    /**
+     * @param callable(Receipt): bool $matches
+     *
+     * @return list<Receipt>
+     */
+    private function where(callable $matches): array
+    {
+        $found = [];
+        foreach ($this->receipts as $receipt) {
+            if ($matches($receipt)) {
+                $found[] = clone $receipt;
+            }
+        }
+
+        return $found;
     }
 }

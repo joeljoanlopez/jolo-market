@@ -19,6 +19,12 @@ interface ReceiptPhotoStorage
     public function read(ReceiptId $id): ?string;
 
     /**
+     * Stores the photo of $from as the photo of $to too, for a copy of the receipt (PD-186).
+     * Nothing is stored when $from has no photo.
+     */
+    public function copy(ReceiptId $from, ReceiptId $to): void;
+
+    /**
      * Idempotent: deleting a missing photo is not an error.
      */
     public function delete(ReceiptId $id): void;

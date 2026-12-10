@@ -8,7 +8,7 @@ use App\Receipts\Application\ReceiptUpdater;
 use App\Receipts\Domain\Model\Receipt;
 
 /**
- * PD-67: a member leaves a product line without a product.
+ * PD-67, PD-184: anyone with access leaves a product line without a product.
  */
 final readonly class UnlinkLineHandler
 {
@@ -20,6 +20,6 @@ final readonly class UnlinkLineHandler
     {
         $lineId = ReceiptUpdater::lineId($command->lineId);
 
-        $this->updater->update($command->actorId, $command->listId, $command->receiptId, static fn (Receipt $receipt) => $receipt->unlink($lineId));
+        $this->updater->update($command->actorId, $command->receiptId, static fn (Receipt $receipt) => $receipt->unlink($lineId));
     }
 }

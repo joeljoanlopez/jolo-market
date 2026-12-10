@@ -25,9 +25,12 @@ final class ReceiptReadingTest extends ReceiptTestCase
         $receipt = self::uploaded();
 
         self::assertSame(self::RECEIPT, $receipt->id()->value());
-        self::assertSame(self::LIST, $receipt->listId()->value());
+        self::assertSame(self::MARIA, $receipt->ownerId()->value());
         self::assertSame('mercadona', $receipt->supermarketId()->value());
-        self::assertSame(self::MARIA, $receipt->uploaderId()->value());
+        self::assertSame(self::TOKEN, $receipt->shareToken()->value());
+        self::assertSame([], $receipt->recipients());
+        self::assertSame([], $receipt->linkedListIds());
+        self::assertNull($receipt->duplicatedFrom());
         self::assertSame(PhotoType::JPEG, $receipt->photoType());
         self::assertEquals(self::at('2026-11-14 18:00:00'), $receipt->uploadedAt());
         self::assertSame(ReceiptStatus::READING, $receipt->status());

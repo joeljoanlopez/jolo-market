@@ -15,14 +15,19 @@ use App\Receipts\Domain\ValueObject\ReceiptDate;
 use App\Receipts\Domain\ValueObject\ReceiptId;
 use App\Receipts\Domain\ValueObject\ReceiptLineId;
 use App\Receipts\Domain\ValueObject\ReceiptStatus;
+use App\Receipts\Domain\ValueObject\ShareToken;
 use App\Receipts\Domain\ValueObject\SupermarketId;
 use App\Shared\Domain\ValueObject\Money;
 use App\Shared\Domain\ValueObject\UserId;
 
 /**
- * The photo of a supermarket receipt uploaded to a shopping list (PD-63), read by the worker
- * into a draft, reviewed and confirmed by a member (PD-65). Only confirmed receipts count as
- * spending (PD-70).
+ * The photo of a supermarket receipt, owned by whoever uploaded it (PD-182), read by the worker
+ * into a draft, reviewed and confirmed (PD-65). Only confirmed receipts count as spending (PD-185).
+ *
+ * The owner, the recipients who followed its secret link and the members of the lists it is
+ * linked to see, edit and confirm it (PD-183, PD-184). List membership lives in ShoppingList, so
+ * the application decides who may edit; the owner-only actions (delete, link lists, regenerate the
+ * link, remove recipients) are checked here, and anyone else is told it does not exist (PD-15).
  *
  * Every change moves the version; the version it was loaded with stays apart, so saving can
  * check nobody saved or deleted it in between.
@@ -32,15 +37,20 @@ final class Receipt
     public const int MAX_LINES = 200;
 
     /**
+     * @param list<Recipient>   $recipients
+     * @param list<ListId>      $linkedListIds
      * @param list<ReceiptLine> $lines
      */
     private function __construct(
         private readonly ReceiptId $id,
-        private readonly ListId $listId,
+        private readonly UserId $ownerId,
         private readonly SupermarketId $supermarketId,
-        private readonly UserId $uploaderId,
         private readonly PhotoType $photoType,
         private readonly \DateTimeImmutable $uploadedAt,
+        private ShareToken $shareToken,
+        private array $recipients,
+        private array $linkedListIds,
+        private readonly ?ReceiptId $duplicatedFrom,
         private ReceiptStatus $status,
         private ?ReadBy $readBy,
         private ?ReceiptDate $date,
@@ -51,23 +61,31 @@ final class Receipt
     ) {
     }
 
-    public static function upload(ReceiptId $id, ListId $listId, SupermarketId $supermarketId, UserId $uploaderId, PhotoType $photoType, \DateTimeImmutable $uploadedAt): self
+    /**
+     * PD-182: the uploader owns it; it starts not shared and not linked to any list.
+     */
+    public static function upload(ReceiptId $id, UserId $ownerId, SupermarketId $supermarketId, PhotoType $photoType, ShareToken $shareToken, \DateTimeImmutable $uploadedAt): self
     {
-        return new self($id, $listId, $supermarketId, $uploaderId, $photoType, $uploadedAt, ReceiptStatus::READING, null, null, null, [], 1, 0);
+        return new self($id, $ownerId, $supermarketId, $photoType, $uploadedAt, $shareToken, [], [], null, ReceiptStatus::READING, null, null, null, [], 1, 0);
     }
 
     /**
      * Rebuilds a stored receipt. Only persistence adapters call it.
      *
-     * @param list<ReceiptLine> $lines in their order on the receipt
+     * @param list<Recipient>   $recipients    in the order they joined
+     * @param list<ListId>      $linkedListIds in the order they were linked
+     * @param list<ReceiptLine> $lines         in their order on the receipt
      */
     public static function reconstitute(
         ReceiptId $id,
-        ListId $listId,
+        UserId $ownerId,
         SupermarketId $supermarketId,
-        UserId $uploaderId,
         PhotoType $photoType,
         \DateTimeImmutable $uploadedAt,
+        ShareToken $shareToken,
+        array $recipients,
+        array $linkedListIds,
+        ?ReceiptId $duplicatedFrom,
         ReceiptStatus $status,
         ?ReadBy $readBy,
         ?ReceiptDate $date,
@@ -75,12 +93,139 @@ final class Receipt
         array $lines,
         int $version,
     ): self {
-        return new self($id, $listId, $supermarketId, $uploaderId, $photoType, $uploadedAt, $status, $readBy, $date, $total, $lines, $version, $version);
+        return new self($id, $ownerId, $supermarketId, $photoType, $uploadedAt, $shareToken, $recipients, $linkedListIds, $duplicatedFrom, $status, $readBy, $date, $total, $lines, $version, $version);
     }
 
     public function __clone()
     {
         $this->lines = array_map(static fn (ReceiptLine $line): ReceiptLine => clone $line, $this->lines);
+    }
+
+    public function isOwnedBy(UserId $userId): bool
+    {
+        return $this->ownerId->equals($userId);
+    }
+
+    public function isFollowedBy(UserId $userId): bool
+    {
+        return null !== $this->recipientIndexOf($userId);
+    }
+
+    public function isLinkedTo(ListId $listId): bool
+    {
+        return null !== $this->linkIndexOf($listId);
+    }
+
+    /**
+     * Idempotent; the owner opening their own link is a no-op. A removed recipient may follow it
+     * again while the link is valid (PD-182).
+     */
+    public function join(UserId $userId, \DateTimeImmutable $now): void
+    {
+        if ($this->isOwnedBy($userId) || $this->isFollowedBy($userId)) {
+            return;
+        }
+
+        $this->recipients[] = new Recipient($userId, $now);
+        $this->changed();
+    }
+
+    /**
+     * PD-182, PD-183: a recipient stops following on their own; the owner can only delete it, and
+     * a member who reaches it only through a list cannot.
+     */
+    public function leave(UserId $actor): void
+    {
+        if ($this->isOwnedBy($actor)) {
+            throw OwnerCannotLeaveReceipt::create();
+        }
+
+        $index = $this->recipientIndexOf($actor) ?? throw NotAReceiptRecipient::withId($actor->value());
+        $this->dropRecipientAt($index);
+    }
+
+    public function removeRecipient(UserId $actor, UserId $recipient): void
+    {
+        $this->assertOwner($actor);
+        $index = $this->recipientIndexOf($recipient) ?? throw ReceiptRecipientNotFound::withId($recipient->value());
+        $this->dropRecipientAt($index);
+    }
+
+    /**
+     * The old link stops working; current recipients stay (PD-184).
+     */
+    public function regenerateShareToken(UserId $actor, ShareToken $shareToken): void
+    {
+        $this->assertOwner($actor);
+
+        $this->shareToken = $shareToken;
+        $this->changed();
+    }
+
+    /**
+     * PD-184: only the owner deletes the receipt. The repository then removes it for everyone.
+     */
+    public function delete(UserId $actor): void
+    {
+        $this->assertOwner($actor);
+    }
+
+    /**
+     * PD-183: only the owner links the receipt; linking twice is a no-op. Whether the owner may use
+     * the list is the application's to check, as the list lives in another context.
+     */
+    public function linkToList(UserId $actor, ListId $listId): void
+    {
+        $this->assertOwner($actor);
+        if ($this->isLinkedTo($listId)) {
+            return;
+        }
+
+        $this->linkedListIds[] = $listId;
+        $this->changed();
+    }
+
+    public function unlinkFromList(UserId $actor, ListId $listId): void
+    {
+        $this->assertOwner($actor);
+
+        $this->forgetList($listId);
+    }
+
+    /**
+     * Drops the link to a list that was deleted, or that the owner is no longer in (PD-183).
+     * Nobody asks for it, so there is no actor.
+     */
+    public function forgetList(ListId $listId): void
+    {
+        $index = $this->linkIndexOf($listId);
+        if (null === $index) {
+            return;
+        }
+
+        $links = $this->linkedListIds;
+        unset($links[$index]);
+        $this->linkedListIds = array_values($links);
+        $this->changed();
+    }
+
+    /**
+     * PD-186: a new receipt of $owner with the same supermarket, photo type, reading, date, total,
+     * lines (with their links and suggestions) and status, not shared and not linked. It remembers
+     * where it came from, so the personal spending does not count the purchase twice.
+     *
+     * @param list<ReceiptLineId> $lineIds one new id per line, in order
+     */
+    public function duplicate(ReceiptId $id, UserId $owner, ShareToken $shareToken, array $lineIds, \DateTimeImmutable $now): self
+    {
+        $this->assertRead();
+
+        $lines = [];
+        foreach ($this->lines as $index => $line) {
+            $lines[] = $line->copy($lineIds[$index]);
+        }
+
+        return new self($id, $owner, $this->supermarketId, $this->photoType, $now, $shareToken, [], [], $this->id, $this->status, $this->readBy, $this->date, $this->total, $lines, 1, 0);
     }
 
     /**
@@ -228,19 +373,43 @@ final class Receipt
         return $this->id;
     }
 
-    public function listId(): ListId
+    public function ownerId(): UserId
     {
-        return $this->listId;
+        return $this->ownerId;
+    }
+
+    public function shareToken(): ShareToken
+    {
+        return $this->shareToken;
+    }
+
+    /**
+     * @return list<Recipient> in the order they joined
+     */
+    public function recipients(): array
+    {
+        return $this->recipients;
+    }
+
+    /**
+     * @return list<ListId> in the order they were linked
+     */
+    public function linkedListIds(): array
+    {
+        return $this->linkedListIds;
+    }
+
+    /**
+     * The receipt this one is a copy of (PD-186); null for an uploaded receipt.
+     */
+    public function duplicatedFrom(): ?ReceiptId
+    {
+        return $this->duplicatedFrom;
     }
 
     public function supermarketId(): SupermarketId
     {
         return $this->supermarketId;
-    }
-
-    public function uploaderId(): UserId
-    {
-        return $this->uploaderId;
     }
 
     public function photoType(): PhotoType
@@ -318,6 +487,43 @@ final class Receipt
         if (ReceiptStatus::READING === $this->status) {
             throw ReceiptStillReading::withId($this->id->value());
         }
+    }
+
+    private function assertOwner(UserId $actor): void
+    {
+        if (!$this->isOwnedBy($actor)) {
+            throw ReceiptNotFound::withId($this->id->value());
+        }
+    }
+
+    private function dropRecipientAt(int $index): void
+    {
+        $recipients = $this->recipients;
+        unset($recipients[$index]);
+        $this->recipients = array_values($recipients);
+        $this->changed();
+    }
+
+    private function recipientIndexOf(UserId $userId): ?int
+    {
+        foreach ($this->recipients as $index => $recipient) {
+            if ($recipient->userId->equals($userId)) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    private function linkIndexOf(ListId $listId): ?int
+    {
+        foreach ($this->linkedListIds as $index => $linked) {
+            if ($linked->equals($listId)) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     private function line(ReceiptLineId $lineId): ReceiptLine

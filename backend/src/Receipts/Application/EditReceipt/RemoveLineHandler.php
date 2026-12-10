@@ -17,6 +17,6 @@ final readonly class RemoveLineHandler
     {
         $lineId = ReceiptUpdater::lineId($command->lineId);
 
-        $this->updater->update($command->actorId, $command->listId, $command->receiptId, static fn (Receipt $receipt) => $receipt->removeLine($lineId));
+        $this->updater->update($command->actorId, $command->receiptId, static fn (Receipt $receipt) => $receipt->removeLine($lineId));
     }
 }

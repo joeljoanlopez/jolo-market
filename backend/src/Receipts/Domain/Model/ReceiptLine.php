@@ -54,6 +54,14 @@ final class ReceiptLine
         return new self($id, $kind, $text, $quantity, $amount, $linkedProductId, $suggestedProductId);
     }
 
+    /**
+     * The same line under a new id, for a copy of the receipt (PD-186).
+     */
+    public function copy(ReceiptLineId $id): self
+    {
+        return new self($id, $this->kind, $this->text, $this->quantity, $this->amount, $this->linkedProductId, $this->suggestedProductId);
+    }
+
     public function id(): ReceiptLineId
     {
         return $this->id;

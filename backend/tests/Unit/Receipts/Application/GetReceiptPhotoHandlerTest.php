@@ -6,8 +6,7 @@ namespace App\Tests\Unit\Receipts\Application;
 
 use App\Receipts\Application\GetReceiptPhoto\GetReceiptPhotoHandler;
 use App\Receipts\Application\GetReceiptPhoto\GetReceiptPhotoQuery;
-use App\Receipts\Application\ReceiptListNotFound;
-use App\Receipts\Application\ReceiptNotFound;
+use App\Receipts\Domain\Model\ReceiptNotFound;
 use App\Receipts\Domain\ValueObject\ReceiptId;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -18,7 +17,7 @@ final class GetReceiptPhotoHandlerTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->upload();
 
-        $photo = ($this->handler())(new GetReceiptPhotoQuery(self::JOAN, self::LIST, $receiptId));
+        $photo = ($this->handler())(new GetReceiptPhotoQuery(self::JOAN, $receiptId));
 
         self::assertSame(self::JPEG, $photo->contents);
         self::assertSame('image/jpeg', $photo->mediaType);
@@ -29,9 +28,9 @@ final class GetReceiptPhotoHandlerTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->upload();
 
-        $this->expectException(ReceiptListNotFound::class);
+        $this->expectException(ReceiptNotFound::class);
 
-        ($this->handler())(new GetReceiptPhotoQuery(self::PEDRO, self::LIST, $receiptId));
+        ($this->handler())(new GetReceiptPhotoQuery(self::PEDRO, $receiptId));
     }
 
     #[Test]
@@ -42,7 +41,7 @@ final class GetReceiptPhotoHandlerTest extends ReceiptHandlersTestCase
 
         $this->expectException(ReceiptNotFound::class);
 
-        ($this->handler())(new GetReceiptPhotoQuery(self::MARIA, self::LIST, $receiptId));
+        ($this->handler())(new GetReceiptPhotoQuery(self::MARIA, $receiptId));
     }
 
     private function handler(): GetReceiptPhotoHandler

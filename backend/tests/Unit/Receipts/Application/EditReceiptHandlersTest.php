@@ -18,12 +18,9 @@ use App\Receipts\Application\EditReceipt\UnlinkLineCommand;
 use App\Receipts\Application\EditReceipt\UnlinkLineHandler;
 use App\Receipts\Application\EditReceipt\UpdateLineCommand;
 use App\Receipts\Application\EditReceipt\UpdateLineHandler;
-use App\Receipts\Application\EditReceipt\UpdateReceiptCommand;
-use App\Receipts\Application\EditReceipt\UpdateReceiptHandler;
-use App\Receipts\Application\ReceiptListNotFound;
-use App\Receipts\Application\ReceiptNotFound;
 use App\Receipts\Domain\Model\InvalidReceiptAmount;
 use App\Receipts\Domain\Model\ReceiptLineNotFound;
+use App\Receipts\Domain\Model\ReceiptNotFound;
 use App\Receipts\Domain\Model\ReceiptStillReading;
 use App\Receipts\Domain\ValueObject\InvalidLineQuantity;
 use App\Receipts\Domain\ValueObject\InvalidLineText;
@@ -68,10 +65,10 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->draft();
 
-        $this->expectExceptionIn(InvalidReceiptDate::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, '2026-11-15', null));
-        $this->expectExceptionIn(InvalidReceiptDate::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, '14/11/2026', null));
-        $this->expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, null, 0));
-        $this->expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, null, -5));
+        self::expectExceptionIn(InvalidReceiptDate::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, '2026-11-15', null));
+        self::expectExceptionIn(InvalidReceiptDate::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, '14/11/2026', null));
+        self::expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, null, 0));
+        self::expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->updateReceipt(self::MARIA, $receiptId, null, -5));
     }
 
     #[Test]
@@ -120,13 +117,13 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->draft();
 
-        $this->expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'tax', 'IVA', null, null, 10));
-        $this->expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'litres', 1, 10));
-        $this->expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'product', 'PAN', null, null, 10));
-        $this->expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'discount', 'DTO', 'units', 1, 10));
-        $this->expectExceptionIn(InvalidLineText::class, fn () => $this->addLine($receiptId, 'product', ' ', 'units', 1, 10));
-        $this->expectExceptionIn(InvalidLineQuantity::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'units', 1000, 10));
-        $this->expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'units', 1, 0));
+        self::expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'tax', 'IVA', null, null, 10));
+        self::expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'litres', 1, 10));
+        self::expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'product', 'PAN', null, null, 10));
+        self::expectExceptionIn(InvalidLine::class, fn () => $this->addLine($receiptId, 'discount', 'DTO', 'units', 1, 10));
+        self::expectExceptionIn(InvalidLineText::class, fn () => $this->addLine($receiptId, 'product', ' ', 'units', 1, 10));
+        self::expectExceptionIn(InvalidLineQuantity::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'units', 1000, 10));
+        self::expectExceptionIn(InvalidReceiptAmount::class, fn () => $this->addLine($receiptId, 'product', 'PAN', 'units', 1, 0));
         self::assertSame([], $this->receipt($receiptId)->lines());
     }
 
@@ -177,7 +174,7 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         $receiptId = $this->draft();
         $lineId = $this->addLine($receiptId, 'discount', 'DTO', null, null, 10);
 
-        (new RemoveLineHandler($this->updater()))(new RemoveLineCommand(self::JOAN, self::LIST, $receiptId, $lineId));
+        (new RemoveLineHandler($this->updater()))(new RemoveLineCommand(self::JOAN, $receiptId, $lineId));
 
         self::assertSame([], $this->receipt($receiptId)->lines());
     }
@@ -201,9 +198,9 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         $receiptId = $this->draft();
         $lineId = $this->addLine($receiptId, 'product', 'LECHE', 'units', 1, 100);
 
-        $this->expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, self::ALDI_MILK));
-        $this->expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, self::UNKNOWN));
-        $this->expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, 'milk'));
+        self::expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, self::ALDI_MILK));
+        self::expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, self::UNKNOWN));
+        self::expectExceptionIn(ProductNotOfSupermarket::class, fn () => $this->link($receiptId, $lineId, 'milk'));
     }
 
     #[Test]
@@ -212,7 +209,7 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         $receiptId = $this->draft();
         $lineId = $this->addLine($receiptId, 'product', 'LECHE', 'units', 1, 100);
 
-        (new UnlinkLineHandler($this->updater()))(new UnlinkLineCommand(self::MARIA, self::LIST, $receiptId, $lineId));
+        (new UnlinkLineHandler($this->updater()))(new UnlinkLineCommand(self::MARIA, $receiptId, $lineId));
 
         $line = $this->receipt($receiptId)->lines()[0];
         self::assertNull($line->linkedProductId());
@@ -220,16 +217,26 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
     }
 
     #[Test]
-    public function a_member_deletes_a_receipt_with_its_photo_in_any_status(): void
+    public function the_owner_deletes_a_receipt_with_its_photo_in_any_status(): void
     {
         $reading = $this->upload();
         $draft = $this->draft();
 
-        $this->delete(self::JOAN, $reading);
+        $this->delete(self::MARIA, $reading);
         $this->delete(self::MARIA, $draft);
 
         self::assertSame(0, $this->receipts->count());
         self::assertSame(0, $this->photos->count());
+    }
+
+    #[Test]
+    public function only_the_owner_deletes_a_receipt(): void
+    {
+        $receiptId = $this->draft();
+
+        self::expectExceptionIn(ReceiptNotFound::class, fn () => $this->delete(self::JOAN, $receiptId));
+        self::assertSame(1, $this->receipts->count());
+        self::assertSame(1, $this->photos->count());
     }
 
     #[Test]
@@ -243,25 +250,20 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
     }
 
     #[Test]
-    public function an_outsider_is_told_the_list_does_not_exist(): void
+    public function someone_without_access_is_told_the_receipt_does_not_exist(): void
     {
         $receiptId = $this->draft();
 
-        $this->expectExceptionIn(ReceiptListNotFound::class, fn () => $this->updateReceipt(self::PEDRO, $receiptId, '2026-11-14', null));
-        $this->expectExceptionIn(ReceiptListNotFound::class, fn () => $this->delete(self::PEDRO, $receiptId));
+        self::expectExceptionIn(ReceiptNotFound::class, fn () => $this->updateReceipt(self::PEDRO, $receiptId, '2026-11-14', null));
+        self::expectExceptionIn(ReceiptNotFound::class, fn () => $this->delete(self::PEDRO, $receiptId));
         self::assertSame(1, $this->receipts->count());
     }
 
     #[Test]
-    public function an_unknown_or_malformed_receipt_or_one_of_another_list_is_not_found(): void
+    public function an_unknown_or_malformed_receipt_is_not_found(): void
     {
-        $receiptId = $this->draft();
-
-        $this->expectExceptionIn(ReceiptNotFound::class, fn () => $this->updateReceipt(self::MARIA, self::UNKNOWN, '2026-11-14', null));
-        $this->expectExceptionIn(ReceiptNotFound::class, fn () => $this->updateReceipt(self::MARIA, 'receipt-1', '2026-11-14', null));
-        $this->expectExceptionIn(ReceiptNotFound::class, fn () => (new UpdateReceiptHandler($this->updater(), $this->clock))(new UpdateReceiptCommand(self::PEDRO, self::OTHER_LIST, $receiptId, '2026-11-14', null)));
-        $this->expectExceptionIn(ReceiptNotFound::class, fn () => (new DeleteReceiptHandler($this->updater(), $this->receipts, $this->photos))(new DeleteReceiptCommand(self::PEDRO, self::OTHER_LIST, $receiptId)));
-        self::assertSame(1, $this->receipts->count());
+        self::expectExceptionIn(ReceiptNotFound::class, fn () => $this->updateReceipt(self::MARIA, self::UNKNOWN, '2026-11-14', null));
+        self::expectExceptionIn(ReceiptNotFound::class, fn () => $this->updateReceipt(self::MARIA, 'receipt-1', '2026-11-14', null));
     }
 
     #[Test]
@@ -269,8 +271,8 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->draft();
 
-        $this->expectExceptionIn(ReceiptLineNotFound::class, fn () => $this->updateLine($receiptId, self::UNKNOWN, text: 'PAN'));
-        $this->expectExceptionIn(ReceiptLineNotFound::class, fn () => $this->link($receiptId, 'line-1', self::MILK));
+        self::expectExceptionIn(ReceiptLineNotFound::class, fn () => $this->updateLine($receiptId, self::UNKNOWN, text: 'PAN'));
+        self::expectExceptionIn(ReceiptLineNotFound::class, fn () => $this->link($receiptId, 'line-1', self::MILK));
     }
 
     #[Test]
@@ -299,29 +301,25 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         }
     }
 
-    private function updateReceipt(string $actor, string $receiptId, ?string $date, ?int $totalCents): void
-    {
-        (new UpdateReceiptHandler($this->updater(), $this->clock))(new UpdateReceiptCommand($actor, self::LIST, $receiptId, $date, $totalCents));
-    }
 
     private function addLine(string $receiptId, string $kind, string $text, ?string $unit, ?int $quantity, int $amountCents): string
     {
-        return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, self::LIST, $receiptId, $kind, $text, $unit, $quantity, $amountCents));
+        return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, $receiptId, $kind, $text, $unit, $quantity, $amountCents));
     }
 
     private function updateLine(string $receiptId, string $lineId, ?string $text = null, ?string $unit = null, ?int $quantity = null, ?int $amountCents = null): void
     {
-        (new UpdateLineHandler($this->updater(), $this->lineLinker()))(new UpdateLineCommand(self::MARIA, self::LIST, $receiptId, $lineId, $text, $unit, $quantity, $amountCents));
+        (new UpdateLineHandler($this->updater(), $this->lineLinker()))(new UpdateLineCommand(self::MARIA, $receiptId, $lineId, $text, $unit, $quantity, $amountCents));
     }
 
     private function link(string $receiptId, string $lineId, string $productId): void
     {
-        (new LinkLineHandler($this->updater(), $this->catalog))(new LinkLineCommand(self::MARIA, self::LIST, $receiptId, $lineId, $productId));
+        (new LinkLineHandler($this->updater(), $this->catalog))(new LinkLineCommand(self::MARIA, $receiptId, $lineId, $productId));
     }
 
     private function delete(string $actor, string $receiptId): void
     {
-        (new DeleteReceiptHandler($this->updater(), $this->receipts, $this->photos))(new DeleteReceiptCommand($actor, self::LIST, $receiptId));
+        (new DeleteReceiptHandler($this->updater(), $this->receipts, $this->photos))(new DeleteReceiptCommand($actor, $receiptId));
         self::assertNull($this->receipts->findById(ReceiptId::fromString($receiptId)));
     }
 }

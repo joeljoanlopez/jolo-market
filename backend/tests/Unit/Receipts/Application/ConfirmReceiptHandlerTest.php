@@ -10,10 +10,8 @@ use App\Receipts\Application\EditReceipt\AddLineCommand;
 use App\Receipts\Application\EditReceipt\AddLineHandler;
 use App\Receipts\Application\EditReceipt\LinkLineCommand;
 use App\Receipts\Application\EditReceipt\LinkLineHandler;
-use App\Receipts\Application\EditReceipt\UpdateReceiptCommand;
-use App\Receipts\Application\EditReceipt\UpdateReceiptHandler;
-use App\Receipts\Application\ReceiptListNotFound;
 use App\Receipts\Domain\Model\ReceiptNotConfirmable;
+use App\Receipts\Domain\Model\ReceiptNotFound;
 use App\Receipts\Domain\Model\ReceiptStillReading;
 use App\Receipts\Domain\ValueObject\ReceiptStatus;
 use PHPUnit\Framework\Attributes\Test;
@@ -41,11 +39,11 @@ final class ConfirmReceiptHandlerTest extends ReceiptHandlersTestCase
         $this->link($receiptId, $this->addLine($receiptId, 'PAN MOLDE'), self::BREAD);
         $this->confirm(self::MARIA, $receiptId);
 
-        $this->access->allow(self::OTHER_LIST, self::MARIA);
+        $this->lists->join(self::OTHER_LIST, self::MARIA);
         $later = $this->upload(listId: self::OTHER_LIST);
         $this->reader->willRead(null);
         (new \App\Receipts\Application\ReadReceipt\ReadReceiptHandler($this->receipts, $this->photos, $this->reader, $this->lineLinker(), $this->ids, $this->clock))(new \App\Receipts\Application\ReadReceipt\ReadReceiptCommand($later));
-        $line = (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, self::OTHER_LIST, $later, 'product', 'Pan Molde', 'units', 1, 100));
+        $line = (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, $later, 'product', 'Pan Molde', 'units', 1, 100));
 
         self::assertSame(self::BREAD, $this->receipt($later)->lines()[0]->linkedProductId()?->value());
         self::assertSame($line, $this->receipt($later)->lines()[0]->id()->value());
@@ -90,7 +88,7 @@ final class ConfirmReceiptHandlerTest extends ReceiptHandlersTestCase
     {
         $receiptId = $this->completeDraft();
 
-        $this->expectException(ReceiptListNotFound::class);
+        $this->expectException(ReceiptNotFound::class);
 
         $this->confirm(self::PEDRO, $receiptId);
     }
@@ -98,23 +96,23 @@ final class ConfirmReceiptHandlerTest extends ReceiptHandlersTestCase
     private function completeDraft(): string
     {
         $receiptId = $this->draft();
-        (new UpdateReceiptHandler($this->updater(), $this->clock))(new UpdateReceiptCommand(self::MARIA, self::LIST, $receiptId, '2026-11-14', 1000));
+        $this->updateReceipt(self::MARIA, $receiptId, '2026-11-14', 1000);
 
         return $receiptId;
     }
 
     private function addLine(string $receiptId, string $text): string
     {
-        return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, self::LIST, $receiptId, 'product', $text, 'units', 1, 100));
+        return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, $receiptId, 'product', $text, 'units', 1, 100));
     }
 
     private function link(string $receiptId, string $lineId, string $productId): void
     {
-        (new LinkLineHandler($this->updater(), $this->catalog))(new LinkLineCommand(self::MARIA, self::LIST, $receiptId, $lineId, $productId));
+        (new LinkLineHandler($this->updater(), $this->catalog))(new LinkLineCommand(self::MARIA, $receiptId, $lineId, $productId));
     }
 
     private function confirm(string $actor, string $receiptId): void
     {
-        (new ConfirmReceiptHandler($this->updater(), $this->memory))(new ConfirmReceiptCommand($actor, self::LIST, $receiptId));
+        (new ConfirmReceiptHandler($this->updater(), $this->memory))(new ConfirmReceiptCommand($actor, $receiptId));
     }
 }
