@@ -4,25 +4,25 @@
 
 Delivered in two pull requests (PD-169): phase A is the backend and the API (E18.1 to E18.15), phase B the frontend, the end-to-end journey and the remaining docs (E18.16 to E18.26).
 
-Related decisions: PD-2, PD-15, PD-22, PD-36, PD-42, PD-43, PD-44, PD-45, PD-80, PD-81, PD-132, PD-133, PD-135, PD-136, PD-137, PD-138, PD-139, PD-169, PD-170, PD-171, PD-172, PD-173, PD-174. PD-131 and PD-134 were replaced before implementation.
+Related decisions: PD-2, PD-15, PD-22, PD-36, PD-42, PD-43, PD-44, PD-45, PD-80, PD-81, PD-132, PD-133, PD-135, PD-136, PD-137, PD-138, PD-139, PD-169, PD-170, PD-171, PD-172, PD-173, PD-174, PD-175, PD-176, PD-177, PD-178, PD-179, PD-180, PD-181. PD-131 and PD-134 were replaced before implementation.
 
 ## Acceptance criteria
 
-- A user creates, renames and deletes their own recipes; the name has 1 to 80 characters (PD-132, PD-136).
+- A user creates, renames and deletes their own recipes; the name has 1 to 80 characters (PD-132, PD-136). "Nueva receta" reveals the create form and the new recipe opens (PD-181); renaming is an inline form (PD-176).
 - `/recipes` shows "my recipes" and "shared with me" (with the owner's username and, for list access, the list), each ordered by name ignoring case and accents, and is reached from "Recetas", the second entry of the bottom and top bars (PD-132, PD-138, PD-172).
-- A recipe has free-text ingredients (1 to 120 characters) and catalog product ingredients picked with search-as-you-type, each with a quantity from 1 to 99; they can be added, have their quantity changed and be removed (PD-133).
+- A recipe has free-text ingredients (1 to 120 characters) and catalog product ingredients picked with search-as-you-type, each with a quantity from 1 to 99; they can be added, have their quantity changed with a − / + stepper and be removed (PD-133, PD-175). The product suggestions have no "Ver todos los resultados" (PD-177).
 - Adding a product already in the recipe adds to its quantity; above 99 is refused. The 51st ingredient is refused (PD-132, PD-133).
 - A product that is no longer available stays in the recipe, flagged as unavailable (PD-22, PD-133).
 - The owner shares a recipe with a secret link. A logged-in user who opens it gets the recipe saved as shared in their recipe book; opening it again, or opening the link of their own recipe, changes nothing. An unknown or regenerated link answers `404` (PD-136, PD-2).
 - The owner and the recipients see and edit the same recipe, name and ingredients (PD-137, PD-43).
 - Only the owner deletes the recipe (it disappears for everyone, `404` for the others), regenerates the link (recipients stay) and removes recipients. Deleting asks for confirmation inline (PD-137, PD-138, PD-42).
-- A recipient can stop following a recipe and can follow it again with the link. The owner, the recipients and the list members can duplicate it into an independent recipe of their own with the same name, not shared and not linked (PD-137, PD-171).
+- A recipient can stop following a recipe and can follow it again with the link. The owner, the recipients and the list members can duplicate it into an independent recipe of their own with the same name, not shared and not linked, which then opens (PD-137, PD-171, PD-179).
 - The owner links a recipe to lists they own or have joined, and unlinks it. The owner and the members of a linked list see and edit it, duplicate it and add it to their lists, but cannot delete it, link it or regenerate its link. Someone who joins the list later gets it; someone who leaves or is removed loses it unless they follow it by link; a member cannot stop following a recipe reached only through a list (PD-139).
 - Deleting a list unlinks its recipes without deleting them; so does the recipe's owner leaving the list or being removed from it (PD-139, PD-170).
 - Anyone who is neither owner, recipient nor member of a linked list gets `404` for a recipe (PD-136, PD-139, PD-15).
-- "Añadir a la lista" asks which list, among the lists the user owns or has joined, and adds the ingredients with their quantities, skipping those with an unchecked equal item in that list (same product, or same text ignoring case) and the unavailable products. It shows how many were added and skipped. Pressing it twice adds nothing the second time (PD-135, PD-138).
+- "Añadir a la lista" asks which list, among the lists the user owns or has joined, and adds the ingredients with their quantities, skipping those with an unchecked equal item in that list (same product, or same text ignoring case) and the unavailable products. No list is chosen by default. It shows how many were added and skipped, with a "Ver la lista" link. Pressing it twice adds nothing the second time (PD-135, PD-138, PD-180).
 - An open recipe refreshes itself like an open list, with a `304` while it has not changed (PD-174).
-- A list page has a "Recetas" shortcut in its side panel, next to the receipts entry, that opens `/recipes?list=<listId>`, with that list already chosen for adding and the recipes linked to it shown first (PD-138, PD-139, PD-173).
+- A list page has a "Recetas" shortcut in its side panel, next to the receipts entry, that opens `/recipes?list=<listId>`, with that list already chosen for adding and the recipes linked to it shown first inside each group (PD-138, PD-139, PD-173, PD-178).
 - A disabled user keeps their recipes (PD-36).
 - All new copy is Spanish in `es.json` (PD-8).
 
@@ -66,11 +66,12 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 ### Frontend (UI)
 
 - [ ] E18.17 Add "Recetas" as the second entry of the bottom and top bars, with a chef-hat icon, marking `/recipes/*` (PD-172), and the routes `/recipes`, `/recipes/:id` and `/recipes/join/:token` (PD-138). Test the menu entry and the route guard like the other logged-in routes.
-- [ ] E18.18 Add the recipe book page: "my recipes" and "shared with me" (with the owner), the create form, the empty and error states, and a link to each recipe (PD-132, PD-138).
-- [ ] E18.19 Add the recipe page: rename, the ingredient list with quantity change and removal, the form to add an ingredient as free text or as a product (reuse the search-as-you-type combobox of `ProductSuggestions`, PD-80, PD-81), the "no disponible" flag (PD-22) and the 50-ingredient limit. The page polls the recipe with its ETag like an open list (PD-174).
-- [ ] E18.20 Add the sharing UI to the recipe page: the owner sees the link with copy, regenerate and the recipients with a remove button; a recipient by link sees "Dejar de seguir" (not those with only list access); the owner, recipients and list members can "Duplicar" (PD-171); the owner deletes with the inline confirmation (PD-42, PD-137). Add the join page `/recipes/join/:token` like the list one.
+- [ ] E18.18 Add the recipe book page: "my recipes" and "shared with me" (with the owner), the create form revealed by "Nueva receta" that opens the new recipe (PD-181), the empty and error states, and a link to each recipe (PD-132, PD-138).
+- [ ] E18.19 Add the recipe page: rename with an inline form (PD-176), the ingredient list with a − / + quantity stepper and removal (PD-175), the form to add an ingredient as free text or as a product (reuse the search-as-you-type combobox of `ProductSuggestions`, PD-80, PD-81, without "Ver todos los resultados", PD-177), the "no disponible" flag (PD-22) and the 50-ingredient limit. The page polls the recipe with its ETag like an open list (PD-174).
+- [ ] E18.20 Add the sharing UI to the recipe page: the owner sees the link with copy, regenerate and the recipients with a remove button; a recipient by link sees "Dejar de seguir" (not those with only list access); the owner, recipients and list members can "Duplicar", which opens the copy (PD-171, PD-179); the owner deletes with the inline confirmation (PD-42, PD-137). Add the join page `/recipes/join/:token` like the list one.
 - [ ] E18.21 Add "Compartir con listas" to the owner's recipe page: the lists they own or have joined, each with a link/unlink toggle (PD-139); the "shared with me" entries show the list through which the recipe arrives.
-- [ ] E18.22 Add "Añadir a la lista" to the recipe page: a selector of the user's lists (from "My lists"), the add action and the result with how many ingredients were added and how many skipped, per reason (PD-135, PD-138). With `?list=<listId>` that list is already chosen and the recipe book shows the recipes linked to it first (PD-139); an unknown or inaccessible id is ignored, as in PD-82.
+- [ ] E18.22 Add "Añadir a la lista" to the recipe page: a selector of the user's lists (from "My lists"), with none chosen by default (PD-180), the add action and the result with how many ingredients were added and how many skipped, per reason, and a "Ver la lista" link (PD-135, PD-138, PD-180). With `?list=<listId>` that list is already chosen and the recipe book shows the recipes linked to it first inside each group (PD-139, PD-178); an unknown or inaccessible id is ignored, as in PD-82.
+  - Note: the recipe book keeps `?list=` in the links to each recipe, so the recipe page opens with that list chosen.
 - [ ] E18.23 Add the "Recetas" shortcut to the side panel of the list page, next to the receipts entry, that opens `/recipes?list=<listId>` (PD-138, PD-173). Test it in `ListPageContainer`.
 - [ ] E18.24 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
