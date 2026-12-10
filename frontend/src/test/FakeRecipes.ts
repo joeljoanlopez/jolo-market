@@ -46,6 +46,8 @@ export class FakeRecipes implements Recipes {
   readonly reads: { recipeId: string; etag: string | null }[] = [];
   /** When set, every change rejects with it (reads still work). */
   changeError: Error | null = null;
+  /** When set, the recipe book and every recipe read reject with it. */
+  readError: Error | null = null;
   private issued = 0;
 
   constructor(readonly lists: FakeShoppingLists = new FakeShoppingLists()) {}
@@ -88,6 +90,9 @@ export class FakeRecipes implements Recipes {
   }
 
   listMyRecipes(): Promise<RecipeBook> {
+    if (this.readError !== null) {
+      return Promise.reject(this.readError);
+    }
     const reachable = [...this.recipes.values()].filter((recipe) => this.roleIn(recipe) !== null);
     const byName = (a: RecipeSummary, b: RecipeSummary) =>
       a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
@@ -134,6 +139,9 @@ export class FakeRecipes implements Recipes {
   ): Promise<RecipeSnapshot> {
     const etag = options.etag ?? null;
     this.reads.push({ recipeId, etag });
+    if (this.readError !== null) {
+      return Promise.reject(this.readError);
+    }
     const recipe = this.recipes.get(recipeId);
     const role = recipe === undefined ? null : this.roleIn(recipe);
     if (recipe === undefined || role === null) {

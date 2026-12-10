@@ -499,6 +499,32 @@
       "discountAmount": "−{{amount}}"
     }
   },
+  "recipes": {
+    "book": {
+      "title": "Recetas",
+      "mine": "Mis recetas",
+      "shared": "Compartidas conmigo",
+      "mineEmpty": "Aún no tienes recetas propias.",
+      "sharedBy": "De {{username}}",
+      "sharedByThrough": "De {{username}} · en {{lists}}",
+      "ingredients_one": "{{count}} ingrediente",
+      "ingredients_other": "{{count}} ingredientes",
+      "emptyTitle": "Aún no tienes recetas",
+      "emptyHint": "Guarda tus comidas con sus ingredientes y añádelas a una lista cuando vayas a comprar.",
+      "emptyAction": "Crear mi primera receta",
+      "loading": "Cargando recetas…",
+      "loadFailed": "No se han podido cargar las recetas.",
+      "retry": "Reintentar"
+    },
+    "create": {
+      "open": "Nueva receta",
+      "name": "Nombre de la receta",
+      "submit": "Crear receta",
+      "cancel": "Cancelar",
+      "invalid": "El nombre debe tener entre 1 y 80 caracteres.",
+      "failed": "No se ha podido crear la receta. Inténtalo de nuevo."
+    }
+  },
   "nav": {
     "label": "Navegación principal",
     "lists": "Listas",

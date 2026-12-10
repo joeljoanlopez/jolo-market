@@ -9,6 +9,7 @@ import type { Product } from '@/features/catalog/domain/product';
 import { ProductPageContainer } from '@/features/catalog/ui/containers/ProductPageContainer';
 import { SearchPageContainer } from '@/features/catalog/ui/containers/SearchPageContainer';
 
+import { RecipeBookContainer } from '@/features/recipes/ui/containers/RecipeBookContainer';
 import { ListReceiptsContainer } from '@/features/receipts/ui/containers/ListReceiptsContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
 import { AddToListContainer } from '@/features/shopping-list/ui/containers/AddToListContainer';
@@ -77,6 +78,7 @@ export const routes: RouteObject[] = [
               },
               // Inside RequireAuth: a visitor without a session logs in first and comes back.
               { path: 'join/:token', element: <JoinPageContainer /> },
+              { path: 'recipes', element: <RecipeBookContainer /> },
               {
                 element: <RequireAdmin />,
                 children: [{ path: 'admin/users', element: <UsersPageContainer /> }],
