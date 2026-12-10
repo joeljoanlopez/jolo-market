@@ -61,7 +61,7 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 
 ### Frontend (domain and infrastructure)
 
-- [ ] E18.16 Add the `features/recipes` feature with its domain types (recipe, ingredient, role, add-to-list result) and an HTTP client mapping the API DTOs, plus in-memory fakes for container tests (a fake that follows the PD-135 rule).
+- [x] E18.16 Add the `features/recipes` feature with its domain types (recipe, ingredient, role, add-to-list result) and an HTTP client mapping the API DTOs, plus in-memory fakes for container tests (a fake that follows the PD-135 rule).
 
 ### Frontend (UI)
 
