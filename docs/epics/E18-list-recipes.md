@@ -75,13 +75,14 @@ A new bounded context `Recipes` (like `Receipts`, E10) holds the recipes. It rea
 - [x] E18.22 Add "Añadir a la lista" to the recipe page: a selector of the user's lists (from "My lists"), with none chosen by default (PD-180), the add action and the result with how many ingredients were added and how many skipped, per reason, and a "Ver la lista" link (PD-135, PD-138, PD-180). With `?list=<listId>` that list is already chosen and the recipe book shows the recipes linked to it first inside each group (PD-139, PD-178); an unknown or inaccessible id is ignored, as in PD-82.
   - Note: the recipe book keeps `?list=` in the links to each recipe, so the recipe page opens with that list chosen.
 - [x] E18.23 Add the "Recetas" shortcut to the side panel of the list page, next to the receipts entry, that opens `/recipes?list=<listId>` (PD-138, PD-173). Test it in `ListPageContainer`.
-- [ ] E18.24 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
+- [x] E18.24 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
 ### End to end
 
-- [ ] E18.25 Add `frontend/e2e/recipes.spec.ts`: a user creates a recipe with a free-text and a product ingredient, adds it to a chosen list and sees the items; adds it again and nothing is added; a second user opens the share link, edits the recipe and adds it to their list; the owner links the recipe to a list and a member of it sees it and loses it after leaving the list; a user with no access cannot open it (PD-136, PD-137, PD-135).
+- [x] E18.25 Add `frontend/e2e/recipes.spec.ts`: a user creates a recipe with a free-text and a product ingredient, adds it to a chosen list and sees the items; adds it again and nothing is added; a second user opens the share link, edits the recipe and adds it to their list; the owner links the recipe to a list and a member of it sees it and loses it after leaving the list; a user with no access cannot open it (PD-136, PD-137, PD-135).
 
 ### Docs
 
-- [ ] E18.26 Update `docs/architecture.md` (the `Recipes` context in Bounded contexts and Domain model, the key flow, backend and frontend structure and the HTTP API table) and the README (the feature and the `curl` examples of the new endpoints). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E18 to `Done` in `docs/epics/README.md`.
+- [x] E18.26 Update `docs/architecture.md` (the `Recipes` context in Bounded contexts and Domain model, the key flow, backend and frontend structure and the HTTP API table) and the README (the feature and the `curl` examples of the new endpoints). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E18 to `Done` in `docs/epics/README.md`.
   - Note: phase A (PD-169) already documents the backend: the `Recipes` context, its domain model, the key flow, the backend structure, the HTTP API table, the persistence tables and the README's "Recipes API". Phase B adds the frontend structure, the feature in the README and the `Done` status.
+  - Note: phase B adds no development command, so there is no new `make` target to ask about (PD-61).
