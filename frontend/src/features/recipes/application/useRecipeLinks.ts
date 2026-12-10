@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { recipeKeys } from './queryKeys';
 import { useRecipes } from './recipesContext';
@@ -20,27 +21,34 @@ export interface RecipeLinks {
 export function useRecipeLinks(recipeId: string): RecipeLinks {
   const recipes = useRecipes();
   const queryClient = useQueryClient();
+  // Set in the click itself: the mutation turns pending a tick later, and a controlled checkbox
+  // would flip back in between.
+  const [saving, setSaving] = useState<{ listId: string; linked: boolean } | null>(null);
   const mutation = useMutation({
     mutationFn: ({ listId, linked }: { listId: string; linked: boolean }) =>
       linked ? recipes.linkToList(recipeId, listId) : recipes.unlinkFromList(recipeId, listId),
-    onSettled: () =>
-      Promise.all([
+    onSettled: async () => {
+      await Promise.all([
         queryClient.invalidateQueries({ queryKey: recipeKeys.detail(recipeId) }),
         queryClient.invalidateQueries({ queryKey: recipeKeys.book }),
-      ]),
+      ]);
+      setSaving(null);
+    },
   });
 
   return {
     link: (listId) => {
+      setSaving({ listId, linked: true });
       mutation.mutate({ listId, linked: true });
     },
     unlink: (listId) => {
+      setSaving({ listId, linked: false });
       mutation.mutate({ listId, linked: false });
     },
     shown: (linkedListIds) => {
       const ids = new Set(linkedListIds);
-      if (mutation.isPending) {
-        const { listId, linked } = mutation.variables;
+      if (saving !== null) {
+        const { listId, linked } = saving;
         if (linked) {
           ids.add(listId);
         } else {
@@ -49,7 +57,7 @@ export function useRecipeLinks(recipeId: string): RecipeLinks {
       }
       return ids;
     },
-    pending: mutation.isPending,
+    pending: saving !== null || mutation.isPending,
     failed: mutation.isError,
   };
 }
