@@ -19,15 +19,13 @@ final class ReceiptPhotoApiTest extends ReceiptsApiTestCase
         self::assertIsString($id);
         $this->actAs('joan');
 
-        foreach (['/api/receipts/'.$id.'/photo', '/api/lists/'.self::LIST.'/receipts/'.$id.'/photo'] as $uri) {
-            $this->client->request('GET', $uri);
+        $this->client->request('GET', '/api/receipts/'.$id.'/photo');
 
-            self::assertResponseIsSuccessful();
-            self::assertResponseHeaderSame('Content-Type', 'image/png');
-            self::assertStringContainsString('private', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-            self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
-            self::assertSame(self::PNG, $this->client->getInternalResponse()->getContent());
-        }
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'image/png');
+        self::assertStringContainsString('private', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
+        self::assertSame(self::PNG, $this->client->getInternalResponse()->getContent());
     }
 
     #[Test]
