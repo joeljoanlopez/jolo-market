@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+import { useMyLists } from '@/features/shopping-list/application/useMyLists';
 import { AddItemForm } from '@/features/shopping-list/ui/components/AddItemForm';
 import { useAddItemForm } from '@/features/shopping-list/ui/containers/useAddItemForm';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
@@ -11,11 +12,18 @@ import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { useRecipe } from '../../application/useRecipe';
 import { useRecipeEditing, type RecipeEditError } from '../../application/useRecipeEditing';
+import { useRecipeLinks } from '../../application/useRecipeLinks';
 import { useRecipeManagement } from '../../application/useRecipeManagement';
-import { hasRoomForIngredients, recipeJoinPath, type Recipe } from '../../domain/recipe';
+import {
+  hasRoomForIngredients,
+  recipeJoinPath,
+  type Recipe,
+  type RecipeListRef,
+} from '../../domain/recipe';
 import { IngredientRow } from '../components/IngredientRow';
 import { RecipeActions } from '../components/RecipeActions';
 import { RecipeHeader } from '../components/RecipeHeader';
+import { RecipeListsPanel } from '../components/RecipeListsPanel';
 import { RecipeNotFound } from '../components/RecipeNotFound';
 import { RecipeShareLink } from '../components/RecipeShareLink';
 import { RecipientsPanel } from '../components/RecipientsPanel';
@@ -56,6 +64,8 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
   const addition = useAddItemForm(null);
   const management = useRecipeManagement(recipe.id);
   const shareLink = useShareLink(recipe);
+  const links = useRecipeLinks(recipe.id);
+  const userLists = useUserLists();
   const navigate = useNavigate();
   const goToBook = () => {
     void navigate('/recipes');
@@ -149,6 +159,21 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
               onRegenerateLink={management.regenerateLink}
             />
           ) : null}
+          {recipe.role === 'owner' ? (
+            <RecipeListsPanel
+              lists={userLists}
+              linkedListIds={new Set(recipe.linkedLists.map((list) => list.id))}
+              pending={links.pending}
+              failed={links.failed}
+              onToggle={(listId, linked) => {
+                if (linked) {
+                  links.link(listId);
+                } else {
+                  links.unlink(listId);
+                }
+              }}
+            />
+          ) : null}
           {management.failedAction === null ? null : (
             <Alert>{t(`recipes.actions.errors.${management.failedAction}`)}</Alert>
           )}
@@ -194,4 +219,12 @@ function useShareLink(recipe: Recipe) {
       });
     },
   };
+}
+
+/** The lists the user owns or has joined ("My lists"), or `null` while they load or fail. */
+function useUserLists(): RecipeListRef[] | null {
+  const myLists = useMyLists();
+  return myLists.status === 'success'
+    ? myLists.lists.map((list) => ({ id: list.id, name: list.name }))
+    : null;
 }

@@ -599,6 +599,12 @@
       "failed": "No se ha podido abrir el enlace.",
       "retry": "Reintentar",
       "back": "Ir a mis recetas"
+    },
+    "lists": {
+      "title": "Compartir con listas",
+      "hint": "Quien esté en una lista marcada verá la receta y podrá editarla.",
+      "none": "No tienes listas con las que compartirla.",
+      "failed": "No se ha podido cambiar con qué listas se comparte. Inténtalo de nuevo."
     }
   },
   "nav": {
