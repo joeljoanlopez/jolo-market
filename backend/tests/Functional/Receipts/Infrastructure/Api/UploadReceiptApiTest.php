@@ -19,8 +19,9 @@ final class UploadReceiptApiTest extends ReceiptsApiTestCase
         self::assertResponseStatusCodeSame(202);
         $id = $this->json()['id'];
         self::assertIsString($id);
-        self::assertSame(ReceiptStatus::READING, $this->storedReceipt($id)?->status());
-        self::assertSame($this->pedro, $this->storedReceipt($id)?->ownerId()->value());
+        $receipt = $this->storedReceipt($id) ?? self::fail('The receipt is not stored.');
+        self::assertSame(ReceiptStatus::READING, $receipt->status());
+        self::assertSame($this->pedro, $receipt->ownerId()->value());
         self::assertSame([], $this->linkedListsOf($id));
         self::assertSame(self::JPEG, $this->storedPhoto($id));
     }

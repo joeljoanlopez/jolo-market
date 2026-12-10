@@ -288,19 +288,6 @@ final class EditReceiptHandlersTest extends ReceiptHandlersTestCase
         self::assertCount(2, $this->receipt($receiptId)->lines());
     }
 
-    /**
-     * @param class-string<\Throwable> $exception
-     */
-    private function expectExceptionIn(string $exception, callable $action): void
-    {
-        try {
-            $action();
-            self::fail(\sprintf('Expected a %s.', $exception));
-        } catch (\Throwable $thrown) {
-            self::assertInstanceOf($exception, $thrown);
-        }
-    }
-
     private function addLine(string $receiptId, string $kind, string $text, ?string $unit, ?int $quantity, int $amountCents): string
     {
         return (new AddLineHandler($this->updater(), $this->lineLinker(), $this->ids))(new AddLineCommand(self::MARIA, $receiptId, $kind, $text, $unit, $quantity, $amountCents));

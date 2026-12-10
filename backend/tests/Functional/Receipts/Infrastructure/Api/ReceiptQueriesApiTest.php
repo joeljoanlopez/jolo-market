@@ -258,7 +258,7 @@ final class ReceiptQueriesApiTest extends ReceiptsApiTestCase
         $pending = $this->json()['pending'];
         self::assertIsArray($pending);
 
-        return array_values(array_column($pending, 'id'));
+        return array_column($pending, 'id');
     }
 
     /**
