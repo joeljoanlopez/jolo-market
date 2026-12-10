@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { contentWidth, currentSection, isPublicPath } from './navigation';
 
-describe('currentSection (PD-163, PD-172)', () => {
+describe('currentSection (PD-163, PD-172, PD-188)', () => {
   it.each([
     ['/', 'lists'],
     ['/lists/42', 'lists'],
-    ['/lists/42/receipts/7', 'lists'],
+    ['/receipts', 'receipts'],
+    ['/receipts/7', 'receipts'],
+    ['/receipts/join/abc', 'receipts'],
     ['/join/abc', 'lists'],
     ['/recipes', 'recipes'],
     ['/recipes/7', 'recipes'],
@@ -26,7 +28,8 @@ describe('contentWidth (PD-156)', () => {
     ['/', 'wide'],
     ['/search', 'wide'],
     ['/lists/42', 'wide'],
-    ['/lists/42/receipts/7', 'narrow'],
+    ['/receipts', 'narrow'],
+    ['/receipts/7', 'narrow'],
     ['/product/9', 'narrow'],
     ['/profile', 'narrow'],
     ['/admin/users', 'narrow'],

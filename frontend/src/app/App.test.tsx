@@ -63,7 +63,7 @@ describe('App', () => {
   });
 
   describe('navigation (PD-155)', () => {
-    const entries = [es.nav.lists, es.nav.recipes, es.nav.search, es.nav.profile];
+    const entries = [es.nav.lists, es.nav.recipes, es.nav.receipts, es.nav.search, es.nav.profile];
 
     it('shows the bottom bar on a phone, with every entry and the current one marked', async () => {
       renderApp('/search?q=leche', { auth: FakeAuthGateway.loggedInAs(maria) });
@@ -99,6 +99,28 @@ describe('App', () => {
         'page',
       );
     });
+
+    it.each(['/receipts', '/receipts?list=list-1', '/receipts/7', '/receipts/join/abc'])(
+      'shows Tickets as the third entry and marks it on %s (PD-188)',
+      async (path) => {
+        renderApp(path, { auth: FakeAuthGateway.loggedInAs(maria) });
+
+        const nav = await screen.findByRole('navigation', { name: es.nav.label });
+        expect(
+          within(nav)
+            .getAllByRole('link')
+            .map((link) => link.textContent),
+        ).toEqual(entries);
+        expect(within(nav).getByRole('link', { name: es.nav.receipts })).toHaveAttribute(
+          'href',
+          '/receipts',
+        );
+        expect(within(nav).getByRole('link', { name: es.nav.receipts })).toHaveAttribute(
+          'aria-current',
+          'page',
+        );
+      },
+    );
 
     it('shows the app name and the user menu in a compact bar on a phone', async () => {
       renderApp('/', { auth: FakeAuthGateway.loggedInAs(maria) });

@@ -8,6 +8,10 @@ import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { ListTogglesPanel } from '@/shared/ui/organisms/ListTogglesPanel/ListTogglesPanel';
+import { RecipientsPanel } from '@/shared/ui/organisms/RecipientsPanel/RecipientsPanel';
+import { ShareLinkField } from '@/shared/ui/organisms/ShareLinkField/ShareLinkField';
+import { SharingActions } from '@/shared/ui/organisms/SharingActions/SharingActions';
 
 import { useRecipe } from '../../application/useRecipe';
 import { useRecipeEditing, type RecipeEditError } from '../../application/useRecipeEditing';
@@ -17,12 +21,8 @@ import { useRecipeManagement } from '../../application/useRecipeManagement';
 import { hasRoomForIngredients, recipeJoinPath, type Recipe } from '../../domain/recipe';
 import { AddToListPanel } from '../components/AddToListPanel';
 import { IngredientRow } from '../components/IngredientRow';
-import { RecipeActions } from '../components/RecipeActions';
 import { RecipeHeader } from '../components/RecipeHeader';
-import { RecipeListsPanel } from '../components/RecipeListsPanel';
 import { RecipeNotFound } from '../components/RecipeNotFound';
-import { RecipeShareLink } from '../components/RecipeShareLink';
-import { RecipientsPanel } from '../components/RecipientsPanel';
 import { useChosenList, useUserLists, withChosenList } from './useChosenList';
 
 /** `/recipes/:recipeId`: an open recipe, kept up to date while it is on screen (PD-174). */
@@ -155,10 +155,16 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
             onAdd={addToList.add}
           />
           {shareLink === null ? null : (
-            <RecipeShareLink
+            <ShareLinkField
               link={shareLink.link}
               copied={shareLink.copied}
               onCopy={shareLink.onCopy}
+              copy={{
+                label: t('recipes.share.label'),
+                hint: t('recipes.share.hint'),
+                copy: t('recipes.share.copy'),
+                copied: t('recipes.share.copied'),
+              }}
             />
           )}
           {recipe.role === 'owner' ? (
@@ -167,10 +173,19 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
               pending={management.pending}
               onRemoveRecipient={management.removeRecipient}
               onRegenerateLink={management.regenerateLink}
+              copy={{
+                title: t('recipes.recipients.title'),
+                none: t('recipes.recipients.none'),
+                remove: (username) => t('recipes.recipients.remove', { username }),
+                regenerate: t('recipes.recipients.regenerate'),
+                confirmRegenerate: t('recipes.recipients.confirmRegenerate'),
+                confirm: t('recipes.recipients.confirm'),
+                cancel: t('recipes.recipients.cancel'),
+              }}
             />
           ) : null}
           {recipe.role === 'owner' ? (
-            <RecipeListsPanel
+            <ListTogglesPanel
               lists={userLists}
               linkedListIds={links.shown(recipe.linkedLists.map((list) => list.id))}
               pending={links.pending}
@@ -182,14 +197,20 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
                   links.unlink(listId);
                 }
               }}
+              copy={{
+                title: t('recipes.lists.title'),
+                hint: t('recipes.lists.hint'),
+                none: t('recipes.lists.none'),
+                failed: t('recipes.lists.failed'),
+              }}
             />
           ) : null}
           {management.failedAction === null ? null : (
             <Alert>{t(`recipes.actions.errors.${management.failedAction}`)}</Alert>
           )}
-          <RecipeActions
-            recipeName={recipe.name}
-            role={recipe.role}
+          <SharingActions
+            canDelete={recipe.role === 'owner'}
+            canLeave={recipe.role === 'recipient'}
             pending={management.pending}
             onDuplicate={() => {
               management.duplicate((copyId) => {
@@ -201,6 +222,14 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
             }}
             onLeave={() => {
               management.leaveRecipe(goToBook);
+            }}
+            copy={{
+              duplicate: t('recipes.actions.duplicate'),
+              leave: t('recipes.actions.leave'),
+              delete: t('recipes.actions.delete'),
+              confirmDelete: t('recipes.actions.confirmDelete', { name: recipe.name }),
+              confirm: t('recipes.actions.confirm'),
+              cancel: t('recipes.actions.cancel'),
             }}
           />
         </aside>

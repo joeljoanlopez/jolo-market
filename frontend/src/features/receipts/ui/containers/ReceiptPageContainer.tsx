@@ -1,33 +1,42 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { useProductSearch } from '@/features/catalog/application/useProductSearch';
 import { formatPrice } from '@/features/catalog/domain/format';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { ListTogglesPanel } from '@/shared/ui/organisms/ListTogglesPanel/ListTogglesPanel';
+import { RecipientsPanel } from '@/shared/ui/organisms/RecipientsPanel/RecipientsPanel';
+import { ShareLinkField } from '@/shared/ui/organisms/ShareLinkField/ShareLinkField';
+import { SharingActions } from '@/shared/ui/organisms/SharingActions/SharingActions';
 
 import { useReceiptsApi } from '../../application/receiptsApiContext';
 import { useReceipt } from '../../application/useReceipt';
 import { useReceiptEditing, type ReceiptEditing } from '../../application/useReceiptEditing';
-import { hasDifference, type Receipt, type ReceiptLine } from '../../domain/receipt';
-import { DeleteReceiptButton } from '../components/DeleteReceiptButton';
+import { useReceiptLinks } from '../../application/useReceiptLinks';
+import { useReceiptManagement } from '../../application/useReceiptManagement';
+import {
+  hasDifference,
+  receiptJoinPath,
+  receiptPath,
+  receiptsPath,
+  type Receipt,
+  type ReceiptLine,
+} from '../../domain/receipt';
 import { LineForm } from '../components/LineForm';
 import { ProductPicker, type PickerResults } from '../components/ProductPicker';
 import { ReceiptFieldsForm } from '../components/ReceiptFieldsForm';
 import { ReceiptLineRow } from '../components/ReceiptLineRow';
+import { ReceiptNotFound } from '../components/ReceiptNotFound';
+import { useUserLists } from './useUserLists';
 
-interface ReceiptPageContainerProps {
-  /** Shown to someone who may not see the receipt (PD-63); the routes give the app's not-found page. */
-  notFound: ReactNode;
-}
-
-/** `/lists/:listId/receipts/:receiptId`: the review of a receipt (PD-65 to PD-67). */
-export function ReceiptPageContainer({ notFound }: ReceiptPageContainerProps) {
+/** `/receipts/:receiptId`: the review of a receipt (PD-65 to PD-67) and its sharing (PD-182 to PD-186). */
+export function ReceiptPageContainer() {
   const { t } = useTranslation();
-  const { listId = '', receiptId = '' } = useParams();
-  const state = useReceipt(listId, receiptId);
+  const { receiptId = '' } = useParams();
+  const state = useReceipt(receiptId);
 
   switch (state.status) {
     case 'loading':
@@ -37,7 +46,7 @@ export function ReceiptPageContainer({ notFound }: ReceiptPageContainerProps) {
         </div>
       );
     case 'notFound':
-      return notFound;
+      return <ReceiptNotFound />;
     case 'error':
       return (
         <div className="flex flex-col items-start gap-3">
@@ -48,21 +57,22 @@ export function ReceiptPageContainer({ notFound }: ReceiptPageContainerProps) {
         </div>
       );
     case 'success':
-      return <ReceiptReview listId={listId} receipt={state.receipt} />;
+      return <ReceiptReview receipt={state.receipt} />;
   }
 }
 
-function ReceiptReview({ listId, receipt }: { listId: string; receipt: Receipt }) {
+function ReceiptReview({ receipt }: { receipt: Receipt }) {
   const { t } = useTranslation();
   const api = useReceiptsApi();
-  const navigate = useNavigate();
-  const editing = useReceiptEditing(listId, receipt.id);
-  const listPath = `/lists/${encodeURIComponent(listId)}`;
+  const editing = useReceiptEditing(receipt.id);
+  // The list the receipts page was showing, kept for the way back (PD-189).
+  const [searchParams] = useSearchParams();
+  const listId = searchParams.get('list');
 
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Link to={listPath} className="font-sans text-sm text-primary underline">
+        <Link to={receiptsPath(listId)} className="font-sans text-sm text-primary underline">
           {t('receipts.review.back')}
         </Link>
         <Text as="h1" size="2xl" weight="bold">
@@ -76,33 +86,155 @@ function ReceiptReview({ listId, receipt }: { listId: string; receipt: Receipt }
                 : t('receipts.review.draftStatus')}
             </Text>
           )}
-          <Text as="span" tone="muted">
-            {t('receipts.review.uploadedBy', { username: receipt.uploader.username })}
-          </Text>
+          {receipt.role === 'owner' ? null : (
+            <Text as="span" tone="muted">
+              {t('receipts.review.ownedBy', { username: receipt.owner.username })}
+            </Text>
+          )}
         </div>
       </div>
-      <img
-        src={api.photoUrl(listId, receipt.id)}
-        alt={t('receipts.review.photo')}
-        className="max-h-screen w-full max-w-md rounded-lg border border-border object-contain"
-      />
-      {receipt.status === 'reading' ? (
-        <div role="status">
-          <Text tone="muted">{t('receipts.review.reading')}</Text>
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <img
+            src={api.photoUrl(receipt.id)}
+            alt={t('receipts.review.photo')}
+            className="max-h-screen w-full max-w-md rounded-lg border border-border object-contain"
+          />
+          {receipt.status === 'reading' ? (
+            <div role="status">
+              <Text tone="muted">{t('receipts.review.reading')}</Text>
+            </div>
+          ) : (
+            <ReceiptEditor receipt={receipt} editing={editing} />
+          )}
         </div>
-      ) : (
-        <ReceiptEditor receipt={receipt} editing={editing} />
-      )}
-      <DeleteReceiptButton
-        pending={editing.pending}
-        onDelete={() => {
-          editing.deleteReceipt(() => {
-            void navigate(listPath);
-          });
-        }}
-      />
+        <ReceiptPanel receipt={receipt} listId={listId} />
+      </div>
     </section>
   );
+}
+
+/** Sharing and actions: the link, recipients and lists for the owner; duplicate, leave or delete. */
+function ReceiptPanel({ receipt, listId }: { receipt: Receipt; listId: string | null }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const management = useReceiptManagement(receipt.id);
+  const links = useReceiptLinks(receipt.id);
+  const userLists = useUserLists();
+  const shareLink = useShareLink(receipt);
+  const goToReceipts = () => {
+    void navigate(receiptsPath(listId));
+  };
+
+  return (
+    <aside
+      aria-label={t('receipts.review.panel')}
+      className="flex flex-col gap-6 md:sticky md:top-20"
+    >
+      {shareLink === null ? null : (
+        <ShareLinkField
+          link={shareLink.link}
+          copied={shareLink.copied}
+          onCopy={shareLink.onCopy}
+          copy={{
+            label: t('receipts.share.label'),
+            hint: t('receipts.share.hint'),
+            copy: t('receipts.share.copy'),
+            copied: t('receipts.share.copied'),
+          }}
+        />
+      )}
+      {receipt.role === 'owner' ? (
+        <RecipientsPanel
+          recipients={receipt.recipients}
+          pending={management.pending}
+          onRemoveRecipient={management.removeRecipient}
+          onRegenerateLink={management.regenerateLink}
+          copy={{
+            title: t('receipts.recipients.title'),
+            none: t('receipts.recipients.none'),
+            remove: (username) => t('receipts.recipients.remove', { username }),
+            regenerate: t('receipts.recipients.regenerate'),
+            confirmRegenerate: t('receipts.recipients.confirmRegenerate'),
+            confirm: t('receipts.recipients.confirm'),
+            cancel: t('receipts.recipients.cancel'),
+          }}
+        />
+      ) : null}
+      {receipt.role === 'owner' ? (
+        <ListTogglesPanel
+          lists={userLists}
+          linkedListIds={links.shown(receipt.linkedLists.map((list) => list.id))}
+          pending={links.pending}
+          failed={links.failed}
+          onToggle={(toggledListId, linked) => {
+            if (linked) {
+              links.link(toggledListId);
+            } else {
+              links.unlink(toggledListId);
+            }
+          }}
+          copy={{
+            title: t('receipts.lists.title'),
+            hint: t('receipts.lists.hint'),
+            none: t('receipts.lists.none'),
+            failed: t('receipts.lists.failed'),
+          }}
+        />
+      ) : null}
+      {management.failedAction === null ? null : (
+        <Alert>{t(`receipts.actions.errors.${management.failedAction}`)}</Alert>
+      )}
+      <SharingActions
+        canDelete={receipt.role === 'owner'}
+        canLeave={receipt.role === 'recipient'}
+        pending={management.pending}
+        // A receipt still being read has nothing to copy yet (PD-186).
+        duplicateDisabled={receipt.status === 'reading'}
+        onDuplicate={() => {
+          management.duplicate((copyId) => {
+            void navigate(receiptPath(copyId, listId));
+          });
+        }}
+        onDelete={() => {
+          management.deleteReceipt(goToReceipts);
+        }}
+        onLeave={() => {
+          management.leaveReceipt(goToReceipts);
+        }}
+        copy={{
+          duplicate: t('receipts.actions.duplicate'),
+          leave: t('receipts.actions.leave'),
+          delete: t('receipts.actions.delete'),
+          confirmDelete: t('receipts.actions.confirmDelete'),
+          confirm: t('receipts.actions.confirm'),
+          cancel: t('receipts.actions.cancel'),
+        }}
+      />
+    </aside>
+  );
+}
+
+/**
+ * The owner's secret link and whether it was just copied (PD-182). The copied state belongs to
+ * one token, so a regenerated link starts uncopied.
+ */
+function useShareLink(receipt: Receipt) {
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const token = receipt.shareToken;
+  if (token === null) {
+    return null;
+  }
+  const link = new URL(receiptJoinPath(token), window.location.origin).toString();
+  return {
+    link,
+    copied: copiedToken === token,
+    onCopy: () => {
+      void navigator.clipboard.writeText(link).then(() => {
+        setCopiedToken(token);
+      });
+    },
+  };
 }
 
 function ReceiptEditor({ receipt, editing }: { receipt: Receipt; editing: ReceiptEditing }) {

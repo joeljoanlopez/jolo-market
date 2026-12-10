@@ -8,15 +8,21 @@ import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { formatReceiptDate, type ReceiptSummary } from '../../domain/receipt';
+import { ReceiptOwnerNote } from './ReceiptOwnerNote';
 
 interface ConfirmedReceiptsListProps {
   /** Newest first. */
   receipts: ReceiptSummary[];
+  currentUserId: string | null;
   reviewHref: (receiptId: string) => string;
 }
 
-/** PD-70: the confirmed receipts of the list, with date, supermarket, total and uploader. */
-export function ConfirmedReceiptsList({ receipts, reviewHref }: ConfirmedReceiptsListProps) {
+/** PD-70, PD-190: the confirmed receipts, with date, supermarket, total and, when shared, owner. */
+export function ConfirmedReceiptsList({
+  receipts,
+  currentUserId,
+  reviewHref,
+}: ConfirmedReceiptsListProps) {
   const { t } = useTranslation();
   const titleId = useId();
 
@@ -56,9 +62,7 @@ export function ConfirmedReceiptsList({ receipts, reviewHref }: ConfirmedReceipt
                   <SupermarketBadge
                     supermarket={{ id: receipt.supermarketId, name: receipt.supermarketName }}
                   />
-                  <Text as="span" size="sm" tone="muted">
-                    {t('receipts.confirmed.uploadedBy', { username: receipt.uploader.username })}
-                  </Text>
+                  <ReceiptOwnerNote receipt={receipt} currentUserId={currentUserId} />
                 </div>
                 <Text as="span" size="lg" weight="bold">
                   {formatPrice(receipt.totalCents ?? 0)}

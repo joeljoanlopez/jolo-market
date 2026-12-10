@@ -2,24 +2,26 @@ import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { FakeReceiptsApi } from '@/test/FakeReceiptsApi';
+import { JOAN, MARIA } from '@/test/FakeShoppingLists';
 import { renderHookWithReceipts } from '@/test/renderHookWithReceipts';
 
-import { useReceipt } from './useReceipt';
+import { useMyReceipts } from './useMyReceipts';
+import { useJoinReceipt, useReceipt } from './useReceipt';
 import { useReceiptEditing } from './useReceiptEditing';
 import { useUploadReceipt } from './useUploadReceipt';
 
 describe('useReceipt', () => {
-  it('loads a receipt, and is not found for one of another list', async () => {
+  it('loads a receipt, and is not found for one the user cannot reach', async () => {
     const api = new FakeReceiptsApi();
     const receipt = api.seed({ totalCents: 500 });
 
-    const found = renderHookWithReceipts(() => useReceipt('list-1', receipt.id), api);
-    const missing = renderHookWithReceipts(() => useReceipt('list-1', 'receipt-unknown'), api);
+    const found = renderHookWithReceipts(() => useReceipt(receipt.id), api);
+    const missing = renderHookWithReceipts(() => useReceipt('receipt-unknown'), api);
 
     await waitFor(() => {
       expect(found.result.current).toMatchObject({
         status: 'success',
-        receipt: { totalCents: 500 },
+        receipt: { totalCents: 500, role: 'owner' },
       });
     });
     await waitFor(() => {
@@ -29,10 +31,32 @@ describe('useReceipt', () => {
 });
 
 describe('useUploadReceipt', () => {
-  it('uploads the photo and resolves with the new receipt id', async () => {
+  it('uploads the photo and reloads the receipts', async () => {
     const api = new FakeReceiptsApi();
-    const { result } = renderHookWithReceipts(() => useUploadReceipt('list-1'), api);
-    let uploaded: string | null = null;
+    const { result } = renderHookWithReceipts(
+      () => ({ upload: useUploadReceipt(null), mine: useMyReceipts(null) }),
+      api,
+    );
+    await waitFor(() => {
+      expect(result.current.mine.status).toBe('success');
+    });
+
+    act(() => {
+      result.current.upload.upload('aldi', new File(['x'], 'ticket.jpg'));
+    });
+
+    await waitFor(() => {
+      expect(result.current.mine).toMatchObject({ receipts: { pending: [{ status: 'reading' }] } });
+    });
+    expect(api.uploads).toEqual([{ listId: null, supermarketId: 'aldi', fileName: 'ticket.jpg' }]);
+    expect(result.current.upload.error).toBeNull();
+  });
+
+  it('links the new receipt to the list it was uploaded from (PD-189)', async () => {
+    const api = new FakeReceiptsApi();
+    const list = api.lists.seed();
+    const { result } = renderHookWithReceipts(() => useUploadReceipt(list.id), api);
+    let uploaded = null as string | null;
 
     act(() => {
       result.current.upload('aldi', new File(['x'], 'ticket.jpg'), (id) => {
@@ -43,16 +67,13 @@ describe('useUploadReceipt', () => {
     await waitFor(() => {
       expect(uploaded).not.toBeNull();
     });
-    expect(api.uploads).toEqual([
-      { listId: 'list-1', supermarketId: 'aldi', fileName: 'ticket.jpg' },
-    ]);
-    expect(result.current.error).toBeNull();
+    expect(api.receipts.get(uploaded ?? '')?.linkedListIds).toEqual([list.id]);
   });
 
   it('reports a failed upload', async () => {
     const api = new FakeReceiptsApi();
     api.changeError = new Error('offline');
-    const { result } = renderHookWithReceipts(() => useUploadReceipt('list-1'), api);
+    const { result } = renderHookWithReceipts(() => useUploadReceipt(null), api);
 
     act(() => {
       result.current.upload('aldi', new File(['x'], 'ticket.jpg'));
@@ -69,10 +90,7 @@ describe('useReceiptEditing', () => {
     const api = new FakeReceiptsApi();
     const receipt = api.seed();
     const { result } = renderHookWithReceipts(
-      () => ({
-        editing: useReceiptEditing('list-1', receipt.id),
-        view: useReceipt('list-1', receipt.id),
-      }),
+      () => ({ editing: useReceiptEditing(receipt.id), view: useReceipt(receipt.id) }),
       api,
     );
 
@@ -114,7 +132,7 @@ describe('useReceiptEditing', () => {
   it('tells a receipt that cannot be confirmed from a failed edit', async () => {
     const api = new FakeReceiptsApi();
     const receipt = api.seed();
-    const { result } = renderHookWithReceipts(() => useReceiptEditing('list-1', receipt.id), api);
+    const { result } = renderHookWithReceipts(() => useReceiptEditing(receipt.id), api);
 
     act(() => {
       result.current.confirm();
@@ -131,22 +149,28 @@ describe('useReceiptEditing', () => {
       expect(result.current.error).toBe('failed');
     });
   });
+});
 
-  it('runs onDone once the receipt is deleted', async () => {
+describe('useJoinReceipt', () => {
+  it('follows the receipt of a share link and gives its id (PD-182)', async () => {
     const api = new FakeReceiptsApi();
-    const receipt = api.seed();
-    const { result } = renderHookWithReceipts(() => useReceiptEditing('list-1', receipt.id), api);
-    let done = false;
+    const receipt = api.seed({ owner: JOAN });
 
-    act(() => {
-      result.current.deleteReceipt(() => {
-        done = true;
-      });
-    });
+    const { result } = renderHookWithReceipts(() => useJoinReceipt(receipt.shareToken), api);
 
     await waitFor(() => {
-      expect(done).toBe(true);
+      expect(result.current).toEqual({ status: 'joined', receiptId: receipt.id });
     });
-    expect(api.receipts.has(receipt.id)).toBe(false);
+    expect(receipt.recipients.map((user) => user.id)).toEqual([MARIA.id]);
+  });
+
+  it('is invalid for an unknown link', async () => {
+    const api = new FakeReceiptsApi();
+
+    const { result } = renderHookWithReceipts(() => useJoinReceipt('unknown'), api);
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('invalid');
+    });
   });
 });

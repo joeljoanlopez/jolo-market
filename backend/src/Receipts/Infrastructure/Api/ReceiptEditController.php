@@ -30,14 +30,12 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * The review of a receipt by its owner, its recipients and the members of its linked lists (PD-65
- * to PD-67, PD-129, PD-130, PD-184). Each route also answers under the list receipt URLs of E10,
- * kept until the UI moves to /api/receipts (PD-191); their list id is ignored.
+ * to PD-67, PD-129, PD-130, PD-184).
  */
 #[AsController]
 final readonly class ReceiptEditController
 {
     private const string RECEIPT = '/api/receipts/{receiptId}';
-    private const string LIST_RECEIPT = '/api/lists/{id}/receipts/{receiptId}';
 
     public function __construct(
         private UpdateReceiptHandler $updateReceipt,
@@ -52,7 +50,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT, name: 'api_receipts_update', methods: ['PATCH'])]
-    #[Route(self::LIST_RECEIPT, name: 'api_lists_receipts_update', methods: ['PATCH'])]
     public function update(#[CurrentUser] UserInterface $actor, string $receiptId, Request $request): Response
     {
         $body = ReceiptRequestBody::of($request);
@@ -62,7 +59,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/lines', name: 'api_receipts_lines_add', methods: ['POST'])]
-    #[Route(self::LIST_RECEIPT.'/lines', name: 'api_lists_receipts_lines_add', methods: ['POST'])]
     public function addLine(#[CurrentUser] UserInterface $actor, string $receiptId, Request $request): JsonResponse
     {
         $body = ReceiptRequestBody::of($request);
@@ -80,7 +76,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/lines/{lineId}', name: 'api_receipts_lines_update', methods: ['PATCH'])]
-    #[Route(self::LIST_RECEIPT.'/lines/{lineId}', name: 'api_lists_receipts_lines_update', methods: ['PATCH'])]
     public function updateLine(#[CurrentUser] UserInterface $actor, string $receiptId, string $lineId, Request $request): Response
     {
         $body = ReceiptRequestBody::of($request);
@@ -98,7 +93,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/lines/{lineId}', name: 'api_receipts_lines_remove', methods: ['DELETE'])]
-    #[Route(self::LIST_RECEIPT.'/lines/{lineId}', name: 'api_lists_receipts_lines_remove', methods: ['DELETE'])]
     public function removeLine(#[CurrentUser] UserInterface $actor, string $receiptId, string $lineId): Response
     {
         ($this->removeLine)(new RemoveLineCommand($actor->getUserIdentifier(), $receiptId, $lineId));
@@ -107,7 +101,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/lines/{lineId}/product', name: 'api_receipts_lines_link', methods: ['PUT'])]
-    #[Route(self::LIST_RECEIPT.'/lines/{lineId}/product', name: 'api_lists_receipts_lines_link', methods: ['PUT'])]
     public function link(#[CurrentUser] UserInterface $actor, string $receiptId, string $lineId, Request $request): Response
     {
         $productId = ReceiptRequestBody::of($request)->requiredString('productId');
@@ -117,7 +110,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/lines/{lineId}/product', name: 'api_receipts_lines_unlink', methods: ['DELETE'])]
-    #[Route(self::LIST_RECEIPT.'/lines/{lineId}/product', name: 'api_lists_receipts_lines_unlink', methods: ['DELETE'])]
     public function unlink(#[CurrentUser] UserInterface $actor, string $receiptId, string $lineId): Response
     {
         ($this->unlinkLine)(new UnlinkLineCommand($actor->getUserIdentifier(), $receiptId, $lineId));
@@ -126,7 +118,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT.'/confirm', name: 'api_receipts_confirm', methods: ['POST'])]
-    #[Route(self::LIST_RECEIPT.'/confirm', name: 'api_lists_receipts_confirm', methods: ['POST'])]
     public function confirm(#[CurrentUser] UserInterface $actor, string $receiptId): Response
     {
         ($this->confirmReceipt)(new ConfirmReceiptCommand($actor->getUserIdentifier(), $receiptId));
@@ -135,7 +126,6 @@ final readonly class ReceiptEditController
     }
 
     #[Route(self::RECEIPT, name: 'api_receipts_delete', methods: ['DELETE'])]
-    #[Route(self::LIST_RECEIPT, name: 'api_lists_receipts_delete', methods: ['DELETE'])]
     public function delete(#[CurrentUser] UserInterface $actor, string $receiptId): Response
     {
         ($this->deleteReceipt)(new DeleteReceiptCommand($actor->getUserIdentifier(), $receiptId));

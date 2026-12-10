@@ -1,4 +1,4 @@
-import { ChefHat, List, Search, User } from 'lucide-react';
+import { ChefHat, List, Receipt, Search, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
@@ -19,7 +19,13 @@ import {
   type NavSection,
 } from './navigation';
 
-const sectionIcons = { lists: List, recipes: ChefHat, search: Search, profile: User } as const;
+const sectionIcons = {
+  lists: List,
+  recipes: ChefHat,
+  receipts: Receipt,
+  search: Search,
+  profile: User,
+} as const;
 
 export function AppShell() {
   const { t } = useTranslation();

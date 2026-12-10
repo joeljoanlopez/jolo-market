@@ -9,6 +9,9 @@ import {
   inputFromQuantity,
   photoProblem,
   quantityFromInput,
+  receiptJoinPath,
+  receiptPath,
+  receiptsPath,
   formatMonth,
   hasDifference,
   isReadingAny,
@@ -26,10 +29,14 @@ function receipt(differenceCents: number | null): Receipt {
     supermarketName: 'Mercadona',
     date: '2026-11-14',
     totalCents: 1000,
-    uploader: { id: 'u1', username: 'maria' },
+    owner: { id: 'u1', username: 'maria' },
     uploadedAt: new Date('2026-11-14T18:00:00Z'),
+    role: 'owner',
     differenceCents,
     lines: [],
+    shareToken: null,
+    recipients: [],
+    linkedLists: [],
   };
 }
 
@@ -63,8 +70,15 @@ describe('hasDifference', () => {
 describe('isReadingAny', () => {
   it('is true while a pending receipt is still being read', () => {
     const summary = (status: ReceiptSummary['status']): ReceiptSummary => ({
-      ...receipt(null),
+      id: 'r1',
       status,
+      supermarketId: 'mercadona',
+      supermarketName: 'Mercadona',
+      date: null,
+      totalCents: null,
+      owner: { id: 'u1', username: 'maria' },
+      uploadedAt: new Date('2026-11-14T18:00:00Z'),
+      lists: [],
     });
 
     expect(isReadingAny([summary('draft'), summary('reading')])).toBe(true);
@@ -130,5 +144,21 @@ describe('quantityFromInput', () => {
   it('writes a quantity back in the same form', () => {
     expect(inputFromQuantity({ unit: 'kg', value: 532 })).toBe('0,532');
     expect(inputFromQuantity({ unit: 'units', value: 2 })).toBe('2');
+  });
+});
+
+describe('receipt paths', () => {
+  it('builds the share link page of a token', () => {
+    expect(receiptJoinPath('a/b')).toBe('/receipts/join/a%2Fb');
+  });
+
+  it('opens a receipt keeping the list the user came from', () => {
+    expect(receiptPath('r 1')).toBe('/receipts/r%201');
+    expect(receiptPath('r1', 'l 1')).toBe('/receipts/r1?list=l%201');
+  });
+
+  it('goes back to all the receipts or to those of a list', () => {
+    expect(receiptsPath()).toBe('/receipts');
+    expect(receiptsPath('l1')).toBe('/receipts?list=l1');
   });
 });

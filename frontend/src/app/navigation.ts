@@ -1,9 +1,10 @@
-export type NavSection = 'lists' | 'recipes' | 'search' | 'profile';
+export type NavSection = 'lists' | 'recipes' | 'receipts' | 'search' | 'profile';
 
-/** The routes of every section of the main navigation, in their order (PD-155, PD-163, PD-172). */
+/** The routes of every section of the main navigation, in their order (PD-155, PD-163, PD-172, PD-188). */
 export const navSections: Record<NavSection, { to: string; prefixes: string[] }> = {
   lists: { to: '/', prefixes: ['/lists', '/join'] },
   recipes: { to: '/recipes', prefixes: ['/recipes'] },
+  receipts: { to: '/receipts', prefixes: ['/receipts'] },
   search: { to: '/search', prefixes: ['/search', '/product'] },
   profile: { to: '/profile', prefixes: ['/profile'] },
 };

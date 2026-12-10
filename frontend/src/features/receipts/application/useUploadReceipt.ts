@@ -15,13 +15,14 @@ export interface ReceiptUpload {
   error: UploadError | null;
 }
 
-export function useUploadReceipt(listId: string): ReceiptUpload {
+/** Uploads a receipt owned by the user, linked at once to `listId` when given (PD-182, PD-189). */
+export function useUploadReceipt(listId: string | null): ReceiptUpload {
   const api = useReceiptsApi();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: ({ supermarketId, photo }: { supermarketId: string; photo: File }) =>
-      api.uploadReceipt(listId, supermarketId, photo),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: receiptKeys.list(listId) }),
+      api.uploadReceipt(supermarketId, photo, listId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: receiptKeys.all }),
   });
 
   return {

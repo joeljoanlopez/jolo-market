@@ -54,19 +54,6 @@ final class ReceiptJson
     }
 
     /**
-     * The JSON of the list receipt endpoints of E10, which named the owner "uploader". They go
-     * when the UI moves to /api/receipts (PD-191).
-     *
-     * @param array<string, mixed> $json a receipt or a summary
-     *
-     * @return array<string, mixed>
-     */
-    public static function withUploader(array $json): array
-    {
-        return [...$json, 'uploader' => $json['owner']];
-    }
-
-    /**
      * @param list<MonthlySpending> $months
      *
      * @return array{months: list<array<string, mixed>>}

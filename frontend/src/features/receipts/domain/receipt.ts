@@ -37,8 +37,15 @@ export interface ReceiptLine {
   suggestedProduct: LineProduct | null;
 }
 
-/** A receipt in the lists of a shopping list (PD-70). */
-export interface ReceiptSummary {
+/** How the current user reaches a receipt: its owner, a follower by link, or a member of a linked list (PD-182 to PD-184). */
+export type ReceiptRole = 'owner' | 'recipient' | 'listMember';
+
+export interface ReceiptListRef {
+  id: string;
+  name: string;
+}
+
+interface ReceiptBase {
   id: string;
   status: ReceiptStatus;
   supermarketId: string;
@@ -46,17 +53,31 @@ export interface ReceiptSummary {
   /** "YYYY-MM-DD", a day in Madrid; null until it is read or typed. */
   date: string | null;
   totalCents: number | null;
-  uploader: ReceiptUser;
+  owner: ReceiptUser;
   uploadedAt: Date;
 }
 
-export interface Receipt extends ReceiptSummary {
+/** A row of the user's receipts (PD-190). */
+export interface ReceiptSummary extends ReceiptBase {
+  /** The user's lists the receipt is linked to; for a shared one, those it arrives through. */
+  lists: ReceiptListRef[];
+}
+
+export interface Receipt extends ReceiptBase {
+  role: ReceiptRole;
   /** Products − discounts − total; null without a total (PD-66). */
   differenceCents: number | null;
   lines: ReceiptLine[];
+  /** The secret of its link; the owner's only (PD-182). */
+  shareToken: string | null;
+  /** Who follows it by link; empty for anyone but the owner. */
+  recipients: ReceiptUser[];
+  /** The owner's lists it is linked to; empty for anyone but the owner (PD-183). */
+  linkedLists: ReceiptListRef[];
 }
 
-export interface ListReceipts {
+/** The receipts the user reaches, own and shared together (PD-190), or those of one list (PD-189). */
+export interface MyReceipts {
   /** Still being read, or drafts waiting for review: newest upload first. */
   pending: ReceiptSummary[];
   /** Newest receipt first. */
@@ -69,7 +90,7 @@ export interface SupermarketSpending {
   totalCents: number;
 }
 
-/** What a list spent in one month, by receipt date (PD-70). */
+/** What was spent in one month, by receipt date: personally or by one list (PD-185). */
 export interface MonthlySpending {
   /** "YYYY-MM". */
   month: string;
@@ -101,7 +122,23 @@ export function hasDifference(receipt: Receipt): boolean {
   return receipt.differenceCents !== null && receipt.differenceCents !== 0;
 }
 
-/** While one is still being read, the list polls for it to become a draft (PD-7, PD-65). */
+/** The page a share link opens (PD-182). */
+export function receiptJoinPath(shareToken: string): string {
+  return `/receipts/join/${encodeURIComponent(shareToken)}`;
+}
+
+/** Where a receipt opens, keeping the list the user came from (PD-189). */
+export function receiptPath(receiptId: string, listId: string | null = null): string {
+  const path = `/receipts/${encodeURIComponent(receiptId)}`;
+  return listId === null ? path : `${path}?list=${encodeURIComponent(listId)}`;
+}
+
+/** The user's receipts, or those of one list (PD-189). */
+export function receiptsPath(listId: string | null = null): string {
+  return listId === null ? '/receipts' : `/receipts?list=${encodeURIComponent(listId)}`;
+}
+
+/** While one is still being read, the page polls for it to become a draft (PD-65, PD-190). */
 export function isReadingAny(receipts: readonly ReceiptSummary[]): boolean {
   return receipts.some((receipt) => receipt.status === 'reading');
 }

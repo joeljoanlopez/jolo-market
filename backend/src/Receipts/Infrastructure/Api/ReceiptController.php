@@ -54,20 +54,10 @@ final readonly class ReceiptController
     }
 
     /**
-     * The receipt URL of E10, kept until the UI moves to /api/receipts (PD-191); the list id is ignored.
-     */
-    #[Route('/api/lists/{id}/receipts/{receiptId}', name: 'api_lists_receipts_get', methods: ['GET'])]
-    public function getOfList(#[CurrentUser] UserInterface $actor, string $receiptId): JsonResponse
-    {
-        return new JsonResponse(ReceiptJson::withUploader(ReceiptJson::receipt(($this->getReceipt)(new GetReceiptQuery($actor->getUserIdentifier(), $receiptId)))));
-    }
-
-    /**
      * The stored image, for whoever may see the receipt (PD-182). Its type is the one detected on
      * upload, never the client's.
      */
     #[Route('/api/receipts/{receiptId}/photo', name: 'api_receipts_photo', methods: ['GET'])]
-    #[Route('/api/lists/{id}/receipts/{receiptId}/photo', name: 'api_lists_receipts_photo', methods: ['GET'])]
     public function photo(#[CurrentUser] UserInterface $actor, string $receiptId): Response
     {
         $photo = ($this->getPhoto)(new GetReceiptPhotoQuery($actor->getUserIdentifier(), $receiptId));

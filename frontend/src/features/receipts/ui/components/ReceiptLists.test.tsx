@@ -25,13 +25,15 @@ function summary(overrides: Partial<ReceiptSummary>): ReceiptSummary {
     supermarketName: 'Mercadona',
     date: '2026-11-14',
     totalCents: 2599,
-    uploader: { id: 'u1', username: 'maria' },
+    owner: { id: 'u1', username: 'maria' },
     uploadedAt: new Date('2026-11-14T18:00:00Z'),
+    lists: [],
     ...overrides,
   };
 }
 
-const href = (id: string) => `/lists/l1/receipts/${id}`;
+const href = (id: string) => `/receipts/${id}`;
+const me = 'u1';
 
 describe('PendingReceiptsList', () => {
   it('shows the receipts being read and the drafts, each linking to its review', () => {
@@ -40,12 +42,9 @@ describe('PendingReceiptsList', () => {
         <PendingReceiptsList
           receipts={[
             summary({ id: 'r2', status: 'reading', date: null, totalCents: null }),
-            summary({
-              status: 'draft',
-              supermarketName: 'Aldi',
-              uploader: { id: 'u2', username: 'joan' },
-            }),
+            summary({ status: 'draft', supermarketName: 'Aldi' }),
           ]}
+          currentUserId={me}
           reviewHref={href}
         />
       </MemoryRouter>,
@@ -57,17 +56,15 @@ describe('PendingReceiptsList', () => {
     expect(items[1]).toHaveTextContent(copy.pending.draft);
     expect(
       screen.getByRole('link', {
-        name: copy.pending.review
-          .replace('{{supermarket}}', 'Aldi')
-          .replace('{{username}}', 'joan'),
+        name: copy.pending.review.replace('{{supermarket}}', 'Aldi'),
       }),
-    ).toHaveAttribute('href', '/lists/l1/receipts/r1');
+    ).toHaveAttribute('href', '/receipts/r1');
   });
 
   it('shows nothing without pending receipts', () => {
     const { container } = renderWithProviders(
       <MemoryRouter>
-        <PendingReceiptsList receipts={[]} reviewHref={href} />
+        <PendingReceiptsList receipts={[]} currentUserId={me} reviewHref={href} />
       </MemoryRouter>,
     );
 
@@ -76,10 +73,10 @@ describe('PendingReceiptsList', () => {
 });
 
 describe('ConfirmedReceiptsList', () => {
-  it('shows date, supermarket, total and uploader of each confirmed receipt', () => {
+  it('shows date, supermarket and total of each confirmed receipt', () => {
     renderWithProviders(
       <MemoryRouter>
-        <ConfirmedReceiptsList receipts={[summary({})]} reviewHref={href} />
+        <ConfirmedReceiptsList receipts={[summary({})]} currentUserId={me} reviewHref={href} />
       </MemoryRouter>,
     );
 
@@ -89,18 +86,68 @@ describe('ConfirmedReceiptsList', () => {
     expect(asShown(item.textContent)).toContain('14/11/2026');
     expect(asShown(item.textContent)).toContain('Mercadona');
     expect(asShown(item.textContent)).toContain(asShown(formatPrice(2599)));
-    expect(item).toHaveTextContent(copy.confirmed.uploadedBy.replace('{{username}}', 'maria'));
-    expect(within(item).getByRole('link')).toHaveAttribute('href', '/lists/l1/receipts/r1');
+    expect(item).not.toHaveTextContent('maria');
+    expect(within(item).getByRole('link')).toHaveAttribute('href', '/receipts/r1');
   });
 
   it('says when there are no confirmed receipts', () => {
     renderWithProviders(
       <MemoryRouter>
-        <ConfirmedReceiptsList receipts={[]} reviewHref={href} />
+        <ConfirmedReceiptsList receipts={[]} currentUserId={me} reviewHref={href} />
       </MemoryRouter>,
     );
 
     expect(screen.getByText(copy.confirmed.empty)).toBeInTheDocument();
+  });
+});
+
+describe('shared receipts (PD-190)', () => {
+  const joan = { id: 'u2', username: 'joan' };
+
+  it('says whose a shared receipt is, and through which lists it arrives', () => {
+    renderWithProviders(
+      <MemoryRouter>
+        <PendingReceiptsList
+          receipts={[
+            summary({ status: 'draft', owner: joan, lists: [{ id: 'l1', name: 'Casa' }] }),
+          ]}
+          currentUserId={me}
+          reviewHref={href}
+        />
+        <ConfirmedReceiptsList
+          receipts={[summary({ owner: joan })]}
+          currentUserId={me}
+          reviewHref={href}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      within(screen.getByRole('list', { name: copy.pending.title })).getByRole('listitem'),
+    ).toHaveTextContent(
+      copy.shared.byThrough.replace('{{username}}', 'joan').replace('{{lists}}', 'Casa'),
+    );
+    expect(
+      within(screen.getByRole('list', { name: copy.confirmed.title })).getByRole('listitem'),
+    ).toHaveTextContent(copy.shared.by.replace('{{username}}', 'joan'));
+  });
+
+  it("does not name the owner of the user's own receipts, even when linked to a list", () => {
+    renderWithProviders(
+      <MemoryRouter>
+        <ConfirmedReceiptsList
+          receipts={[summary({ lists: [{ id: 'l1', name: 'Casa' }] })]}
+          currentUserId={me}
+          reviewHref={href}
+        />
+      </MemoryRouter>,
+    );
+
+    const item = within(screen.getByRole('list', { name: copy.confirmed.title })).getByRole(
+      'listitem',
+    );
+    expect(item).not.toHaveTextContent('maria');
+    expect(item).not.toHaveTextContent('Casa');
   });
 });
 

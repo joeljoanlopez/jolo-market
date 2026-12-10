@@ -88,30 +88,6 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
-    public function the_list_urls_of_e10_still_edit_a_receipt(): void
-    {
-        $this->actAs('maria');
-        $id = $this->uploadedDraft();
-        $this->actAs('joan');
-        $base = '/api/lists/'.self::LIST.'/receipts/'.$id;
-
-        $this->send('PATCH', $base, ['date' => '2026-11-14', 'totalCents' => 100]);
-        self::assertResponseStatusCodeSame(204);
-        $this->send('POST', $base.'/lines', ['kind' => 'discount', 'text' => 'DTO', 'amountCents' => 10]);
-        self::assertResponseStatusCodeSame(201);
-        $line = $this->json()['id'];
-        self::assertIsString($line);
-        $this->send('PATCH', $base.'/lines/'.$line, ['text' => 'DESCUENTO', 'amountCents' => 20]);
-        self::assertResponseStatusCodeSame(204);
-        $this->send('DELETE', $base.'/lines/'.$line);
-        self::assertResponseStatusCodeSame(204);
-        $this->send('POST', $base.'/confirm');
-        self::assertResponseStatusCodeSame(204);
-
-        self::assertSame(ReceiptStatus::CONFIRMED, $this->storedReceipt($id)?->status());
-    }
-
-    #[Test]
     public function the_owner_deletes_a_receipt_with_its_photo(): void
     {
         $this->actAs('maria');
@@ -136,8 +112,6 @@ final class EditReceiptApiTest extends ReceiptsApiTestCase
         $this->actAs('joan');
 
         $this->send('DELETE', '/api/receipts/'.$id);
-        $this->assertProblem(404);
-        $this->send('DELETE', '/api/lists/'.self::LIST.'/receipts/'.$id);
         $this->assertProblem(404);
 
         self::assertNotNull($this->storedReceipt($id));

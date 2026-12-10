@@ -7,14 +7,20 @@ import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import type { ReceiptSummary } from '../../domain/receipt';
+import { ReceiptOwnerNote } from './ReceiptOwnerNote';
 
 interface PendingReceiptsListProps {
   receipts: ReceiptSummary[];
+  currentUserId: string | null;
   reviewHref: (receiptId: string) => string;
 }
 
 /** Receipts still being read, and drafts waiting for review; they do not count as spending (PD-70). */
-export function PendingReceiptsList({ receipts, reviewHref }: PendingReceiptsListProps) {
+export function PendingReceiptsList({
+  receipts,
+  currentUserId,
+  reviewHref,
+}: PendingReceiptsListProps) {
   const { t } = useTranslation();
   const titleId = useId();
 
@@ -46,16 +52,14 @@ export function PendingReceiptsList({ receipts, reviewHref }: PendingReceiptsLis
                   ? t('receipts.pending.reading')
                   : t('receipts.pending.draft')}
               </Text>
+              <ReceiptOwnerNote receipt={receipt} currentUserId={currentUserId} />
             </div>
             <Link
               to={reviewHref(receipt.id)}
               className="font-sans text-sm font-medium text-primary underline"
-              aria-label={t('receipts.pending.review', {
-                supermarket: receipt.supermarketName,
-                username: receipt.uploader.username,
-              })}
+              aria-label={t('receipts.pending.review', { supermarket: receipt.supermarketName })}
             >
-              {receipt.uploader.username}
+              {t('receipts.pending.reviewAction')}
             </Link>
           </Card>
         ))}

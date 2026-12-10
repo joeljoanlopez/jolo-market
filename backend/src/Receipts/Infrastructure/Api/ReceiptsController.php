@@ -74,29 +74,6 @@ final readonly class ReceiptsController
         return new JsonResponse(['id' => ($this->joinReceipt)(new JoinReceiptCommand($actor->getUserIdentifier(), $shareToken))]);
     }
 
-    #[Route('/api/lists/{id}/receipts', name: 'api_lists_receipts_list', methods: ['GET'])]
-    public function listReceipts(#[CurrentUser] UserInterface $actor, string $id): JsonResponse
-    {
-        $receipts = ReceiptJson::receipts(($this->myReceipts)(new GetMyReceiptsQuery($actor->getUserIdentifier(), $id)));
-
-        return new JsonResponse([
-            'pending' => array_map(ReceiptJson::withUploader(...), $receipts['pending']),
-            'confirmed' => array_map(ReceiptJson::withUploader(...), $receipts['confirmed']),
-        ]);
-    }
-
-    #[Route('/api/lists/{id}/spending', name: 'api_lists_spending', methods: ['GET'])]
-    public function listSpending(#[CurrentUser] UserInterface $actor, string $id): JsonResponse
-    {
-        return new JsonResponse(ReceiptJson::spending(($this->spending)(new GetSpendingQuery($actor->getUserIdentifier(), $id))));
-    }
-
-    #[Route('/api/lists/{id}/receipts', name: 'api_lists_receipts_upload', methods: ['POST'])]
-    public function listUpload(#[CurrentUser] UserInterface $actor, string $id, Request $request): JsonResponse
-    {
-        return $this->uploaded($actor, $request, $id);
-    }
-
     private function uploaded(UserInterface $actor, Request $request, ?string $listId): JsonResponse
     {
         $receiptId = ($this->uploadReceipt)(new UploadReceiptCommand(

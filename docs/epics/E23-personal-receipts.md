@@ -4,7 +4,7 @@
 
 Delivered in two pull requests (PD-191): phase A is the backend, the migration and the API (E23.1 to E23.16), phase B the frontend, the end-to-end journey and the remaining docs (E23.17 to E23.29).
 
-Related decisions: PD-15, PD-36, PD-43, PD-64, PD-65, PD-67, PD-68, PD-129, PD-130, PD-136, PD-137, PD-139, PD-163, PD-170, PD-172, PD-173, PD-179, PD-182, PD-183, PD-184, PD-185, PD-186, PD-187, PD-188, PD-189, PD-190, PD-191, PD-192. PD-63 is replaced and PD-70 amended. Open questions: none.
+Related decisions: PD-15, PD-36, PD-43, PD-64, PD-65, PD-67, PD-68, PD-129, PD-130, PD-136, PD-137, PD-139, PD-163, PD-170, PD-172, PD-173, PD-179, PD-182, PD-183, PD-184, PD-185, PD-186, PD-187, PD-188, PD-189, PD-190, PD-191, PD-192, PD-193, PD-194. PD-63 is replaced and PD-70 amended. Open questions: none.
 
 ## Acceptance criteria
 
@@ -54,22 +54,22 @@ The `Receipts` context stops depending on a list for ownership. Like `Recipes` (
 
 ### Frontend
 
-- [ ] E23.17 Update the `receipts` feature's domain and infrastructure: the receipt has an owner, a role and, for the owner, a share token, recipients and linked lists; the summaries carry the owner and the lists; `receiptsApi` calls the new `/api/receipts…` endpoints of E23.16. Test the mapping of each DTO.
-- [ ] E23.18 Add the application hooks: `useMyReceipts(listId?)` (polls every 5 s while a receipt is being read, PD-190), `useSpending(listId?)`, `useUploadReceipt` with the optional list, and the sharing, linking, leaving, duplicating and deleting mutations. Test with a fake `ReceiptsApi`.
-- [ ] E23.19 Add "Tickets" as the third entry of the `BottomNav` and `TopNav` with a receipt icon, and mark it on `/receipts`, `/receipts/:id` and `/receipts/join/:token` in `app/navigation.ts` (PD-188). Test both bars and the marking.
-- [ ] E23.20 Add `ReceiptsPageContainer` at `/receipts`: an upload button that reveals `UploadReceiptForm`, then "Por revisar" and "Confirmados" (reusing `PendingReceiptsList` and `ConfirmedReceiptsList`, with the owner and the list on shared rows) and `MonthlySpending` of the personal spending; an empty state when there are none (PD-190, PD-185). Test it.
-- [ ] E23.21 Make `/receipts?list=<listId>` show only that list's receipts and its spending, with the list name and a "Ver todos mis tickets" link, and link an upload to that list; a list the user is not in shows a not-found state (PD-189). Test it.
-- [ ] E23.22 Move `ReceiptPageContainer` to `/receipts/:receiptId`: the review works as before for everyone with access; the owner also gets the share link, the recipients panel and the linked lists (a toggle per list they are in), like the recipe page; a recipient gets "Dejar de seguir"; everyone gets "Duplicar", which opens the copy; only the owner gets "Eliminar" (PD-182 to PD-184, PD-186). Reuse the recipe components where they fit, moving them to `shared/ui` when two features use them. Test what each role sees and does.
-- [ ] E23.23 Add `ReceiptJoinPageContainer` at `/receipts/join/:token`: it joins and opens the receipt, or shows the not-found state for an unknown link (PD-182). Test it.
-- [ ] E23.24 Replace the receipts section of the list page's side panel (`ListReceiptsContainer` in `renderListExtras`) with a "Tickets" link to `/receipts?list=<listId>`, next to "Recetas" (PD-189, PD-173). Test it.
-- [ ] E23.25 Redirect `/lists/:listId/receipts/:receiptId` to `/receipts/:receiptId` (PD-188). Test it.
-- [ ] E23.26 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
-- [ ] E23.27 Remove the `/api/lists/{id}/receipts…` routes kept by E23.16, and the frontend code nothing uses any more (PD-191).
+- [x] E23.17 Update the `receipts` feature's domain and infrastructure: the receipt has an owner, a role and, for the owner, a share token, recipients and linked lists; the summaries carry the owner and the lists; `receiptsApi` calls the new `/api/receipts…` endpoints of E23.16. Test the mapping of each DTO.
+- [x] E23.18 Add the application hooks: `useMyReceipts(listId?)` (polls every 5 s while a receipt is being read, PD-190), `useSpending(listId?)`, `useUploadReceipt` with the optional list, and the sharing, linking, leaving, duplicating and deleting mutations. Test with a fake `ReceiptsApi`.
+- [x] E23.19 Add "Tickets" as the third entry of the `BottomNav` and `TopNav` with a receipt icon, and mark it on `/receipts`, `/receipts/:id` and `/receipts/join/:token` in `app/navigation.ts` (PD-188). Test both bars and the marking.
+- [x] E23.20 Add `ReceiptsPageContainer` at `/receipts`: an upload button that reveals `UploadReceiptForm`, then "Por revisar" and "Confirmados" (reusing `PendingReceiptsList` and `ConfirmedReceiptsList`, with the owner and the list on shared rows) and `MonthlySpending` of the personal spending; an empty state when there are none (PD-190, PD-185). After an upload the user stays on the page and the receipt shows as "Leyendo…" (PD-193). Test it.
+- [x] E23.21 Make `/receipts?list=<listId>` show only that list's receipts and its spending, with the list name and a "Ver todos mis tickets" link, and link an upload to that list; a list the user is not in shows a not-found state (PD-189). Test it.
+- [x] E23.22 Move `ReceiptPageContainer` to `/receipts/:receiptId`: the review works as before for everyone with access; the owner also gets the share link, the recipients panel and the linked lists (a toggle per list they are in), like the recipe page; a recipient gets "Dejar de seguir"; everyone gets "Duplicar", which opens the copy; only the owner gets "Eliminar" (PD-182 to PD-184, PD-186). Reuse the recipe components where they fit, moving them to `shared/ui` when two features use them. Test what each role sees and does.
+- [x] E23.23 Add `ReceiptJoinPageContainer` at `/receipts/join/:token`: it joins and opens the receipt, or shows the not-found state for an unknown link (PD-182). Test it.
+- [x] E23.24 Replace the receipts section of the list page's side panel (`ListReceiptsContainer` in `renderListExtras`) with a "Tickets" link to `/receipts?list=<listId>`, next to "Recetas" (PD-189, PD-173). Test it.
+- [x] E23.25 Redirect `/lists/:listId/receipts/:receiptId` to `/receipts/:receiptId` (PD-188). Test it.
+- [x] E23.26 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8), and say "ticket" instead of "tique" in every receipts text (PD-194).
+- [x] E23.27 Remove the `/api/lists/{id}/receipts…` routes kept by E23.16, and the frontend code nothing uses any more (PD-191).
 
 ### End to end
 
-- [ ] E23.28 Rewrite `frontend/e2e/receipts.spec.ts`: a user uploads a receipt from `/receipts`, reviews and confirms it and sees the spending; links it to a list, and a member of that list finds it through the list's "Tickets" link, edits it and duplicates it, and the copy opens; a second user opens the share link and sees it; the owner unlinks it and the member loses it; a user with no access gets the not-found state; a receipt uploaded from `/receipts?list=` shows in that list (PD-182 to PD-189).
+- [x] E23.28 Rewrite `frontend/e2e/receipts.spec.ts`: a user uploads a receipt from `/receipts`, reviews and confirms it and sees the spending; links it to a list, and a member of that list finds it through the list's "Tickets" link, edits it and duplicates it, and the copy opens; a second user opens the share link and sees it; the owner unlinks it and the member loses it; a user with no access gets the not-found state; a receipt uploaded from `/receipts?list=` shows in that list (PD-182 to PD-189).
 
 ### Docs
 
-- [ ] E23.29 Update `docs/architecture.md` (frontend structure, key flow 6, the navigation in `AppShell`) and the README (the feature). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E23 to `Done` in `docs/epics/README.md`.
+- [x] E23.29 Update `docs/architecture.md` (frontend structure, key flow 6, the navigation in `AppShell`) and the README (the feature). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E23 to `Done` in `docs/epics/README.md`.
