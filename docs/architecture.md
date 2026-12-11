@@ -276,7 +276,7 @@ Pinned in [E0](epics/E0-foundation.md) to the latest stable patch, checked on 20
 | Composer | 2.11.1 | `docker/php/Dockerfile` | [getcomposer.org](https://getcomposer.org/download/) |
 | Xdebug (optional) | 3.5.3 | `docker/php/Dockerfile` | [pecl.php.net](https://pecl.php.net/package/xdebug) |
 | Tesseract (receipt OCR, `spa` and `cat` data) | 5.5.2 (Alpine package `5.5.2-r0`, pinned on 2026-11-30, E10.17) | `TESSERACT_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=tesseract-ocr) |
-| ImageMagick (receipt photo preparation) | 7.1.2-36 (Alpine package `7.1.2.36-r0`, pinned on 2026-12-04: Alpine dropped `7.1.2.35-r0`) | `IMAGEMAGICK_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=imagemagick) |
+| ImageMagick (receipt photo preparation) | 7.1.2-37 (Alpine package `7.1.2.37-r0`, pinned on 2026-12-11: Alpine dropped `7.1.2.36-r0`) | `IMAGEMAGICK_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=imagemagick) |
 | Typesense | 30.2 (pinned on 2026-11-27, E16) | `compose.yaml`, `compose.prod.yaml` | [Docker Hub](https://hub.docker.com/r/typesense/typesense/tags) (31.0 is still a release candidate) |
 
 | Node.js | 26.13.0 LTS ("Lithium") | `frontend/.nvmrc`, `engines` in `frontend/package.json` | [nodejs.org](https://nodejs.org/en/about/previous-releases) |
