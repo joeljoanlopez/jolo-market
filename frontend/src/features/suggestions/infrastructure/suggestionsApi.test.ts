@@ -20,6 +20,7 @@ const mineJson = {
   issueNumber: 42,
   issueUrl: 'https://github.com/acme/market/issues/42',
   status: 'open',
+  rewriteStatus: 'failed',
 };
 
 const issueJson = {
@@ -30,6 +31,8 @@ const issueJson = {
   createdAt: '2026-12-01T09:30:00+00:00',
   issueUrl: 'https://github.com/acme/market/issues/7',
   author: null,
+  suggestionId: null,
+  rewriteStatus: null,
 };
 
 function problem(status: number) {
@@ -108,13 +111,52 @@ describe('suggestionsApi', () => {
     await expect(api.mine()).rejects.toBeInstanceOf(UnexpectedResponseError);
   });
 
+  it('rejects a suggestion with an unknown rewrite status', async () => {
+    server.use(
+      http.get(suggestionsPath, () =>
+        HttpResponse.json({ items: [{ ...mineJson, rewriteStatus: 'done' }] }),
+      ),
+    );
+
+    await expect(api.mine()).rejects.toBeInstanceOf(UnexpectedResponseError);
+  });
+
+  it('asks to retry the rewrite of a suggestion (PD-226)', async () => {
+    let path = '';
+    server.use(
+      http.post(`${suggestionsPath}/:id/retry`, ({ request }) => {
+        path = new URL(request.url).pathname;
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+
+    await expect(api.retry('s1')).resolves.toBeUndefined();
+    expect(path).toBe('/api/suggestions/s1/retry');
+  });
+
+  it('rejects the retry with the API error when it cannot be queued (PD-230)', async () => {
+    server.use(http.post(`${suggestionsPath}/:id/retry`, () => problem(502)));
+
+    await expect(api.retry('s1')).rejects.toBeInstanceOf(ServerError);
+  });
+
   it('reads a page of the repository suggestion issues for admins', async () => {
     let search = '';
     server.use(
       http.get(adminPath, ({ request }) => {
         search = new URL(request.url).search;
         return HttpResponse.json({
-          items: [issueJson, { ...issueJson, number: 8, type: 'bug', author: 'maria' }],
+          items: [
+            issueJson,
+            {
+              ...issueJson,
+              number: 8,
+              type: 'bug',
+              author: 'maria',
+              suggestionId: 's8',
+              rewriteStatus: 'rewriting',
+            },
+          ],
           hasMore: true,
         });
       }),
@@ -128,6 +170,8 @@ describe('suggestionsApi', () => {
           number: 8,
           type: 'bug',
           author: 'maria',
+          suggestionId: 's8',
+          rewriteStatus: 'rewriting',
           createdAt: new Date(issueJson.createdAt),
         },
       ],

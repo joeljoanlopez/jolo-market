@@ -17,6 +17,8 @@ const fromApp: SuggestionIssue = {
   createdAt: new Date('2026-12-11T10:00:00Z'),
   issueUrl: 'https://github.com/acme/market/issues/9',
   author: 'maria',
+  suggestionId: 's9',
+  rewriteStatus: 'rewritten',
 };
 
 const byHand: SuggestionIssue = {
@@ -25,6 +27,8 @@ const byHand: SuggestionIssue = {
   title: 'Idea abierta a mano',
   type: null,
   author: null,
+  suggestionId: null,
+  rewriteStatus: null,
   issueUrl: 'https://github.com/acme/market/issues/3',
 };
 

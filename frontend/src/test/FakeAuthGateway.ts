@@ -10,7 +10,11 @@ import {
 } from '@/shared/http/errors';
 
 /** Suggestions are not configured unless a test turns them on (PD-205). */
-const withoutSuggestions = { suggestionsEnabled: false, voiceNotesEnabled: false } as const;
+const withoutSuggestions = {
+  suggestionsEnabled: false,
+  voiceNotesEnabled: false,
+  issueRewriteEnabled: false,
+} as const;
 
 export const maria: CurrentUser = {
   id: 'user-maria',
@@ -25,9 +29,20 @@ export const admin: CurrentUser = {
   ...withoutSuggestions,
 };
 
-/** The same user in a session where suggestions, and optionally voice notes, are configured. */
-export function withSuggestions(user: CurrentUser, { voiceNotes = false } = {}): CurrentUser {
-  return { ...user, suggestionsEnabled: true, voiceNotesEnabled: voiceNotes };
+/**
+ * The same user in a session where suggestions, and optionally voice notes and the issue AI, are
+ * configured.
+ */
+export function withSuggestions(
+  user: CurrentUser,
+  { voiceNotes = false, issueRewrite = false } = {},
+): CurrentUser {
+  return {
+    ...user,
+    suggestionsEnabled: true,
+    voiceNotesEnabled: voiceNotes,
+    issueRewriteEnabled: issueRewrite,
+  };
 }
 
 export const FAKE_PASSWORD = 'Correct-horse-1';

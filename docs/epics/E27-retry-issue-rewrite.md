@@ -40,7 +40,7 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 
 ### Frontend (domain and infrastructure)
 
-- [ ] E27.10 Add `rewriteStatus` to the suggestion types and to the client (`SuggestionsApi`): map it from both listings, add `retry(id)` and read `issueRewriteEnabled` from the session (PD-226, PD-227).
+- [x] E27.10 Add `rewriteStatus` to the suggestion types and to the client (`SuggestionsApi`): map it from both listings, add `retry(id)` and read `issueRewriteEnabled` from the session (PD-226, PD-227).
 
 ### Frontend (UI)
 

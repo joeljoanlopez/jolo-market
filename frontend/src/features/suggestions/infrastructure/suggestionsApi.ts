@@ -7,6 +7,7 @@ import {
   type IssueState,
   type IssueStatus,
   type MySuggestion,
+  rewriteStatuses,
   type SuggestionIssue,
   type SuggestionType,
 } from '../domain/suggestion';
@@ -30,6 +31,10 @@ export function createSuggestionsApi(http: HttpClient): SuggestionsApi {
     async mine(options) {
       const json = object(await http.get('/api/suggestions', options), 'suggestions');
       return array(json.items, 'suggestions.items').map(toMySuggestion);
+    },
+
+    async retry(suggestionId) {
+      await http.post(`/api/suggestions/${encodeURIComponent(suggestionId)}/retry`);
     },
 
     async all(state, page, options) {
@@ -71,6 +76,7 @@ function toMySuggestion(value: unknown): MySuggestion {
     issueNumber: number(json.issueNumber, 'suggestion.issueNumber'),
     issueUrl: string(json.issueUrl, 'suggestion.issueUrl'),
     status: oneOf<IssueStatus>(json.status, ['open', 'closed', 'unknown'], 'suggestion.status'),
+    rewriteStatus: oneOf(json.rewriteStatus, rewriteStatuses, 'suggestion.rewriteStatus'),
   };
 }
 
@@ -84,6 +90,12 @@ function toSuggestionIssue(value: unknown): SuggestionIssue {
     createdAt: date(json.createdAt, 'issue.createdAt'),
     issueUrl: string(json.issueUrl, 'issue.issueUrl'),
     author: json.author === null ? null : string(json.author, 'issue.author'),
+    suggestionId:
+      json.suggestionId === null ? null : string(json.suggestionId, 'issue.suggestionId'),
+    rewriteStatus:
+      json.rewriteStatus === null
+        ? null
+        : oneOf(json.rewriteStatus, rewriteStatuses, 'issue.rewriteStatus'),
   };
 }
 

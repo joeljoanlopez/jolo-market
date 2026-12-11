@@ -3,6 +3,7 @@ import type {
   IssueState,
   IssueStatus,
   MySuggestion,
+  RewriteStatus,
   SubmittedSuggestion,
   SuggestionIssue,
   SuggestionIssuePage,
@@ -21,6 +22,8 @@ export interface StoredIssue {
   status: IssueState;
   createdAt: Date;
   author: { id: string; username: string } | null;
+  /** The rewrite of an issue the app opened (PD-225); `null` for one opened by hand. */
+  rewriteStatus: RewriteStatus | null;
 }
 
 export function badGateway(): ServerError {
@@ -39,6 +42,9 @@ export class FakeSuggestionsApi implements SuggestionsApi {
   transcribeError: Error | null = null;
   mineError: Error | null = null;
   allError: Error | null = null;
+  retryError: Error | null = null;
+  /** Every suggestion retried, in order (PD-226). */
+  readonly retried: string[] = [];
   /** When true, "Mis sugerencias" comes back without status, as when GitHub fails (PD-211). */
   statusUnknown = false;
   /** What the transcription AI hears. */
@@ -60,6 +66,7 @@ export class FakeSuggestionsApi implements SuggestionsApi {
       status: 'open',
       createdAt: this.tick(),
       author: null,
+      rewriteStatus: null,
       ...overrides,
     };
     this.issues.push(issue);
@@ -74,8 +81,9 @@ export class FakeSuggestionsApi implements SuggestionsApi {
     const issue = this.openByHand(Array.from(text.trim()).slice(0, 80).join(''), {
       type,
       author: this.actor,
+      rewriteStatus: 'rewriting',
     });
-    return Promise.resolve({ id: `suggestion-${String(issue.number)}`, issueUrl: urlOf(issue) });
+    return Promise.resolve({ id: idOf(issue), issueUrl: urlOf(issue) });
   }
 
   transcribe(audio: Blob): Promise<string> {
@@ -93,13 +101,14 @@ export class FakeSuggestionsApi implements SuggestionsApi {
       this.newestFirst()
         .filter((issue) => issue.author?.id === this.actor.id)
         .map((issue) => ({
-          id: `suggestion-${String(issue.number)}`,
+          id: idOf(issue),
           title: issue.title,
           type: issue.type,
           createdAt: issue.createdAt,
           issueNumber: issue.number,
           issueUrl: urlOf(issue),
           status: this.statusUnknown ? ('unknown' satisfies IssueStatus) : issue.status,
+          rewriteStatus: issue.rewriteStatus ?? 'failed',
         })),
     );
   }
@@ -120,8 +129,23 @@ export class FakeSuggestionsApi implements SuggestionsApi {
         createdAt: issue.createdAt,
         issueUrl: urlOf(issue),
         author: issue.author?.username ?? null,
+        suggestionId: issue.author === null ? null : idOf(issue),
+        rewriteStatus: issue.author === null ? null : (issue.rewriteStatus ?? 'failed'),
       }));
     return Promise.resolve({ items, hasMore: matching.length > page * PAGE_SIZE });
+  }
+
+  /** The issue AI is asked again: the suggestion is rewriting (PD-226). */
+  retry(suggestionId: string): Promise<void> {
+    if (this.retryError !== null) {
+      return Promise.reject(this.retryError);
+    }
+    this.retried.push(suggestionId);
+    const issue = this.issues.find((stored) => idOf(stored) === suggestionId);
+    if (issue !== undefined) {
+      issue.rewriteStatus = 'rewriting';
+    }
+    return Promise.resolve();
   }
 
   private newestFirst(): StoredIssue[] {
@@ -140,4 +164,8 @@ export class FakeSuggestionsApi implements SuggestionsApi {
 
 function urlOf(issue: StoredIssue): string {
   return `${REPOSITORY}/${String(issue.number)}`;
+}
+
+function idOf(issue: StoredIssue): string {
+  return `suggestion-${String(issue.number)}`;
 }

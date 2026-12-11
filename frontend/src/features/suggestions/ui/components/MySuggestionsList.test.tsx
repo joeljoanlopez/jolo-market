@@ -17,6 +17,7 @@ const feature: MySuggestion = {
   issueNumber: 2,
   issueUrl: 'https://github.com/acme/market/issues/2',
   status: 'open',
+  rewriteStatus: 'rewritten',
 };
 
 const untyped: MySuggestion = {

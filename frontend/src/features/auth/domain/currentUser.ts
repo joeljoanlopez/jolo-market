@@ -9,6 +9,8 @@ export interface CurrentUser {
   suggestionsEnabled: boolean;
   /** The transcription AI is configured too, so the form can record voice notes (PD-207). */
   voiceNotesEnabled: boolean;
+  /** The issue AI is configured too, so suggestions show their rewrite and "Reintentar" (PD-227). */
+  issueRewriteEnabled: boolean;
 }
 
 export function isAdmin(user: CurrentUser): boolean {

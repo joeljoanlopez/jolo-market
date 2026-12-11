@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   appendTranscription,
+  canRetryRewrite,
   canSendSuggestion,
   formatRecordingTime,
   formatSuggestionDate,
@@ -61,5 +62,22 @@ describe('formatRecordingTime', () => {
 describe('formatSuggestionDate', () => {
   it('shows the day in Madrid', () => {
     expect(formatSuggestionDate(new Date('2026-12-11T23:30:00Z'))).toBe('12/12/2026');
+  });
+});
+
+describe('canRetryRewrite', () => {
+  it('is true for an active suggestion whose rewrite failed (PD-226)', () => {
+    expect(canRetryRewrite('open', 'failed')).toBe(true);
+  });
+
+  it('is false for a closed issue or one whose status GitHub did not say', () => {
+    expect(canRetryRewrite('closed', 'failed')).toBe(false);
+    expect(canRetryRewrite('unknown', 'failed')).toBe(false);
+  });
+
+  it('is false while rewriting, once rewritten and without a stored suggestion', () => {
+    expect(canRetryRewrite('open', 'rewriting')).toBe(false);
+    expect(canRetryRewrite('open', 'rewritten')).toBe(false);
+    expect(canRetryRewrite('open', null)).toBe(false);
   });
 });

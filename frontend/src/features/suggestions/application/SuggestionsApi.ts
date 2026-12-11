@@ -22,6 +22,11 @@ export interface SuggestionsApi {
   transcribe(audio: Blob): Promise<string>;
   /** The user's own suggestions, newest first, with the live issue status (PD-211). */
   mine(options?: CallOptions): Promise<MySuggestion[]>;
+  /**
+   * Asks the issue AI again for an active, failed suggestion of the user, or any for an admin
+   * (PD-226). Rejects with `ServerError` when it cannot be queued (PD-230).
+   */
+  retry(suggestionId: string): Promise<void>;
   /** Admins only: one page of 30 of the repository's suggestion issues (PD-212). */
   all(state: IssueState, page: number, options?: CallOptions): Promise<SuggestionIssuePage>;
 }

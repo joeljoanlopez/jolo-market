@@ -94,6 +94,7 @@ function toCurrentUser(body: unknown): CurrentUser {
     role: json.role as Role,
     suggestionsEnabled: boolean(json.suggestionsEnabled, 'user.suggestionsEnabled'),
     voiceNotesEnabled: boolean(json.voiceNotesEnabled, 'user.voiceNotesEnabled'),
+    issueRewriteEnabled: boolean(json.issueRewriteEnabled, 'user.issueRewriteEnabled'),
   };
 }
 
