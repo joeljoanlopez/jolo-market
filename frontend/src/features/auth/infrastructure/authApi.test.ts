@@ -16,7 +16,13 @@ import { createAuthApi } from './authApi';
 const baseUrl = 'http://localhost';
 const api = createAuthApi(createHttpClient({ baseUrl }));
 
-const mariaJson = { id: '0192f3a4-7b1c-7d2e-8f30-000000000001', username: 'maria', role: 'USER' };
+const mariaJson = {
+  id: '0192f3a4-7b1c-7d2e-8f30-000000000001',
+  username: 'maria',
+  role: 'USER',
+  suggestionsEnabled: false,
+  voiceNotesEnabled: false,
+};
 
 function problem(status: number, title: string) {
   return HttpResponse.json(
@@ -31,6 +37,27 @@ describe('authApi', () => {
       server.use(http.get(`${baseUrl}/api/auth/me`, () => HttpResponse.json(mariaJson)));
 
       await expect(api.getCurrentUser()).resolves.toEqual(mariaJson);
+    });
+
+    it('reads whether suggestions and voice notes are enabled (PD-205, PD-207)', async () => {
+      server.use(
+        http.get(`${baseUrl}/api/auth/me`, () =>
+          HttpResponse.json({ ...mariaJson, suggestionsEnabled: true, voiceNotesEnabled: true }),
+        ),
+      );
+
+      await expect(api.getCurrentUser()).resolves.toMatchObject({
+        suggestionsEnabled: true,
+        voiceNotesEnabled: true,
+      });
+    });
+
+    it('rejects a session without the suggestion flags', async () => {
+      const withoutFlag: Partial<typeof mariaJson> = { ...mariaJson };
+      delete withoutFlag.suggestionsEnabled;
+      server.use(http.get(`${baseUrl}/api/auth/me`, () => HttpResponse.json(withoutFlag)));
+
+      await expect(api.getCurrentUser()).rejects.toBeInstanceOf(UnexpectedResponseError);
     });
 
     it('returns null when the session is not fully authenticated', async () => {

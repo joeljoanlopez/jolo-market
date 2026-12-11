@@ -19,6 +19,9 @@ import { createReceiptsApi } from '@/features/receipts/infrastructure/receiptsAp
 import type { ShoppingLists } from '@/features/shopping-list/application/ShoppingLists';
 import { ShoppingListsContext } from '@/features/shopping-list/application/shoppingListsContext';
 import { createShoppingListApi } from '@/features/shopping-list/infrastructure/shoppingListApi';
+import type { SuggestionsApi } from '@/features/suggestions/application/SuggestionsApi';
+import { SuggestionsApiContext } from '@/features/suggestions/application/suggestionsApiContext';
+import { createSuggestionsApi } from '@/features/suggestions/infrastructure/suggestionsApi';
 import type { SystemColorScheme } from '@/features/theme/application/SystemColorScheme';
 import { ThemePreferenceProvider } from '@/features/theme/application/ThemePreferenceProvider';
 import type { ThemePreferenceStore } from '@/features/theme/application/ThemePreferenceStore';
@@ -42,6 +45,8 @@ interface AppProps {
   receipts?: ReceiptsApi;
   /** Defaults to the API client on this origin; tests pass a fake. */
   recipes?: Recipes;
+  /** Defaults to the API client on this origin; tests pass a fake. */
+  suggestions?: SuggestionsApi;
   /** Defaults to this browser's localStorage; tests pass an in-memory store. */
   themePreferenceStore?: ThemePreferenceStore;
   /** Defaults to the browser's prefers-color-scheme; tests pass a fake. */
@@ -61,6 +66,7 @@ export function App({
   shoppingLists,
   receipts,
   recipes,
+  suggestions,
   themePreferenceStore,
   systemColorScheme,
   viewport,
@@ -74,6 +80,10 @@ export function App({
   );
   const [recipesApi] = useState(
     () => recipes ?? createRecipesApi(createHttpClient({ baseUrl: window.location.origin })),
+  );
+  const [suggestionsApi] = useState(
+    () =>
+      suggestions ?? createSuggestionsApi(createHttpClient({ baseUrl: window.location.origin })),
   );
   const [themeStore] = useState(
     () => themePreferenceStore ?? createLocalStorageThemePreferenceStore(),
@@ -90,11 +100,13 @@ export function App({
               <ShoppingListsContext value={lists}>
                 <ReceiptsApiContext value={receiptsApi}>
                   <RecipesContext value={recipesApi}>
-                    <ThemePreferenceProvider store={themeStore} systemColorScheme={systemScheme}>
-                      <ViewportContext value={browserViewport}>
-                        <RouterProvider router={router} />
-                      </ViewportContext>
-                    </ThemePreferenceProvider>
+                    <SuggestionsApiContext value={suggestionsApi}>
+                      <ThemePreferenceProvider store={themeStore} systemColorScheme={systemScheme}>
+                        <ViewportContext value={browserViewport}>
+                          <RouterProvider router={router} />
+                        </ViewportContext>
+                      </ThemePreferenceProvider>
+                    </SuggestionsApiContext>
                   </RecipesContext>
                 </ReceiptsApiContext>
               </ShoppingListsContext>

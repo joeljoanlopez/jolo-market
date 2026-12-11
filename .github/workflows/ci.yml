@@ -138,11 +138,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # compose.e2e.yaml adds fake-services, the fake GitHub and AIs of the suggestion journey (PD-213).
       - name: Prepare the Compose environment
         run: |
           cp .env.example .env
           echo "UID=$(id -u)" >> .env
           echo "GID=$(id -g)" >> .env
+          echo "COMPOSE_FILE=compose.yaml:compose.e2e.yaml" >> .env
 
       # Before the stack starts: otherwise Docker creates frontend/node_modules as root.
       - uses: actions/setup-node@v7
@@ -163,6 +165,7 @@ jobs:
           key: composer-${{ hashFiles('backend/composer.lock') }}
           restore-keys: composer-
 
+      # php waits for fake-services to be healthy.
       - name: Start the stack
         run: |
           docker compose up -d --build --wait php mysql typesense

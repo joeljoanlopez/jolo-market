@@ -4,7 +4,7 @@
 
 Delivered in two pull requests (PD-213): phase A is the backend, the API and their docs (E25.1 to E25.13), phase B is the frontend, the end-to-end journey and the remaining docs (E25.14 to E25.22).
 
-Related decisions: PD-8, PD-15, PD-61, PD-88, PD-113, PD-155, PD-204, PD-205, PD-206, PD-207, PD-208, PD-209, PD-210, PD-211, PD-212, PD-213, PD-214, PD-215. Open questions: none.
+Related decisions: PD-8, PD-15, PD-61, PD-88, PD-113, PD-155, PD-204, PD-205, PD-206, PD-207, PD-208, PD-209, PD-210, PD-211, PD-212, PD-213, PD-214, PD-215, PD-216, PD-217, PD-218. Open questions: none.
 
 ## Acceptance criteria
 
@@ -58,21 +58,22 @@ The feature is a new `Suggestions` bounded context. It reaches Identity only thr
 
 ### Frontend (domain and infrastructure)
 
-- [ ] E25.14 Add `features/suggestions` with its domain types (suggestion, type or none, status `open`/`closed`/`unknown`, admin issue row) and the client (`submit`, `transcribe`, `mine`, `all`) mapping the API DTOs, with in-memory fakes. Read `suggestionsEnabled` and `voiceNotesEnabled` from the session.
+- [x] E25.14 Add `features/suggestions` with its domain types (suggestion, type or none, status `open`/`closed`/`unknown`, admin issue row) and the client (`submit`, `transcribe`, `mine`, `all`) mapping the API DTOs, with in-memory fakes. Read `suggestionsEnabled` and `voiceNotesEnabled` from the session.
 
 ### Frontend (UI)
 
-- [ ] E25.15 Add "Sugerencias" to the user menu (`UserMenu`) only when `suggestionsEnabled` (PD-205, PD-211), and the `/suggestions` route (not found when disabled). `/suggestions` marks no navigation entry.
-- [ ] E25.16 Add the suggestion form (presentational `SuggestionForm`, container with state): text area with the counter and the 10–5000 rule, a type selector with "Que lo decida la IA" (default), "Nueva funcionalidad", "Cambio" and "Bug", and "Enviar". On success it clears and the new suggestion shows in the list. On `502` it shows "No se ha podido enviar la sugerencia. Inténtalo de nuevo." and keeps the text and type (PD-208).
-- [ ] E25.17 Add the voice note (PD-206, PD-207, PD-209): a microphone button, only when `voiceNotesEnabled` and the browser supports `MediaRecorder`, that records with a visible timer and a stop button, stops by itself at 3 minutes, uploads the audio, and appends the transcription to the field (a space between, cut at 5000) while showing "Transcribiendo…". On failure or permission denied it shows an error and keeps the text. The audio is dropped from memory after the upload. Test with a fake `MediaRecorder`.
-- [ ] E25.18 Add "Mis sugerencias" below the form (PD-211): title, type or "Sin tipo", date, an "Activa" / "Cerrada" badge (none when `unknown`) and a link to the issue, newest first, with an empty state.
-- [ ] E25.19 Add the administration navigation "Usuarios · Sugerencias" and the `/admin/suggestions` page behind the admin guard (PD-15, PD-212): the "Activas / Cerradas" filter (Activas by default), rows with title, type, status, date, author when known and link, pagination of 30 with "Más", and an error state when GitHub fails.
-- [ ] E25.20 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
+- [x] E25.15 Add "Sugerencias" to the user menu (`UserMenu`) only when `suggestionsEnabled` (PD-205, PD-211), and the `/suggestions` route (not found when disabled). `/suggestions` marks no navigation entry.
+- [x] E25.16 Add the suggestion form (presentational `SuggestionForm`, container with state): text area with the counter and the 10–5000 rule (PD-217), a type selector with "Que lo decida la IA" (default), "Nueva funcionalidad", "Cambio" and "Bug", and "Enviar". On success it clears, shows "Sugerencia enviada. ¡Gracias!" with a link to the issue (PD-216), and the new suggestion shows in the list. On `502` it shows "No se ha podido enviar la sugerencia. Inténtalo de nuevo." and keeps the text and type (PD-208).
+- [x] E25.17 Add the voice note (PD-206, PD-207, PD-209): a microphone button, only when `voiceNotesEnabled` and the browser supports `MediaRecorder`, that records with a visible timer and a stop button, stops by itself at 3 minutes, uploads the audio, and appends the transcription to the field (a space between, cut at 5000) while showing "Transcribiendo…". On failure or permission denied it shows an error and keeps the text. The audio is dropped from memory after the upload. Test with a fake `MediaRecorder`.
+- [x] E25.18 Add "Mis sugerencias" below the form (PD-211): title, type or "Sin tipo", date, an "Activa" / "Cerrada" badge (none when `unknown`) and a link to the issue, newest first, with an empty state.
+- [x] E25.19 Add the administration navigation "Usuarios · Sugerencias", shown only when `suggestionsEnabled` (PD-218), and the `/admin/suggestions` page behind the admin guard (PD-15, PD-212): the "Activas / Cerradas" filter (Activas by default), rows with title, type, status, date, author when known and link, pagination of 30 with "Más", and an error state when GitHub fails.
+- [x] E25.20 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
 ### End to end
 
-- [ ] E25.21 Add a fake HTTP service to `compose.e2e.yaml` that answers the GitHub issues endpoints (keeping the issues opened in memory, with one closed issue opened "by hand" preloaded), the transcription endpoint and the chat completions endpoint with canned answers, and point `SUGGESTIONS_GITHUB_*`, `TRANSCRIPTION_AI_*` and `ISSUE_AI_*` at it (PD-213). The issue AI rewrites issues in the worker (PD-214), so the journey must not depend on when that happens. Add `frontend/e2e/suggestions.spec.ts`: a user opens "Sugerencias" from the user menu, types a suggestion without choosing a type, sends it and sees it as "Activa" in "Mis sugerencias" with its issue link; an admin opens `/admin/suggestions`, sees it under Activas with its author, and sees the hand-opened issue under Cerradas without author; a `USER` gets the not-found page at `/admin/suggestions`. Voice recording stays covered by E25.17.
+- [x] E25.21 Add a fake HTTP service to `compose.e2e.yaml` that answers the GitHub issues endpoints (keeping the issues opened in memory, with one closed issue opened "by hand" preloaded), the transcription endpoint and the chat completions endpoint with canned answers, and point `SUGGESTIONS_GITHUB_*`, `TRANSCRIPTION_AI_*` and `ISSUE_AI_*` at it (PD-213). The issue AI rewrites issues in the worker (PD-214), so the journey must not depend on when that happens. Add `frontend/e2e/suggestions.spec.ts`: a user opens "Sugerencias" from the user menu, types a suggestion without choosing a type, sends it and sees it as "Activa" in "Mis sugerencias" with its issue link; an admin opens `/admin/suggestions`, sees it under Activas with its author, and sees the hand-opened issue under Cerradas without author; a `USER` gets the not-found page at `/admin/suggestions`. Voice recording stays covered by E25.17.
 
 ### Docs
 
-- [ ] E25.22 Update `docs/architecture.md` (frontend structure of `features/suggestions`, the e2e fake service) and the README (the feature, the end-to-end stack). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E25 to `Done` in `docs/epics/README.md`.
+- [x] E25.22 Update `docs/architecture.md` (frontend structure of `features/suggestions`, the e2e fake service) and the README (the feature, the end-to-end stack). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E25 to `Done` in `docs/epics/README.md`.
+  - Note: phase B adds no npm, Composer or console command; it only changes the documented end-to-end setup (the `fake-services` container of `compose.e2e.yaml`). The product owner chose no new `make` target (PD-61).

@@ -169,11 +169,17 @@
       "open": "Menú de usuario",
       "close": "Cerrar",
       "profile": "Perfil",
+      "suggestions": "Sugerencias",
       "admin": "Administración",
       "logOut": "Salir"
     }
   },
   "admin": {
+    "nav": {
+      "label": "Administración",
+      "users": "Usuarios",
+      "suggestions": "Sugerencias"
+    },
     "users": {
       "title": "Usuarios",
       "loading": "Cargando usuarios…",
@@ -698,5 +704,66 @@
     "search": "Buscar",
     "profile": "Perfil",
     "searchField": "Buscar en el catálogo"
+  },
+  "suggestions": {
+    "title": "Sugerencias",
+    "intro": "¿Echas algo en falta o algo no funciona? Cuéntanoslo: cada sugerencia se convierte en una incidencia del proyecto en GitHub, sin tu nombre.",
+    "form": {
+      "text": "Tu sugerencia",
+      "count": "{{count}} / {{max}}",
+      "tooShort": "Escribe al menos 10 caracteres.",
+      "type": "Tipo",
+      "types": {
+        "ai": "Que lo decida la IA",
+        "feature": "Nueva funcionalidad",
+        "change": "Cambio",
+        "bug": "Bug"
+      },
+      "submit": "Enviar",
+      "failed": "No se ha podido enviar la sugerencia. Inténtalo de nuevo.",
+      "sent": "Sugerencia enviada. ¡Gracias!",
+      "seeIssue": "Ver en GitHub"
+    },
+    "noType": "Sin tipo",
+    "admin": {
+      "title": "Sugerencias",
+      "filter": "Estado",
+      "states": {
+        "open": "Activas",
+        "closed": "Cerradas"
+      },
+      "list": "Sugerencias del repositorio",
+      "loading": "Cargando sugerencias…",
+      "loadFailed": "No se han podido leer las sugerencias de GitHub.",
+      "retry": "Reintentar",
+      "empty": {
+        "open": "No hay sugerencias activas.",
+        "closed": "No hay sugerencias cerradas."
+      },
+      "more": "Más",
+      "author": "Enviada por {{username}}"
+    },
+    "statuses": {
+      "open": "Activa",
+      "closed": "Cerrada"
+    },
+    "mine": {
+      "title": "Mis sugerencias",
+      "loading": "Cargando tus sugerencias…",
+      "loadFailed": "No se han podido cargar tus sugerencias.",
+      "retry": "Reintentar",
+      "empty": "Todavía no has enviado ninguna sugerencia.",
+      "openIssue": "Ver «{{title}}» en GitHub"
+    },
+    "voiceNote": {
+      "record": "Grabar nota de voz",
+      "stop": "Detener",
+      "recording": "Grabando {{elapsed}} / {{max}}",
+      "transcribing": "Transcribiendo…",
+      "errors": {
+        "microphone": "No se ha podido usar el micrófono. Revisa los permisos del navegador e inténtalo de nuevo.",
+        "transcription": "No se ha podido transcribir la nota de voz. Inténtalo de nuevo o escribe tu sugerencia."
+      }
+    }
   }
 }

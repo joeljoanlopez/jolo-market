@@ -1,10 +1,40 @@
-# Override for the end-to-end stack (README → End-to-end tests): the receipt journey must read
-# with the OCR, never with the AI a developer may have set in backend/.env.local (PD-113, E10.37).
+# Override for the end-to-end stack (README → End-to-end tests), used locally and in CI.
+# - The receipt journey must read with the OCR, never with the AI a developer may have set in
+#   backend/.env.local (PD-113, E10.37).
+# - Suggestions talk to fake-services, a fake GitHub, transcription AI and issue AI with canned
+#   answers, so no journey reaches the network (PD-213).
 # An environment variable that is set, even empty, wins over the .env files.
+x-e2e-environment: &e2e-environment
+  RECEIPT_AI_BASE_URL: ""
+  SUGGESTIONS_GITHUB_TOKEN: e2e-fake-token
+  SUGGESTIONS_GITHUB_REPOSITORY: e2e/jolo-market
+  SUGGESTIONS_GITHUB_API_URL: http://fake-services:8080
+  TRANSCRIPTION_AI_BASE_URL: http://fake-services:8080/v1
+  TRANSCRIPTION_AI_MODEL: whisper-1
+  TRANSCRIPTION_AI_API_KEY: ""
+  ISSUE_AI_BASE_URL: http://fake-services:8080/v1
+  ISSUE_AI_MODEL: e2e-fake-model
+  ISSUE_AI_API_KEY: ""
+
 services:
   php:
-    environment:
-      RECEIPT_AI_BASE_URL: ""
+    environment: *e2e-environment
+    depends_on:
+      fake-services:
+        condition: service_healthy
   worker:
-    environment:
-      RECEIPT_AI_BASE_URL: ""
+    environment: *e2e-environment
+    depends_on:
+      fake-services:
+        condition: service_healthy
+
+  fake-services:
+    image: node:26.13.0-alpine
+    command: ["node", "/app/server.mjs"]
+    volumes:
+      - ./docker/e2e-fake-services:/app:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

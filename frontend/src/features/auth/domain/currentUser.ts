@@ -5,6 +5,10 @@ export interface CurrentUser {
   id: string;
   username: string;
   role: Role;
+  /** GitHub is configured, so the suggestions section exists (PD-205). */
+  suggestionsEnabled: boolean;
+  /** The transcription AI is configured too, so the form can record voice notes (PD-207). */
+  voiceNotesEnabled: boolean;
 }
 
 export function isAdmin(user: CurrentUser): boolean {

@@ -19,6 +19,7 @@ export function UserMenuContainer() {
     <UserMenu
       username={session.user.username}
       showAdminLinks={isAdmin(session.user)}
+      showSuggestions={session.user.suggestionsEnabled}
       theme={preference}
       pending={logout.pending}
       failed={logout.failed}
