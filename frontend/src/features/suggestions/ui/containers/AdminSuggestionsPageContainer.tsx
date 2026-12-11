@@ -43,7 +43,7 @@ export function AdminSuggestionsPageContainer() {
 
 function SuggestionIssuesContainer({ state }: { state: IssueState }) {
   const { t } = useTranslation();
-  const issues = useSuggestionIssues(state);
+  const issues = useSuggestionIssues(state, false);
 
   if (issues.status === 'loading') {
     return (

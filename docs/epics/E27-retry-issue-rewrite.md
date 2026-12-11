@@ -44,9 +44,9 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 
 ### Frontend (UI)
 
-- [ ] E27.11 In "Mis sugerencias", show "Reintentar" on an active, failed suggestion and "Reescribiendo…" while rewriting, only when `issueRewriteEnabled`. Pressing it calls the retry and shows "Reescribiendo…" at once. When it fails, the page shows "No se ha podido reintentar. Inténtalo de nuevo." and the button stays (PD-226, PD-230). While any suggestion is rewriting, the list reloads every 30 seconds (PD-232).
+- [x] E27.11 In "Mis sugerencias", show "Reintentar" on an active, failed suggestion and "Reescribiendo…" while rewriting, only when `issueRewriteEnabled`. Pressing it calls the retry and shows "Reescribiendo…" at once. When it fails, the page shows "No se ha podido reintentar. Inténtalo de nuevo." and the button stays (PD-226, PD-230). While any suggestion is rewriting, the list reloads every 30 seconds (PD-232).
 - [ ] E27.12 In `/admin/suggestions`, show the same button and state on the rows with a `suggestionId`, and none on issues opened by hand (PD-226), with the same 30-second reload while one is rewriting (PD-232).
-- [ ] E27.13 Add the new copy to `frontend/src/shared/i18n/locales/es.json` (PD-8): "Reintentar", "Reescribiendo…" and the error of PD-230.
+- [x] E27.13 Add the new copy to `frontend/src/shared/i18n/locales/es.json` (PD-8): "Reintentar", "Reescribiendo…" and the error of PD-230.
 
 ### End to end
 

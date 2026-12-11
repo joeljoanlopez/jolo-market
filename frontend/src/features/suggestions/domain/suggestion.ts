@@ -80,6 +80,20 @@ export function canRetryRewrite(status: IssueStatus, rewriteStatus: RewriteStatu
   return status === 'open' && rewriteStatus === 'failed';
 }
 
+/** How often a listing with a rewriting suggestion is read again (PD-232). */
+export const REWRITE_POLL_INTERVAL_MS = 30_000;
+
+/**
+ * The listings poll while a suggestion they show is rewriting, and only when the issue AI is
+ * configured, since its statuses are not shown otherwise (PD-227, PD-232).
+ */
+export function rewritePollInterval(
+  statuses: readonly (RewriteStatus | null)[],
+  issueRewrite: boolean,
+): number | false {
+  return issueRewrite && statuses.includes('rewriting') ? REWRITE_POLL_INTERVAL_MS : false;
+}
+
 /** "m:ss", for the recording timer. */
 export function formatRecordingTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);

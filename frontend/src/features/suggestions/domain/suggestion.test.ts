@@ -6,6 +6,8 @@ import {
   canSendSuggestion,
   formatRecordingTime,
   formatSuggestionDate,
+  REWRITE_POLL_INTERVAL_MS,
+  rewritePollInterval,
   MAX_SUGGESTION_LENGTH,
   suggestionLength,
 } from './suggestion';
@@ -79,5 +81,21 @@ describe('canRetryRewrite', () => {
     expect(canRetryRewrite('open', 'rewriting')).toBe(false);
     expect(canRetryRewrite('open', 'rewritten')).toBe(false);
     expect(canRetryRewrite('open', null)).toBe(false);
+  });
+});
+
+describe('rewritePollInterval', () => {
+  it('reloads every 30 seconds while a suggestion is rewriting (PD-232)', () => {
+    expect(REWRITE_POLL_INTERVAL_MS).toBe(30_000);
+    expect(rewritePollInterval(['failed', 'rewriting'], true)).toBe(30_000);
+  });
+
+  it('does not reload when nothing is rewriting', () => {
+    expect(rewritePollInterval(['failed', 'rewritten', null], true)).toBe(false);
+    expect(rewritePollInterval([], true)).toBe(false);
+  });
+
+  it('does not reload without the issue AI, whose statuses are not shown (PD-227)', () => {
+    expect(rewritePollInterval(['rewriting'], false)).toBe(false);
   });
 });

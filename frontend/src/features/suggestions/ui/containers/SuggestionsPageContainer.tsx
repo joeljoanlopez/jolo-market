@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { useMySuggestions } from '../../application/useMySuggestions';
+import { useRetryRewrite } from '../../application/useRetryRewrite';
 import { useSubmitSuggestion } from '../../application/useSubmitSuggestion';
 import { useSuggestionsAvailability } from '../../application/useSuggestionsAvailability';
 import { useVoiceNote } from '../../application/useVoiceNote';
@@ -32,12 +34,25 @@ export function SuggestionsPageContainer() {
   );
 }
 
+/** "Mis sugerencias", with "Reintentar" when the issue AI is configured (PD-226, PD-227, PD-230). */
 function MySuggestionsContainer() {
   const { t } = useTranslation();
-  const mine = useMySuggestions();
+  const { issueRewrite } = useSuggestionsAvailability();
+  const mine = useMySuggestions(issueRewrite);
+  const retry = useRetryRewrite();
 
   if (mine.status === 'success') {
-    return <MySuggestionsList suggestions={mine.suggestions} />;
+    return (
+      <div className="flex flex-col gap-2">
+        {retry.failed ? <Alert>{t('suggestions.rewrite.failed')}</Alert> : null}
+        <MySuggestionsList
+          suggestions={mine.suggestions}
+          issueRewrite={issueRewrite}
+          retrying={retry.retrying}
+          onRetry={retry.retry}
+        />
+      </div>
+    );
   }
   return (
     <div className="flex flex-col items-start gap-2">

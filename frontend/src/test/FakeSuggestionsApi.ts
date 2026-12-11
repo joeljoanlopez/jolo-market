@@ -53,6 +53,8 @@ export class FakeSuggestionsApi implements SuggestionsApi {
   readonly transcribed: Blob[] = [];
   /** Every submit, in order. */
   readonly submitted: { text: string; type: SuggestionType | null }[] = [];
+  /** How many times "Mis sugerencias" was read. */
+  mineCalls = 0;
   /** Every admin page asked for, in order. */
   readonly pagesRequested: { state: IssueState; page: number }[] = [];
   private clock = new Date('2026-12-11T10:00:00Z').getTime();
@@ -94,6 +96,7 @@ export class FakeSuggestionsApi implements SuggestionsApi {
   }
 
   mine(): Promise<MySuggestion[]> {
+    this.mineCalls += 1;
     if (this.mineError !== null) {
       return Promise.reject(this.mineError);
     }

@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 
-import type { IssueState, SuggestionIssue } from '../domain/suggestion';
+import { rewritePollInterval, type IssueState, type SuggestionIssue } from '../domain/suggestion';
 import { suggestionKeys } from './queryKeys';
 import { useSuggestionsApi } from './suggestionsApiContext';
 
@@ -17,14 +17,27 @@ export type SuggestionIssuesState =
       loadMore: () => void;
     };
 
-/** The repository's suggestion issues in `state`, read live from GitHub, 30 per page (PD-212). */
-export function useSuggestionIssues(state: IssueState): SuggestionIssuesState {
+/**
+ * The repository's suggestion issues in `state`, read live from GitHub, 30 per page (PD-212). With
+ * the issue AI, they are read again every 30 seconds while one is rewriting (PD-232).
+ */
+export function useSuggestionIssues(
+  state: IssueState,
+  issueRewrite: boolean,
+): SuggestionIssuesState {
   const api = useSuggestionsApi();
   const query = useInfiniteQuery({
     queryKey: suggestionKeys.issues(state),
     queryFn: ({ pageParam, signal }) => api.all(state, pageParam, { signal }),
     initialPageParam: 1,
     getNextPageParam: (last, pages) => (last.hasMore ? pages.length + 1 : undefined),
+    refetchInterval: (current) =>
+      rewritePollInterval(
+        (current.state.data?.pages ?? []).flatMap((page) =>
+          page.items.map((issue) => issue.rewriteStatus),
+        ),
+        issueRewrite,
+      ),
   });
 
   if (query.isPending) {
