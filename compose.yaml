@@ -48,6 +48,8 @@ services:
     volumes:
       - ./backend:/var/www/backend
       - receipts:/var/receipts
+      # Read by the test that keeps the suggestion issue templates in step with them (PD-210).
+      - ./.github/ISSUE_TEMPLATE:/var/www/.github/ISSUE_TEMPLATE:ro
     environment:
       DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?serverVersion=9.7.4&charset=utf8mb4"
       XDEBUG_MODE: ${XDEBUG_MODE:-off}
