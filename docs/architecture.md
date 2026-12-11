@@ -584,9 +584,11 @@ Suggestion (aggregate root, E25)
   type: SuggestionType | null       feature, change or bug; null until the issue AI picks one (PD-214)
   issue: IssueReference             number, URL and title of the GitHub issue
   createdAt
+  rewriteStatus: RewriteStatus      rewriting, rewritten or failed (E27, PD-225)
+  rewriteStartedAt                  when it was sent or last retried
 ```
 
-- `submit` builds it once the issue is open; `issueRewritten(title, type)` records the title of the rewritten issue and the type the AI chose, but never replaces a type the user chose (PD-214). The text is never shown again; the API shows the issue's title and links to it (PD-209).
+- `submit` builds it once the issue is open; `issueRewritten(title, type)` records the title of the rewritten issue and the type the AI chose, but never replaces a type the user chose (PD-214), and makes it *rewritten*; `rewriteFailed()` makes it *failed* (PD-224); `retryRewrite(now)` makes a failed one *rewriting* again from `now`, and raises `RewriteNotRetryable` (409) otherwise (PD-226). `rewriteStatus(now)` reads one rewriting for more than 45 minutes as failed (PD-225). The text is never shown again; the API shows the issue's title and links to it (PD-209).
 - `SuggestionType` maps to its issue template (`feature.yml`, `change.yml`, `bug.yml`), its title prefix (`[Feature]: `, `[Cambio]: `, `[Bug]: `) and its label (`enhancement`, `change`, `bug`).
 - `UntemplatedIssue` is the plain issue opened at once (PD-207): the title is the text on one line cut to 80 characters, the body is the text, and the label is the type's, or `suggestion` without a type. `IssueTemplates` mirrors the fields of the three templates of `.github/ISSUE_TEMPLATE/` (a unit test parses the YAML files, so they cannot drift), and `TemplatedIssue` renders the AI's answers in the Markdown GitHub writes for an issue form (`### <label>` sections, `_No response_` for an empty one, `### Texto original` at the end) with the type's prefix and label (PD-210).
 
@@ -1107,7 +1109,7 @@ Tables (draft, finalized in migrations):
 | `recipe_recipient` | `recipe_id`, `user_id`, `joined_at` — PK(`recipe_id`, `user_id`), INDEX(`user_id`), FK `recipe_id` ON DELETE CASCADE |
 | `recipe_ingredient` | `id`, `recipe_id`, `type` (`free_text`/`product`), `text` (120), `product_id`, `quantity`, `position` (0-based) — INDEX(`recipe_id`, `position`), FK `recipe_id` ON DELETE CASCADE |
 | `recipe_list` | `recipe_id`, `list_id`, `position` (link order) — PK(`recipe_id`, `list_id`), INDEX(`list_id`), FK `recipe_id` ON DELETE CASCADE; no FK to `shopping_list`, which belongs to another context (PD-139) |
-| `suggestion` | `id` (BINARY(16)), `author_id`, `text`, `type` (`feature`/`change`/`bug`, `NULL` until the AI picks one), `issue_number` UNIQUE, `issue_url`, `issue_title`, `created_at` — INDEX(`author_id`, `created_at`). `author_id` belongs to Identity and has no foreign key (E25) |
+| `suggestion` | `id` (BINARY(16)), `author_id`, `text`, `type` (`feature`/`change`/`bug`, `NULL` until the AI picks one), `issue_number` UNIQUE, `issue_url`, `issue_title`, `created_at`, `rewrite_status` (`rewriting`/`rewritten`/`failed`, PD-225; rows from before E27 migrated as `failed`, PD-228), `rewrite_started_at` (sent or last retried) — INDEX(`author_id`, `created_at`). `author_id` belongs to Identity and has no foreign key (E25) |
 | `messenger_messages` | The Doctrine Messenger queue (`queue_name` `receipts`, `suggestions` and `failed`), created by a migration (`auto_setup=0`) |
 
 Charset and collation: `utf8mb4` / `utf8mb4_0900_ai_ci`.

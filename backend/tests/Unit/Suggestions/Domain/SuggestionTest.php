@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Suggestions\Domain;
 
 use App\Shared\Domain\ValueObject\UserId;
+use App\Suggestions\Domain\Model\RewriteNotRetryable;
 use App\Suggestions\Domain\Model\Suggestion;
 use App\Suggestions\Domain\ValueObject\IssueReference;
+use App\Suggestions\Domain\ValueObject\RewriteStatus;
 use App\Suggestions\Domain\ValueObject\SuggestionId;
 use App\Suggestions\Domain\ValueObject\SuggestionText;
 use App\Suggestions\Domain\ValueObject\SuggestionType;
@@ -58,6 +60,90 @@ final class SuggestionTest extends TestCase
         $suggestion->issueRewritten('[Cambio]: Tildes', SuggestionType::Change);
 
         self::assertSame(SuggestionType::Change, $suggestion->type());
+    }
+
+    #[Test]
+    public function a_sent_suggestion_is_rewriting(): void
+    {
+        self::assertSame(RewriteStatus::Rewriting, $this->submit(null)->rewriteStatus(self::at('10:00:00')));
+    }
+
+    #[Test]
+    public function a_rewritten_issue_makes_the_suggestion_rewritten(): void
+    {
+        $suggestion = $this->submit(null);
+
+        $suggestion->issueRewritten('[Bug]: Tildes', SuggestionType::Bug);
+
+        self::assertSame(RewriteStatus::Rewritten, $suggestion->rewriteStatus(self::at('10:01:00')));
+    }
+
+    #[Test]
+    public function a_failed_rewrite_makes_the_suggestion_failed(): void
+    {
+        $suggestion = $this->submit(null);
+
+        $suggestion->rewriteFailed();
+
+        self::assertSame(RewriteStatus::Failed, $suggestion->rewriteStatus(self::at('10:01:00')));
+    }
+
+    #[Test]
+    public function a_suggestion_rewriting_for_45_minutes_is_still_rewriting(): void
+    {
+        self::assertSame(RewriteStatus::Rewriting, $this->submit(null)->rewriteStatus(self::at('10:45:00')));
+    }
+
+    #[Test]
+    public function a_suggestion_rewriting_for_more_than_45_minutes_reads_as_failed(): void
+    {
+        self::assertSame(RewriteStatus::Failed, $this->submit(null)->rewriteStatus(self::at('10:45:01')));
+    }
+
+    #[Test]
+    public function retrying_a_failed_rewrite_makes_it_rewriting_again_from_now(): void
+    {
+        $suggestion = $this->submit(null);
+        $suggestion->rewriteFailed();
+
+        $suggestion->retryRewrite(self::at('12:00:00'));
+
+        self::assertSame(RewriteStatus::Rewriting, $suggestion->rewriteStatus(self::at('12:45:00')));
+        self::assertEquals(self::at('12:00:00'), $suggestion->rewriteStartedAt());
+    }
+
+    #[Test]
+    public function a_rewrite_stuck_for_more_than_45_minutes_can_be_retried(): void
+    {
+        $suggestion = $this->submit(null);
+
+        $suggestion->retryRewrite(self::at('11:00:00'));
+
+        self::assertSame(RewriteStatus::Rewriting, $suggestion->rewriteStatus(self::at('11:00:00')));
+    }
+
+    #[Test]
+    public function a_rewriting_suggestion_cannot_be_retried(): void
+    {
+        $this->expectException(RewriteNotRetryable::class);
+
+        $this->submit(null)->retryRewrite(self::at('10:10:00'));
+    }
+
+    #[Test]
+    public function a_rewritten_suggestion_cannot_be_retried(): void
+    {
+        $suggestion = $this->submit(null);
+        $suggestion->issueRewritten('[Bug]: Tildes', SuggestionType::Bug);
+
+        $this->expectException(RewriteNotRetryable::class);
+
+        $suggestion->retryRewrite(self::at('11:00:00'));
+    }
+
+    private static function at(string $time): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('2026-12-11 '.$time);
     }
 
     private function submit(?SuggestionType $type, ?\DateTimeImmutable $now = null): Suggestion

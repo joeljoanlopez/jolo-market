@@ -24,14 +24,14 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 
 ### Domain and application (Suggestions)
 
-- [ ] E27.1 Add the rewrite status to `Suggestion` (PD-225): `rewriting` when created, `rewritten` after `issueRewritten`, `failed` after a new `rewriteFailed`, back to `rewriting` with `retryRewrite()`, which only works when the status is failed (otherwise it raises a domain error). A suggestion rewriting for more than 45 minutes, by the injected `Clock`, reads as failed.
+- [x] E27.1 Add the rewrite status to `Suggestion` (PD-225): `rewriting` when created, `rewritten` after `issueRewritten`, `failed` after a new `rewriteFailed`, back to `rewriting` with `retryRewrite()`, which only works when the status is failed (otherwise it raises a domain error). A suggestion rewriting for more than 45 minutes, by the injected `Clock`, reads as failed.
 - [ ] E27.2 Change `RewriteSuggestionIssueHandler` (PD-224, PD-225): when the AI or the edit of the issue fails, it throws a failure the worker can retry, until the last try, which marks the suggestion failed and stops. With the AI not configured it does nothing (PD-227). Test with the in-memory fakes of `IssueWriter` and `IssueTracker`.
 - [ ] E27.3 Add the use case `RetrySuggestionIssueRewrite(actorId, suggestionId)` (PD-226, PD-227): only the author or an admin; unknown suggestion, other user or the AI not configured → not found (`404`); not failed → conflict (`409`); the issue closed or deleted → conflict (`409`); GitHub failing → unavailable (`502`, PD-231). It marks the suggestion rewriting and queues `RewriteSuggestionIssueCommand` through `SuggestionIssueQueue`; when queueing fails, the status does not change and it raises an unavailable error (`502`, PD-230).
 - [ ] E27.4 Add `rewriteStatus` to `MySuggestionView` and to `SuggestionIssueView` of `GetAllSuggestions` (PD-225, PD-226): for the admin listing, `suggestionId` and `rewriteStatus` are `null` for an issue with no stored suggestion.
 
 ### Infrastructure and API
 
-- [ ] E27.5 Add the Doctrine migration of the rewrite status and its date to the `suggestion` table, with every existing row set to failed (PD-228), and teach `DbalSuggestionRepository` to save and read them. Test against MySQL.
+- [x] E27.5 Add the Doctrine migration of the rewrite status and its date to the `suggestion` table, with every existing row set to failed (PD-228), and teach `DbalSuggestionRepository` to save and read them. Test against MySQL.
 - [ ] E27.6 Set the retry strategy of the `suggestions` Messenger transport to 3 retries with delays of 1, 2 and 4 minutes (PD-224), the first one read from `ISSUE_AI_RETRY_DELAY_SECONDS` (PD-233), keep the `receipts` transport as it is, and have the handler of E27.2 mark the suggestion failed on the last try. Test the delays through the configuration and the last try through the handler.
 - [ ] E27.7 Add `POST /api/suggestions/{id}/retry` (PD-226, PD-227, PD-230) → `202`; `404`, `409` and `502` as in E27.3. Add `rewriteStatus` to `GET /api/suggestions` and `suggestionId` and `rewriteStatus` to `GET /api/admin/suggestions`.
 - [ ] E27.8 Add `issueRewriteEnabled` to the session payload (`GET /api/auth/me` and the `2fa` and activation answers), true when suggestions and the issue AI are both configured (PD-227).

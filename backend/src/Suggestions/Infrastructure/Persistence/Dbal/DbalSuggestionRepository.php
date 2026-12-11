@@ -10,6 +10,7 @@ use App\Shared\Infrastructure\Persistence\Dbal\DbalDateTime;
 use App\Suggestions\Domain\Model\Suggestion;
 use App\Suggestions\Domain\Port\SuggestionRepository;
 use App\Suggestions\Domain\ValueObject\IssueReference;
+use App\Suggestions\Domain\ValueObject\RewriteStatus;
 use App\Suggestions\Domain\ValueObject\SuggestionId;
 use App\Suggestions\Domain\ValueObject\SuggestionText;
 use App\Suggestions\Domain\ValueObject\SuggestionType;
@@ -18,11 +19,12 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
 /**
- * Stores the aggregate in suggestion. Only the issue title and the type change after it is sent (PD-214).
+ * Stores the aggregate in suggestion. Only the issue title, the type (PD-214) and the rewrite status (PD-225) change
+ * after it is sent; the last save wins (PD-225).
  */
 final readonly class DbalSuggestionRepository implements SuggestionRepository
 {
-    private const string COLUMNS = 'id, author_id, text, type, issue_number, issue_url, issue_title, created_at';
+    private const string COLUMNS = 'id, author_id, text, type, issue_number, issue_url, issue_title, created_at, rewrite_status, rewrite_started_at';
 
     public function __construct(private Connection $connection)
     {
@@ -31,8 +33,9 @@ final readonly class DbalSuggestionRepository implements SuggestionRepository
     public function save(Suggestion $suggestion): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO suggestion ('.self::COLUMNS.') VALUES (:id, :author_id, :text, :type, :issue_number, :issue_url, :issue_title, :created_at)'
-            .' ON DUPLICATE KEY UPDATE type = VALUES(type), issue_title = VALUES(issue_title)',
+            'INSERT INTO suggestion ('.self::COLUMNS.') VALUES (:id, :author_id, :text, :type, :issue_number, :issue_url, :issue_title, :created_at, :rewrite_status, :rewrite_started_at)'
+            .' ON DUPLICATE KEY UPDATE type = VALUES(type), issue_title = VALUES(issue_title),'
+            .' rewrite_status = VALUES(rewrite_status), rewrite_started_at = VALUES(rewrite_started_at)',
             [
                 'id' => BinaryUuid::toDatabase($suggestion->id()->value()),
                 'author_id' => BinaryUuid::toDatabase($suggestion->authorId()->value()),
@@ -42,6 +45,8 @@ final readonly class DbalSuggestionRepository implements SuggestionRepository
                 'issue_url' => $suggestion->issue()->url(),
                 'issue_title' => $suggestion->issue()->title(),
                 'created_at' => DbalDateTime::toDatabase($suggestion->createdAt()),
+                'rewrite_status' => $suggestion->storedRewriteStatus()->value,
+                'rewrite_started_at' => DbalDateTime::toDatabase($suggestion->rewriteStartedAt()),
             ],
             ['id' => ParameterType::BINARY, 'author_id' => ParameterType::BINARY, 'issue_number' => ParameterType::INTEGER],
         );
@@ -102,6 +107,8 @@ final readonly class DbalSuggestionRepository implements SuggestionRepository
             null === $row['type'] ? null : SuggestionType::from(self::string($row, 'type')),
             IssueReference::of((int) self::string($row, 'issue_number'), self::string($row, 'issue_url'), self::string($row, 'issue_title')),
             DbalDateTime::fromDatabase(self::string($row, 'created_at')),
+            RewriteStatus::from(self::string($row, 'rewrite_status')),
+            DbalDateTime::fromDatabase(self::string($row, 'rewrite_started_at')),
         );
     }
 
