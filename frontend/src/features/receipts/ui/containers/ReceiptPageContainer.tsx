@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
@@ -7,10 +7,12 @@ import { formatPrice } from '@/features/catalog/domain/format';
 import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { OptionsSheet } from '@/shared/ui/organisms/OptionsSheet/OptionsSheet';
 import { ListTogglesPanel } from '@/shared/ui/organisms/ListTogglesPanel/ListTogglesPanel';
 import { RecipientsPanel } from '@/shared/ui/organisms/RecipientsPanel/RecipientsPanel';
 import { ShareLinkField } from '@/shared/ui/organisms/ShareLinkField/ShareLinkField';
 import { SharingActions } from '@/shared/ui/organisms/SharingActions/SharingActions';
+import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useReceiptsApi } from '../../application/receiptsApiContext';
 import { useReceipt } from '../../application/useReceipt';
@@ -68,6 +70,8 @@ function ReceiptReview({ receipt }: { receipt: Receipt }) {
   // The list the receipts page was showing, kept for the way back (PD-189).
   const [searchParams] = useSearchParams();
   const listId = searchParams.get('list');
+  const desktop = useIsDesktop();
+  const panel = useReceiptPanel(receipt, listId);
 
   return (
     <section className="flex flex-col gap-6">
@@ -75,9 +79,14 @@ function ReceiptReview({ receipt }: { receipt: Receipt }) {
         <Link to={receiptsPath(listId)} className="font-sans text-sm text-primary underline">
           {t('receipts.review.back')}
         </Link>
-        <Text as="h1" size="2xl" weight="bold">
-          {t('receipts.review.title', { supermarket: receipt.supermarketName })}
-        </Text>
+        <div className="flex items-start justify-between gap-3">
+          <Text as="h1" size="2xl" weight="bold">
+            {t('receipts.review.title', { supermarket: receipt.supermarketName })}
+          </Text>
+          <OptionsSheet label={t('optionsSheet.label')} closeLabel={t('optionsSheet.close')}>
+            {panel}
+          </OptionsSheet>
+        </div>
         <div className="flex flex-wrap gap-2">
           {receipt.status === 'reading' ? null : (
             <Text as="span" weight="medium">
@@ -108,14 +117,29 @@ function ReceiptReview({ receipt }: { receipt: Receipt }) {
             <ReceiptEditor receipt={receipt} editing={editing} />
           )}
         </div>
-        <ReceiptPanel receipt={receipt} listId={listId} />
+        {desktop ? (
+          <aside
+            aria-label={t('receipts.review.panel')}
+            className="sticky top-20 flex flex-col gap-6"
+          >
+            {panel(() => undefined)}
+          </aside>
+        ) : null}
       </div>
     </section>
   );
 }
 
-/** Sharing and actions: the link, recipients and lists for the owner; duplicate, leave or delete. */
-function ReceiptPanel({ receipt, listId }: { receipt: Receipt; listId: string | null }) {
+/**
+ * The side panel, sharing and actions: the link, recipients and lists for the owner; duplicate,
+ * leave or delete. On the right from `md` up and in the "⋯" sheet below it (PD-219); its state
+ * lives with the page, so closing the sheet keeps it. `leave` closes the sheet before an action
+ * opens another page (PD-220).
+ */
+function useReceiptPanel(
+  receipt: Receipt,
+  listId: string | null,
+): (leave: () => void) => ReactNode {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const management = useReceiptManagement(receipt.id);
@@ -126,11 +150,8 @@ function ReceiptPanel({ receipt, listId }: { receipt: Receipt; listId: string | 
     void navigate(receiptsPath(listId));
   };
 
-  return (
-    <aside
-      aria-label={t('receipts.review.panel')}
-      className="flex flex-col gap-6 md:sticky md:top-20"
-    >
+  return (leave) => (
+    <>
       {shareLink === null ? null : (
         <ShareLinkField
           link={shareLink.link}
@@ -193,6 +214,7 @@ function ReceiptPanel({ receipt, listId }: { receipt: Receipt; listId: string | 
         duplicateDisabled={receipt.status === 'reading'}
         onDuplicate={() => {
           management.duplicate((copyId) => {
+            leave();
             void navigate(receiptPath(copyId, listId));
           });
         }}
@@ -211,7 +233,7 @@ function ReceiptPanel({ receipt, listId }: { receipt: Receipt; listId: string | 
           cancel: t('receipts.actions.cancel'),
         }}
       />
-    </aside>
+    </>
   );
 }
 

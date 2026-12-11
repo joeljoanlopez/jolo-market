@@ -9,6 +9,7 @@ import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeProductCatalog } from '@/test/FakeProductCatalog';
 import { FakeReceiptsApi, type StoredReceipt } from '@/test/FakeReceiptsApi';
 import { JOAN, MARIA } from '@/test/FakeShoppingLists';
+import { FakeViewport } from '@/test/FakeViewport';
 import { locationOf, renderApp } from '@/test/renderApp';
 
 import type { ReceiptLine } from '../../domain/receipt';
@@ -61,15 +62,18 @@ function setUp(receipt: Partial<StoredReceipt> = {}) {
   return { receipts, catalog, receiptId: seeded.id };
 }
 
+/** On a PC by default, where the side panel stays on the right (PD-219). */
 function renderReview(
   { receipts, catalog, receiptId }: ReturnType<typeof setUp>,
   path = `/receipts/${receiptId}`,
+  { desktop = true } = {},
 ) {
   return renderApp(path, {
     auth: FakeAuthGateway.loggedInAs(maria),
     lists: receipts.lists,
     receipts,
     catalog,
+    viewport: new FakeViewport(desktop),
   });
 }
 
@@ -411,5 +415,67 @@ describe('ReceiptPageContainer duplicating (PD-186)', () => {
     expect(
       within(await panel()).getByRole('button', { name: copy.actions.duplicate }),
     ).toBeDisabled();
+  });
+});
+
+describe('ReceiptPageContainer: options sheet on a phone (E26.4)', () => {
+  const onPhone = { desktop: false };
+  const optionsButton = () => screen.findByRole('button', { name: es.optionsSheet.label });
+  const sheet = () => screen.getByRole('dialog', { name: es.optionsSheet.label });
+
+  it('keeps the side panel on a PC, without "⋯" (PD-219)', async () => {
+    const context = setUp();
+    renderReview(context);
+
+    expect(within(await panel()).getByLabelText(copy.share.label)).toBeVisible();
+    expect(screen.queryByRole('button', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+  });
+
+  it('opens the side panel from "⋯" next to the title, not after the lines (PD-219)', async () => {
+    const context = setUp({ recipients: [JOAN] });
+    context.receipts.lists.seed({ name: 'Casa' });
+    renderReview(context, undefined, onPhone);
+    const user = userEvent.setup();
+
+    await lineRow('LECHE ENT.');
+    expect(
+      screen.queryByRole('complementary', { name: copy.review.panel }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(copy.share.label)).not.toBeInTheDocument();
+    await user.click(await optionsButton());
+
+    expect(within(sheet()).getByLabelText(copy.share.label)).toBeVisible();
+    expect(within(sheet()).getByRole('region', { name: copy.recipients.title })).toBeVisible();
+    expect(await within(sheet()).findByRole('checkbox', { name: 'Casa' })).toBeVisible();
+    expect(within(sheet()).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+  });
+
+  it('links the receipt to a list from the sheet and keeps it open with the list checked (PD-220)', async () => {
+    const context = setUp();
+    const casa = context.receipts.lists.seed({ name: 'Casa' });
+    renderReview(context, undefined, onPhone);
+    const user = userEvent.setup();
+
+    await user.click(await optionsButton());
+    await user.click(await within(sheet()).findByRole('checkbox', { name: 'Casa' }));
+
+    await waitFor(() => {
+      expect(context.receipts.receipts.get(context.receiptId)?.linkedListIds).toEqual([casa.id]);
+    });
+    expect(within(sheet()).getByRole('checkbox', { name: 'Casa' })).toBeChecked();
+  });
+
+  it('closes the sheet when "Duplicar" opens the copy (PD-220)', async () => {
+    const context = setUp({ owner: JOAN, recipients: [MARIA] });
+    const router = renderReview(context, undefined, onPhone);
+    const user = userEvent.setup();
+
+    await user.click(await optionsButton());
+    await user.click(within(sheet()).getByRole('button', { name: copy.actions.duplicate }));
+
+    await waitFor(() => {
+      expect(locationOf(router)).not.toBe(`/receipts/${context.receiptId}`);
+    });
+    expect(screen.queryByRole('dialog', { name: es.optionsSheet.label })).not.toBeInTheDocument();
   });
 });
