@@ -35,13 +35,24 @@ final class GetAllSuggestionsHandlerTest extends SuggestionHandlersTestCase
     }
 
     #[Test]
+    public function an_issue_opened_from_the_app_has_its_suggestion_and_rewrite_status(): void
+    {
+        $id = $this->submit('Quiero ver las ofertas de la semana', 'feature', self::JOAN)->id;
+        $this->clock->advance(new \DateInterval('PT46M'));
+
+        $item = $this->all()->items[0];
+
+        self::assertSame([$id, 'failed'], [$item->suggestionId, $item->rewriteStatus]);
+    }
+
+    #[Test]
     public function an_issue_opened_by_hand_is_listed_without_author(): void
     {
         $this->tracker->addIssue(7, '[Bug]: Falla el login', ['bug'], IssueState::Open, '2026-11-01 09:00:00');
 
         $item = $this->all()->items[0];
 
-        self::assertSame([7, 'bug', null], [$item->number, $item->type, $item->author]);
+        self::assertSame([7, 'bug', null, null, null], [$item->number, $item->type, $item->author, $item->suggestionId, $item->rewriteStatus]);
     }
 
     #[Test]
@@ -118,11 +129,11 @@ final class GetAllSuggestionsHandlerTest extends SuggestionHandlersTestCase
     {
         $this->expectException(SuggestionsNotAvailable::class);
 
-        (new GetAllSuggestionsHandler(InMemoryIssueTracker::notConfigured(), $this->suggestions, $this->directory))(new GetAllSuggestionsQuery(self::ADMIN, 'open', 1));
+        (new GetAllSuggestionsHandler(InMemoryIssueTracker::notConfigured(), $this->suggestions, $this->directory, $this->clock))(new GetAllSuggestionsQuery(self::ADMIN, 'open', 1));
     }
 
     private function all(string $state = 'open', int $page = 1, string $actorId = self::ADMIN): SuggestionIssuesView
     {
-        return (new GetAllSuggestionsHandler($this->tracker, $this->suggestions, $this->directory))(new GetAllSuggestionsQuery($actorId, $state, $page));
+        return (new GetAllSuggestionsHandler($this->tracker, $this->suggestions, $this->directory, $this->clock))(new GetAllSuggestionsQuery($actorId, $state, $page));
     }
 }

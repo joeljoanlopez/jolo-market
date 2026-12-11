@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Suggestions\Application\GetMySuggestions;
 
+use App\Shared\Domain\Clock;
 use App\Shared\Domain\ValueObject\UserId;
 use App\Suggestions\Application\IssueState;
 use App\Suggestions\Application\IssueTracker;
@@ -15,11 +16,11 @@ use App\Suggestions\Domain\Port\SuggestionRepository;
 /**
  * "Mis sugerencias" (PD-211): the actor's suggestions, newest first, with the status of their issue
  * read live from GitHub. When GitHub fails the list still shows, without the status; an issue that no
- * longer exists has no status either.
+ * longer exists has no status either. Each one shows its rewrite status (PD-225).
  */
 final readonly class GetMySuggestionsHandler
 {
-    public function __construct(private SuggestionRepository $suggestions, private IssueTracker $tracker)
+    public function __construct(private SuggestionRepository $suggestions, private IssueTracker $tracker, private Clock $clock)
     {
     }
 
@@ -33,6 +34,7 @@ final readonly class GetMySuggestionsHandler
         }
         $mine = $this->suggestions->byAuthor(UserId::fromString($query->actorId));
         $states = $this->statesOf($mine);
+        $now = $this->clock->now();
 
         return array_map(static fn (Suggestion $suggestion): MySuggestionView => new MySuggestionView(
             $suggestion->id()->value(),
@@ -42,6 +44,7 @@ final readonly class GetMySuggestionsHandler
             $suggestion->issue()->number(),
             $suggestion->issue()->url(),
             isset($states[$suggestion->issue()->number()]) ? $states[$suggestion->issue()->number()]->value : MySuggestionView::UNKNOWN_STATUS,
+            $suggestion->rewriteStatus($now)->value,
         ), $mine);
     }
 

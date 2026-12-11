@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Suggestions\Application\GetAllSuggestions;
 
+use App\Shared\Domain\Clock;
 use App\Shared\Domain\ValueObject\UserId;
 use App\Suggestions\Application\IssueState;
 use App\Suggestions\Application\IssueTracker;
@@ -17,7 +18,8 @@ use App\Suggestions\Domain\ValueObject\SuggestionType;
 
 /**
  * Every suggestion, for admins (PD-212): the repository's suggestion issues read live from GitHub,
- * including the ones opened by hand, with the author's username when the issue came from the app.
+ * including the ones opened by hand, with the author's username, the suggestion and its rewrite status
+ * (PD-225, PD-226) when the issue came from the app.
  */
 final readonly class GetAllSuggestionsHandler
 {
@@ -25,6 +27,7 @@ final readonly class GetAllSuggestionsHandler
         private IssueTracker $tracker,
         private SuggestionRepository $suggestions,
         private SuggestionUserDirectory $users,
+        private Clock $clock,
     ) {
     }
 
@@ -45,7 +48,9 @@ final readonly class GetAllSuggestionsHandler
         }
 
         $page = $this->tracker->listSuggestionIssues($state, $query->page);
-        $authors = $this->authorsOf($page->issues);
+        $suggestions = $this->suggestionsOf($page->issues);
+        $authors = $this->authorsOf($suggestions);
+        $now = $this->clock->now();
 
         return new SuggestionIssuesView(array_map(static fn (TrackedIssue $issue): SuggestionIssueView => new SuggestionIssueView(
             $issue->number,
@@ -55,21 +60,40 @@ final readonly class GetAllSuggestionsHandler
             $issue->createdAt->format(\DATE_ATOM),
             $issue->url,
             $authors[$issue->number] ?? null,
+            ($suggestions[$issue->number] ?? null)?->id()->value(),
+            ($suggestions[$issue->number] ?? null)?->rewriteStatus($now)->value,
         ), $page->issues), $page->hasMore);
     }
 
     /**
      * @param list<TrackedIssue> $issues
      *
-     * @return array<int, string> username by issue number
+     * @return array<int, Suggestion> the stored suggestion by issue number, for the issues sent from the app
      */
-    private function authorsOf(array $issues): array
+    private function suggestionsOf(array $issues): array
     {
         if ([] === $issues) {
             return [];
         }
-        $suggestions = $this->suggestions->byIssueNumbers(array_map(static fn (TrackedIssue $issue): int => $issue->number, $issues));
-        $usernames = $this->users->usernamesOf(array_map(static fn (Suggestion $s): UserId => $s->authorId(), $suggestions));
+        $byNumber = [];
+        foreach ($this->suggestions->byIssueNumbers(array_map(static fn (TrackedIssue $issue): int => $issue->number, $issues)) as $suggestion) {
+            $byNumber[$suggestion->issue()->number()] = $suggestion;
+        }
+
+        return $byNumber;
+    }
+
+    /**
+     * @param array<int, Suggestion> $suggestions by issue number
+     *
+     * @return array<int, string> username by issue number
+     */
+    private function authorsOf(array $suggestions): array
+    {
+        if ([] === $suggestions) {
+            return [];
+        }
+        $usernames = $this->users->usernamesOf(array_values(array_map(static fn (Suggestion $s): UserId => $s->authorId(), $suggestions)));
         $authors = [];
         foreach ($suggestions as $suggestion) {
             $username = $usernames[$suggestion->authorId()->value()] ?? null;

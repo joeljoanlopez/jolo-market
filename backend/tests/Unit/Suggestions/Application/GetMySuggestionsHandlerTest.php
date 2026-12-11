@@ -9,6 +9,7 @@ use App\Suggestions\Application\GetMySuggestions\GetMySuggestionsQuery;
 use App\Suggestions\Application\GetMySuggestions\MySuggestionView;
 use App\Suggestions\Application\SuggestionsNotAvailable;
 use App\Tests\Support\Suggestions\InMemoryIssueTracker;
+use App\Tests\Support\Suggestions\InMemoryIssueWriter;
 use PHPUnit\Framework\Attributes\Test;
 
 final class GetMySuggestionsHandlerTest extends SuggestionHandlersTestCase
@@ -30,6 +31,26 @@ final class GetMySuggestionsHandlerTest extends SuggestionHandlersTestCase
         self::assertSame(101, $mine[0]->issueNumber);
         self::assertSame(InMemoryIssueTracker::URL.'101', $mine[0]->issueUrl);
         self::assertSame('open', $mine[0]->status);
+    }
+
+    #[Test]
+    public function each_suggestion_shows_its_rewrite_status(): void
+    {
+        $failed = $this->submit('Quiero ver las ofertas de la semana')->id;
+        $this->rewrite($failed, InMemoryIssueWriter::failing(), lastAttempt: true);
+        $this->clock->advance(new \DateInterval('PT1M'));
+        $this->submit('La búsqueda falla con tildes');
+
+        self::assertSame(['rewriting', 'failed'], array_map(static fn (MySuggestionView $s): string => $s->rewriteStatus, $this->mine(self::MARIA)));
+    }
+
+    #[Test]
+    public function a_suggestion_rewriting_for_more_than_45_minutes_shows_as_failed(): void
+    {
+        $this->submit();
+        $this->clock->advance(new \DateInterval('PT46M'));
+
+        self::assertSame('failed', $this->mine(self::MARIA)[0]->rewriteStatus);
     }
 
     #[Test]
@@ -73,7 +94,7 @@ final class GetMySuggestionsHandlerTest extends SuggestionHandlersTestCase
     {
         $this->expectException(SuggestionsNotAvailable::class);
 
-        (new GetMySuggestionsHandler($this->suggestions, InMemoryIssueTracker::notConfigured()))(new GetMySuggestionsQuery(self::MARIA));
+        (new GetMySuggestionsHandler($this->suggestions, InMemoryIssueTracker::notConfigured(), $this->clock))(new GetMySuggestionsQuery(self::MARIA));
     }
 
     /**
@@ -81,6 +102,6 @@ final class GetMySuggestionsHandlerTest extends SuggestionHandlersTestCase
      */
     private function mine(string $actorId): array
     {
-        return (new GetMySuggestionsHandler($this->suggestions, $this->tracker))(new GetMySuggestionsQuery($actorId));
+        return (new GetMySuggestionsHandler($this->suggestions, $this->tracker, $this->clock))(new GetMySuggestionsQuery($actorId));
     }
 }
