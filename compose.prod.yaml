@@ -23,6 +23,17 @@ x-backend-environment: &backend-environment
   RECEIPT_AI_MODEL:
   RECEIPT_AI_API_KEY:
   RECEIPT_AI_TIMEOUT_SECONDS:
+  SUGGESTIONS_GITHUB_TOKEN:
+  SUGGESTIONS_GITHUB_REPOSITORY:
+  SUGGESTIONS_GITHUB_API_URL:
+  TRANSCRIPTION_AI_BASE_URL:
+  TRANSCRIPTION_AI_MODEL:
+  TRANSCRIPTION_AI_API_KEY:
+  TRANSCRIPTION_AI_TIMEOUT_SECONDS:
+  ISSUE_AI_BASE_URL:
+  ISSUE_AI_MODEL:
+  ISSUE_AI_API_KEY:
+  ISSUE_AI_TIMEOUT_SECONDS:
 
 x-backend-build: &backend-build
   context: .
@@ -78,10 +89,11 @@ services:
       php:
         condition: service_healthy
 
-  # Reads uploaded receipts (PD-65) and removes the receipts of deleted lists (PD-63). The time limit restarts it regularly.
+  # Reads uploaded receipts (PD-65), removes the receipts of deleted lists (PD-63) and has the issue AI rewrite the issue
+  # of a sent suggestion (PD-214). The time limit restarts it regularly.
   worker:
     build: *backend-build
-    command: ["php", "bin/console", "messenger:consume", "receipts", "--time-limit=3600"]
+    command: ["php", "bin/console", "messenger:consume", "receipts", "suggestions", "--time-limit=3600"]
     restart: unless-stopped
     environment: *backend-environment
     volumes:

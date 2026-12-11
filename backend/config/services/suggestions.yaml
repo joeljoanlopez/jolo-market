@@ -13,6 +13,7 @@ services:
         arguments:
             $token: '%env(string:SUGGESTIONS_GITHUB_TOKEN)%'
             $repository: '%env(string:SUGGESTIONS_GITHUB_REPOSITORY)%'
+            $apiUrl: '%env(string:SUGGESTIONS_GITHUB_API_URL)%'
     App\Suggestions\Application\IssueTracker: '@App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker'
 
     # The optional AIs (PD-206): an empty base URL leaves each one unconfigured.

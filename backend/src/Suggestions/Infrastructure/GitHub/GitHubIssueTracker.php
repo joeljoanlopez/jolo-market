@@ -24,12 +24,14 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * suggestions are hidden. Any network error, timeout, non-2xx answer or unexpected answer is
  * IssueTrackerUnavailable, logged without the token and without the suggestion's text.
  *
+ * SUGGESTIONS_GITHUB_API_URL only changes for the end-to-end stack, which answers with a fake service (PD-213).
+ *
  * The suggestion issues are listed with the search API: it is the one that filters by any of several
  * labels (PD-212), and "is:issue" leaves pull requests out. Its index may lag a few seconds behind.
  */
 final readonly class GitHubIssueTracker implements IssueTracker
 {
-    private const string API = 'https://api.github.com';
+    public const string API_URL = 'https://api.github.com';
     private const int TIMEOUT_SECONDS = 10;
     private const int SEARCH_RESULT_LIMIT = 1000;
 
@@ -38,6 +40,7 @@ final readonly class GitHubIssueTracker implements IssueTracker
         private LoggerInterface $logger,
         private string $token,
         private string $repository,
+        private string $apiUrl = self::API_URL,
     ) {
     }
 
@@ -122,7 +125,7 @@ final readonly class GitHubIssueTracker implements IssueTracker
         }
 
         try {
-            return $this->http->request($method, self::API.$path, $options);
+            return $this->http->request($method, rtrim($this->apiUrl, '/').$path, $options);
         } catch (ExceptionInterface $exception) {
             throw $this->failed('the request failed: '.$exception::class, $method, $path);
         }

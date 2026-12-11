@@ -62,6 +62,20 @@ final class GitHubIssueTrackerTest extends TestCase
     }
 
     #[Test]
+    public function the_api_url_can_point_elsewhere(): void
+    {
+        $client = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->requests[] = ['method' => $method, 'url' => $url, 'options' => $options];
+
+            return new MockResponse(self::answer('created-issue'), ['http_code' => 201]);
+        });
+
+        new GitHubIssueTracker($client, $this->logger, self::TOKEN, self::REPOSITORY, 'http://fake-github:8080/')->open(new IssueDraft('Título', 'Cuerpo', ['suggestion']));
+
+        self::assertSame('http://fake-github:8080/repos/joeljoanlopez/jolo-market/issues', $this->requests[0]['url']);
+    }
+
+    #[Test]
     public function it_rewrites_an_issue(): void
     {
         $this->tracker(new MockResponse(self::answer('issue-110')))->rewrite(110, new IssueDraft('[Feature]: Sugerencias', "### Problema\n\nTexto", ['enhancement']));

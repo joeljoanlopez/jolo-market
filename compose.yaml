@@ -85,7 +85,8 @@ services:
       typesense:
         condition: service_healthy
 
-  # Reads uploaded receipts (PD-65) and removes the receipts of deleted lists (PD-63): messenger:consume receipts.
+  # Reads uploaded receipts (PD-65), removes the receipts of deleted lists (PD-63) and has the issue AI rewrite the issue
+  # of a sent suggestion (PD-214): messenger:consume receipts suggestions.
   # Same image and code as php; the time limit makes it restart regularly, so it picks up code and config changes.
   worker:
     build:
@@ -96,7 +97,7 @@ services:
         UID: ${UID:-1000}
         GID: ${GID:-1000}
         INSTALL_XDEBUG: ${INSTALL_XDEBUG:-false}
-    command: ["php", "bin/console", "messenger:consume", "receipts", "--time-limit=3600"]
+    command: ["php", "bin/console", "messenger:consume", "receipts", "suggestions", "--time-limit=3600"]
     restart: unless-stopped
     volumes:
       - ./backend:/var/www/backend
