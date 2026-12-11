@@ -1,0 +1,16 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Suggestions\:
+        resource: '../../src/Suggestions/'
+
+    App\Suggestions\Domain\Port\SuggestionRepository: '@App\Suggestions\Infrastructure\Persistence\Dbal\DbalSuggestionRepository'
+
+when@test:
+    services:
+        # The adapters, checked by the integration tests even before a controller uses them.
+        test.suggestions.repository:
+            alias: App\Suggestions\Domain\Port\SuggestionRepository
+            public: true
