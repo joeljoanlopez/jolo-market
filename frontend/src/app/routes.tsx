@@ -19,12 +19,14 @@ import { RecipePageContainer } from '@/features/recipes/ui/containers/RecipePage
 import { ReceiptJoinPageContainer } from '@/features/receipts/ui/containers/ReceiptJoinPageContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
 import { ReceiptsPageContainer } from '@/features/receipts/ui/containers/ReceiptsPageContainer';
+import { AdminSuggestionsPageContainer } from '@/features/suggestions/ui/containers/AdminSuggestionsPageContainer';
 import { SuggestionsPageContainer } from '@/features/suggestions/ui/containers/SuggestionsPageContainer';
 import { AddToListContainer } from '@/features/shopping-list/ui/containers/AddToListContainer';
 import { BackToListContainer } from '@/features/shopping-list/ui/containers/BackToListContainer';
 import { JoinPageContainer } from '@/features/shopping-list/ui/containers/JoinPageContainer';
 import { ListPageContainer } from '@/features/shopping-list/ui/containers/ListPageContainer';
 
+import { AdminLayout } from './AdminLayout';
 import { AppShell } from './AppShell';
 import { HomeRoute } from './HomeRoute';
 import { RequireAdmin } from './guards/RequireAdmin';
@@ -102,7 +104,20 @@ export const routes: RouteObject[] = [
               },
               {
                 element: <RequireAdmin />,
-                children: [{ path: 'admin/users', element: <UsersPageContainer /> }],
+                children: [
+                  {
+                    element: <AdminLayout />,
+                    children: [
+                      { path: 'admin/users', element: <UsersPageContainer /> },
+                      {
+                        element: <RequireSuggestions />,
+                        children: [
+                          { path: 'admin/suggestions', element: <AdminSuggestionsPageContainer /> },
+                        ],
+                      },
+                    ],
+                  },
+                ],
               },
               { path: '*', element: <NotFoundPage /> },
             ],

@@ -175,6 +175,11 @@
     }
   },
   "admin": {
+    "nav": {
+      "label": "Administración",
+      "users": "Usuarios",
+      "suggestions": "Sugerencias"
+    },
     "users": {
       "title": "Usuarios",
       "loading": "Cargando usuarios…",
@@ -720,6 +725,24 @@
       "seeIssue": "Ver en GitHub"
     },
     "noType": "Sin tipo",
+    "admin": {
+      "title": "Sugerencias",
+      "filter": "Estado",
+      "states": {
+        "open": "Activas",
+        "closed": "Cerradas"
+      },
+      "list": "Sugerencias del repositorio",
+      "loading": "Cargando sugerencias…",
+      "loadFailed": "No se han podido leer las sugerencias de GitHub.",
+      "retry": "Reintentar",
+      "empty": {
+        "open": "No hay sugerencias activas.",
+        "closed": "No hay sugerencias cerradas."
+      },
+      "more": "Más",
+      "author": "Enviada por {{username}}"
+    },
     "statuses": {
       "open": "Activa",
       "closed": "Cerrada"
