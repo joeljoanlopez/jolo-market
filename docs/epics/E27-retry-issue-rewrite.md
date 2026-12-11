@@ -50,7 +50,7 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 
 ### End to end
 
-- [ ] E27.14 Add a Playwright journey: the fake issue AI fails, the suggestion shows "Reintentar", the user presses it, the fake answers well and the issue is rewritten, with no network (PD-213).
+- [x] E27.14 Add a Playwright journey: the fake issue AI fails, the suggestion shows "Reintentar", the user presses it, the fake answers well and the issue is rewritten, with no network (PD-213).
 
 ### Docs
 
