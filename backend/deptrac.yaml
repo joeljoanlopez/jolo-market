@@ -95,6 +95,19 @@ deptrac:
         - type: classLike
           value: '^App\\Recipes\\Infrastructure\\.*'
 
+    - name: SuggestionsDomain
+      collectors:
+        - type: classLike
+          value: '^App\\Suggestions\\Domain\\.*'
+    - name: SuggestionsApplication
+      collectors:
+        - type: classLike
+          value: '^App\\Suggestions\\Application\\.*'
+    - name: SuggestionsInfrastructure
+      collectors:
+        - type: classLike
+          value: '^App\\Suggestions\\Infrastructure\\.*'
+
   ruleset:
     # Domain: Shared\Domain only. No Application, Infrastructure or vendor.
     SharedDomain: ~
@@ -107,6 +120,8 @@ deptrac:
     ReceiptsDomain:
       - SharedDomain
     RecipesDomain:
+      - SharedDomain
+    SuggestionsDomain:
       - SharedDomain
 
     # Application: its own Domain plus the shared kernel. No Infrastructure or vendor.
@@ -130,6 +145,10 @@ deptrac:
       - SharedApplication
     RecipesApplication:
       - RecipesDomain
+      - SharedDomain
+      - SharedApplication
+    SuggestionsApplication:
+      - SuggestionsDomain
       - SharedDomain
       - SharedApplication
 
@@ -182,4 +201,12 @@ deptrac:
       - Vendor
       - ShoppingListApplication
       - CatalogApplication
+      - IdentityApplication
+    SuggestionsInfrastructure:
+      - SuggestionsDomain
+      - SuggestionsApplication
+      - SharedDomain
+      - SharedApplication
+      - SharedInfrastructure
+      - Vendor
       - IdentityApplication
