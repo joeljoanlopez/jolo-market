@@ -5,13 +5,18 @@ import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
+import { useRetryRewrite } from '../../application/useRetryRewrite';
 import { useSuggestionIssues } from '../../application/useSuggestionIssues';
+import { useSuggestionsAvailability } from '../../application/useSuggestionsAvailability';
 import type { IssueState } from '../../domain/suggestion';
 import { SuggestionIssueList } from '../components/SuggestionIssueList';
 
 const states: readonly IssueState[] = ['open', 'closed'];
 
-/** The /admin/suggestions page (ADMIN only): every suggestion issue of the repository (PD-212). */
+/**
+ * The /admin/suggestions page (ADMIN only): every suggestion issue of the repository (PD-212), with
+ * "Reintentar" on the failed ones sent from the app (PD-226).
+ */
 export function AdminSuggestionsPageContainer() {
   const { t } = useTranslation();
   const [state, setState] = useState<IssueState>('open');
@@ -43,7 +48,9 @@ export function AdminSuggestionsPageContainer() {
 
 function SuggestionIssuesContainer({ state }: { state: IssueState }) {
   const { t } = useTranslation();
-  const issues = useSuggestionIssues(state, false);
+  const { issueRewrite } = useSuggestionsAvailability();
+  const issues = useSuggestionIssues(state, issueRewrite);
+  const retry = useRetryRewrite();
 
   if (issues.status === 'loading') {
     return (
@@ -67,8 +74,14 @@ function SuggestionIssuesContainer({ state }: { state: IssueState }) {
   }
   return (
     <div className="flex flex-col items-start gap-3">
+      {retry.failed ? <Alert>{t('suggestions.rewrite.failed')}</Alert> : null}
       <div className="w-full">
-        <SuggestionIssueList issues={issues.issues} />
+        <SuggestionIssueList
+          issues={issues.issues}
+          issueRewrite={issueRewrite}
+          retrying={retry.retrying}
+          onRetry={retry.retry}
+        />
       </div>
       {issues.loadMoreFailed ? <Alert>{t('suggestions.admin.loadFailed')}</Alert> : null}
       {issues.hasMore ? (
