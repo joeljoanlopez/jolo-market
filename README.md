@@ -345,12 +345,13 @@ Users send suggestions, typed or dictated, which become issues of the product's 
 ```sh
 H='X-Requested-With: XMLHttpRequest'
 curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"text":"Ordenar las listas por nombre","type":"change"}' http://localhost:8080/api/suggestions   # 201 {id, issueUrl}
-curl -b jar 'http://localhost:8080/api/suggestions'                                     # {items: [{id, title, type, createdAt, issueNumber, issueUrl, status}]}
+curl -b jar 'http://localhost:8080/api/suggestions'                                     # {items: [{id, title, type, createdAt, issueNumber, issueUrl, status, rewriteStatus}]}
+curl -b jar -H "$H" -X POST http://localhost:8080/api/suggestions/<id>/retry   # 202: the issue AI rewrites a failed, active suggestion again
 curl -b jar -H "$H" -F 'audio=@note.webm;type=audio/webm' http://localhost:8080/api/suggestions/transcriptions   # {text}
-curl -b jar 'http://localhost:8080/api/admin/suggestions?state=closed&page=1'           # ADMIN: {items: [{number, title, type, status, createdAt, issueUrl, author}], hasMore}
+curl -b jar 'http://localhost:8080/api/admin/suggestions?state=closed&page=1'           # ADMIN: {items: [{number, title, type, status, createdAt, issueUrl, author, suggestionId, rewriteStatus}], hasMore}
 ```
 
-A new suggestion opens a plain issue at once; the `worker` then asks the issue AI to rewrite it in the format of the matching issue template (`docker compose logs worker`). Without that AI, or when it fails, the issue stays plain. GitHub failing answers `502`.
+A new suggestion opens a plain issue at once; the `worker` then asks the issue AI to rewrite it in the format of the matching issue template (`docker compose logs worker`). Without that AI the issue stays plain. When it fails, the worker tries again after 1, 2 and 4 minutes; after that the suggestion is *failed* and its author, or an admin, can press "Reintentar" (`POST /api/suggestions/<id>/retry`): `404` for anyone else or without the issue AI, `409` when it is not failed or its issue is closed. GitHub failing, or a retry that cannot be queued, answers `502`.
 
 ### Make targets
 

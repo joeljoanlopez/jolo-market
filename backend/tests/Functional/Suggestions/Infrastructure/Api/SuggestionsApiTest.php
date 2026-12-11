@@ -93,6 +93,7 @@ final class SuggestionsApiTest extends SuggestionsApiTestCase
             'issueNumber' => 100,
             'issueUrl' => InMemoryIssueTracker::URL.'100',
             'status' => 'closed',
+            'rewriteStatus' => 'rewriting',
         ], $items[0]);
     }
 

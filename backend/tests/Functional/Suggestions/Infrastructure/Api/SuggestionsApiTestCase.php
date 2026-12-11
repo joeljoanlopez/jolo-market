@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Suggestions\Infrastructure\Api;
 
 use App\Identity\Domain\Model\Role;
+use App\Suggestions\Infrastructure\Ai\OpenAiCompatibleIssueWriter;
 use App\Suggestions\Infrastructure\Ai\OpenAiCompatibleTranscriber;
 use App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker;
 use App\Tests\Support\Identity\AuthenticatedApiClient;
 use App\Tests\Support\Suggestions\InMemoryIssueTracker;
+use App\Tests\Support\Suggestions\InMemoryIssueWriter;
 use App\Tests\Support\Suggestions\InMemoryTranscriber;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * GitHub and the transcription AI are in-memory fakes put in the container before the first request
+ * GitHub, the issue AI and the transcription AI are in-memory fakes put in the container before the first request
  * that needs them; the kernel is not rebooted between requests, so they keep their state.
  */
 abstract class SuggestionsApiTestCase extends WebTestCase
@@ -25,6 +27,7 @@ abstract class SuggestionsApiTestCase extends WebTestCase
     protected KernelBrowser $client;
     protected InMemoryIssueTracker $tracker;
     protected InMemoryTranscriber $transcriber;
+    protected InMemoryIssueWriter $writer;
 
     protected function setUp(): void
     {
@@ -39,12 +42,14 @@ abstract class SuggestionsApiTestCase extends WebTestCase
         $this->activeUser('admin', Role::ADMIN);
     }
 
-    protected function start(?InMemoryIssueTracker $tracker = null, ?InMemoryTranscriber $transcriber = null, string $as = 'maria'): void
+    protected function start(?InMemoryIssueTracker $tracker = null, ?InMemoryTranscriber $transcriber = null, string $as = 'maria', ?InMemoryIssueWriter $writer = null): void
     {
         $this->tracker = $tracker ?? new InMemoryIssueTracker();
         $this->transcriber = $transcriber ?? new InMemoryTranscriber();
+        $this->writer = $writer ?? InMemoryIssueWriter::failing();
         self::getContainer()->set(GitHubIssueTracker::class, $this->tracker);
         self::getContainer()->set(OpenAiCompatibleTranscriber::class, $this->transcriber);
+        self::getContainer()->set(OpenAiCompatibleIssueWriter::class, $this->writer);
         $this->logIn($as);
     }
 
