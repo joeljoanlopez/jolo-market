@@ -1,4 +1,5 @@
 import { Share2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -14,10 +15,22 @@ interface ListHeaderProps {
   total: number;
   /** Only the owner on a phone has the share icon; it copies the link (PD-168). */
   share: { copied: boolean; onCopy: () => void } | null;
+  /** The "⋯" button that opens the side panel on a phone (PD-219). */
+  options: ReactNode;
 }
 
-/** The top of an open list: breadcrumb, name, owner, progress and, on a phone, the share icon (PD-156). */
-export function ListHeader({ name, ownerUsername, checked, total, share }: ListHeaderProps) {
+/**
+ * The top of an open list: breadcrumb, name, owner, progress and, on a phone, the share icon
+ * (PD-156) and the "⋯" button of the side panel (PD-219).
+ */
+export function ListHeader({
+  name,
+  ownerUsername,
+  checked,
+  total,
+  share,
+  options,
+}: ListHeaderProps) {
   const { t } = useTranslation();
 
   return (
@@ -40,25 +53,28 @@ export function ListHeader({ name, ownerUsername, checked, total, share }: ListH
           </Text>
           <Text tone="muted">{t('lists.page.ownedBy', { username: ownerUsername })}</Text>
         </div>
-        {share === null ? null : (
-          <div className="flex items-center gap-2">
-            <span role="status">
-              {share.copied ? (
-                <Text as="span" size="sm" weight="medium">
-                  {t('lists.share.copied')}
-                </Text>
-              ) : null}
-            </span>
-            <button
-              type="button"
-              aria-label={t('lists.page.share')}
-              onClick={share.onCopy}
-              className="flex size-11 items-center justify-center rounded-full bg-surface text-foreground hover:bg-border focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              <Icon icon={Share2} />
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {share === null ? null : (
+            <>
+              <span role="status">
+                {share.copied ? (
+                  <Text as="span" size="sm" weight="medium">
+                    {t('lists.share.copied')}
+                  </Text>
+                ) : null}
+              </span>
+              <button
+                type="button"
+                aria-label={t('lists.page.share')}
+                onClick={share.onCopy}
+                className="flex size-11 items-center justify-center rounded-full bg-surface text-foreground hover:bg-border focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <Icon icon={Share2} />
+              </button>
+            </>
+          )}
+          {options}
+        </div>
       </div>
       <ListProgress listName={name} checked={checked} total={total} />
     </header>

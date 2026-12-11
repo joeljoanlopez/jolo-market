@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 import { cn } from '@/shared/ui/lib/cn';
+import { OptionsSheet } from '@/shared/ui/organisms/OptionsSheet/OptionsSheet';
 import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useListItems, type AddItemError } from '../../application/useListItems';
@@ -132,6 +133,60 @@ function OpenList({ list }: { list: ShoppingList }) {
     />
   );
   const checkedCount = list.items.filter((item) => item.checked).length;
+  // The side panel: on the right from `md` up, in the "⋯" sheet below it (PD-156, PD-219).
+  // `leave` closes the sheet before a link opens another page (PD-220).
+  const panel = (leave: () => void) => (
+    <>
+      {owner && shareLink !== null ? (
+        <ShareLinkButton
+          link={shareLink.link}
+          copied={shareLink.copied}
+          onCopy={shareLink.onCopy}
+        />
+      ) : null}
+      {/* The receipts linked to this list, and its spending (PD-189). */}
+      <Link
+        onClick={leave}
+        to={`/receipts?${new URLSearchParams({ list: list.id }).toString()}`}
+        className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
+      >
+        <Icon icon={Receipt} size="sm" />
+        {t('lists.page.receipts')}
+      </Link>
+      {/* The recipe book with this list chosen for adding (PD-138, PD-173). */}
+      <Link
+        onClick={leave}
+        to={`/recipes?${new URLSearchParams({ list: list.id }).toString()}`}
+        className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
+      >
+        <Icon icon={ChefHat} size="sm" />
+        {t('lists.page.recipes')}
+      </Link>
+      {management.failedAction === null ? null : (
+        <Alert>{actionErrors[management.failedAction]}</Alert>
+      )}
+      {owner ? (
+        <MembersPanel
+          owner={list.owner}
+          members={list.members}
+          pending={management.pending}
+          onRemoveMember={management.removeMember}
+          onRegenerateLink={management.regenerateLink}
+        />
+      ) : null}
+      <ListActions
+        listName={list.name}
+        role={list.role}
+        pending={management.pending}
+        onDelete={() => {
+          management.deleteList(goHome);
+        }}
+        onLeave={() => {
+          management.leaveList(goHome);
+        }}
+      />
+    </>
+  );
 
   return (
     <section className={cn('flex flex-col gap-6', !desktop && 'pb-16')}>
@@ -141,6 +196,11 @@ function OpenList({ list }: { list: ShoppingList }) {
         checked={checkedCount}
         total={list.items.length}
         share={owner && !desktop && shareLink !== null ? shareLink : null}
+        options={
+          <OptionsSheet label={t('optionsSheet.label')} closeLabel={t('optionsSheet.close')}>
+            {panel}
+          </OptionsSheet>
+        }
       />
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
@@ -204,58 +264,12 @@ function OpenList({ list }: { list: ShoppingList }) {
             </ul>
           )}
         </div>
-        <aside
-          aria-label={t('lists.page.panel')}
-          className="flex flex-col gap-6 md:sticky md:top-20"
-        >
-          {desktop ? totals : null}
-          {owner && shareLink !== null ? (
-            <ShareLinkButton
-              link={shareLink.link}
-              copied={shareLink.copied}
-              onCopy={shareLink.onCopy}
-            />
-          ) : null}
-          {/* The receipts linked to this list, and its spending (PD-189). */}
-          <Link
-            to={`/receipts?${new URLSearchParams({ list: list.id }).toString()}`}
-            className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
-          >
-            <Icon icon={Receipt} size="sm" />
-            {t('lists.page.receipts')}
-          </Link>
-          {/* The recipe book with this list chosen for adding (PD-138, PD-173). */}
-          <Link
-            to={`/recipes?${new URLSearchParams({ list: list.id }).toString()}`}
-            className="flex min-h-11 items-center gap-2 font-medium text-primary underline-offset-2 hover:underline"
-          >
-            <Icon icon={ChefHat} size="sm" />
-            {t('lists.page.recipes')}
-          </Link>
-          {management.failedAction === null ? null : (
-            <Alert>{actionErrors[management.failedAction]}</Alert>
-          )}
-          {owner ? (
-            <MembersPanel
-              owner={list.owner}
-              members={list.members}
-              pending={management.pending}
-              onRemoveMember={management.removeMember}
-              onRegenerateLink={management.regenerateLink}
-            />
-          ) : null}
-          <ListActions
-            listName={list.name}
-            role={list.role}
-            pending={management.pending}
-            onDelete={() => {
-              management.deleteList(goHome);
-            }}
-            onLeave={() => {
-              management.leaveList(goHome);
-            }}
-          />
-        </aside>
+        {desktop ? (
+          <aside aria-label={t('lists.page.panel')} className="sticky top-20 flex flex-col gap-6">
+            {totals}
+            {panel(() => undefined)}
+          </aside>
+        ) : null}
       </div>
       {desktop ? null : totals}
     </section>

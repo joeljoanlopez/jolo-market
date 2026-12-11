@@ -21,12 +21,13 @@ const pendingToggleName = new RegExp(`^${es.lists.totals.pending}`, 'u');
 function renderList(
   lists: FakeShoppingLists,
   listId: string,
-  catalog: FakeProductCatalog = new FakeProductCatalog(),
+  { catalog = new FakeProductCatalog(), desktop = false } = {},
 ) {
   return renderApp(`/lists/${listId}`, {
     auth: FakeAuthGateway.loggedInAs(maria),
     lists,
     catalog,
+    viewport: new FakeViewport(desktop),
   });
 }
 
@@ -289,7 +290,7 @@ describe('ListPageContainer', () => {
   it('gives the owner the full share link to copy', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed();
-    renderList(lists, stored.id);
+    renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
     const link = `${window.location.origin}/join/${stored.shareToken}`;
 
@@ -303,7 +304,7 @@ describe('ListPageContainer', () => {
   it('lets the owner see and remove members', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ members: [JOAN] });
-    renderList(lists, stored.id);
+    renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
 
     const members = await screen.findByRole('region', { name: copy.members.title });
@@ -318,7 +319,7 @@ describe('ListPageContainer', () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed();
     const oldToken = stored.shareToken;
-    renderList(lists, stored.id);
+    renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: copy.members.regenerate }));
@@ -340,7 +341,7 @@ describe('ListPageContainer', () => {
   it('asks before deleting the list, then goes back home (PD-44)', async () => {
     const lists = new FakeShoppingLists();
     const stored = lists.seed({ name: 'Cena' });
-    const router = renderList(lists, stored.id);
+    const router = renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: copy.actions.delete }));
@@ -360,7 +361,7 @@ describe('ListPageContainer', () => {
   it('shows a member the list without the owner tools, and lets them leave it (PD-44)', async () => {
     const lists = new FakeShoppingLists();
     const stored = seedSharedByJoan(lists, { name: 'Cena' });
-    const router = renderList(lists, stored.id);
+    const router = renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cena' })).toBeVisible();
@@ -440,7 +441,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('suggests products from 2 typed characters, with every supermarket (PD-80)', async () => {
     const { catalog, lists } = withProducts([milk, eggs]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'l');
@@ -458,7 +459,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('adds a product with a click, with the quantity of the form, and resets the form (PD-81)', async () => {
     const { catalog, lists } = withProducts([milk, eggs]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'huevos');
@@ -479,7 +480,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('adds the highlighted product with the keyboard (PD-81)', async () => {
     const { catalog, lists } = withProducts([milk, eggs]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -502,7 +503,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('adds the typed text with Enter when nothing is highlighted (PD-81)', async () => {
     const { catalog, lists } = withProducts([milk]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -520,7 +521,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('closes the suggestions with Escape', async () => {
     const { catalog, lists } = withProducts([milk]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -534,7 +535,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('says when no product matches and still adds the text (PD-80)', async () => {
     const { catalog, lists } = withProducts([]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'pan bimbo');
@@ -551,7 +552,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
     const working = catalog.respond;
     catalog.respond = () => Promise.reject(new Error('network down'));
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -570,7 +571,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
     const working = catalog.respond;
     catalog.respond = async (params) => ({ ...(await working(params)), approximate: true });
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'lece');
@@ -587,7 +588,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
         new ServerError({ type: 'about:blank', title: 'Service Unavailable', status: 503 }),
       );
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -613,7 +614,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
         },
       ],
     });
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -630,7 +631,7 @@ describe('ListPageContainer: product suggestions (E12)', () => {
   it('says when the product could not be added, and keeps the text', async () => {
     const { catalog, lists } = withProducts([milk]);
     const stored = lists.seed();
-    renderList(lists, stored.id, catalog);
+    renderList(lists, stored.id, { catalog });
     const user = userEvent.setup();
 
     await user.type(await screen.findByLabelText(copy.add.text), 'leche');
@@ -1138,23 +1139,85 @@ describe('ListPageContainer: layout (E22.13)', () => {
     expect(screen.getByText('1 de 2 comprados')).toBeVisible();
   });
 
-  it.each([
-    ['a phone', false],
-    ['a PC', true],
-  ])(
-    'keeps members, share link, tickets and list actions reachable on %s',
-    async (_name, desktop) => {
-      const lists = new FakeShoppingLists();
-      const stored = lists.seed({ members: [JOAN] });
-      renderOn(lists, stored.id, desktop);
+  it('keeps members, share link, tickets and list actions in the side panel on a PC, without "⋯" (PD-219)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ members: [JOAN] });
+    renderOn(lists, stored.id, true);
 
-      const panel = await screen.findByRole('complementary', { name: copy.page.panel });
-      expect(within(panel).getByRole('region', { name: copy.members.title })).toBeVisible();
-      expect(within(panel).getByLabelText(copy.share.label)).toBeVisible();
-      expect(within(panel).getByRole('link', { name: copy.page.receipts })).toBeVisible();
-      expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
-    },
-  );
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+    expect(within(panel).getByRole('region', { name: copy.members.title })).toBeVisible();
+    expect(within(panel).getByLabelText(copy.share.label)).toBeVisible();
+    expect(within(panel).getByRole('link', { name: copy.page.receipts })).toBeVisible();
+    expect(within(panel).getByRole('link', { name: copy.page.recipes })).toBeVisible();
+    expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+    expect(screen.queryByRole('button', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+  });
+
+  it('opens the side panel from "⋯" in the header on a phone, not after the items (PD-219)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed({ members: [JOAN], items: [product('milk', 0, MILK)] });
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await itemList();
+    expect(screen.queryByRole('complementary', { name: copy.page.panel })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: copy.members.title })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: es.optionsSheet.label }));
+
+    const sheet = screen.getByRole('dialog', { name: es.optionsSheet.label });
+    expect(within(sheet).getByRole('region', { name: copy.members.title })).toBeVisible();
+    expect(within(sheet).getByLabelText(copy.share.label)).toBeVisible();
+    expect(within(sheet).getByRole('link', { name: copy.page.receipts })).toBeVisible();
+    expect(within(sheet).getByRole('link', { name: copy.page.recipes })).toBeVisible();
+    expect(within(sheet).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+  });
+
+  it('gives a member "Salir de la lista" in the sheet on a phone (PD-219)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = seedSharedByJoan(lists);
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: es.optionsSheet.label }));
+
+    const sheet = screen.getByRole('dialog', { name: es.optionsSheet.label });
+    expect(within(sheet).getByRole('button', { name: copy.actions.leave })).toBeVisible();
+    expect(within(sheet).queryByLabelText(copy.share.label)).not.toBeInTheDocument();
+  });
+
+  it('keeps the sheet open after copying the link from it (PD-220)', async () => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed();
+    renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: es.optionsSheet.label }));
+    const sheet = screen.getByRole('dialog', { name: es.optionsSheet.label });
+    await user.click(within(sheet).getByRole('button', { name: copy.share.copy }));
+
+    expect(await within(sheet).findByText(copy.share.copied)).toBeVisible();
+    expect(screen.getByRole('dialog', { name: es.optionsSheet.label })).toBe(sheet);
+  });
+
+  it.each([
+    [copy.page.receipts, (id: string) => `/receipts?list=${id}`],
+    [copy.page.recipes, (id: string) => `/recipes?list=${id}`],
+  ])('closes the sheet and opens the page of "%s" (PD-220)', async (name, path) => {
+    const lists = new FakeShoppingLists();
+    const stored = lists.seed();
+    const router = renderOn(lists, stored.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: es.optionsSheet.label }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: es.optionsSheet.label })).getByRole('link', {
+        name,
+      }),
+    );
+
+    expect(locationOf(router)).toBe(path(stored.id));
+    expect(screen.queryByRole('dialog', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+  });
 
   it.each([
     ['the owner', (lists: FakeShoppingLists) => lists.seed()],
@@ -1162,7 +1225,7 @@ describe('ListPageContainer: layout (E22.13)', () => {
   ])('gives %s a "Tickets" link to the receipts of this list (PD-189)', async (_who, seed) => {
     const lists = new FakeShoppingLists();
     const stored = seed(lists);
-    const router = renderList(lists, stored.id);
+    const router = renderList(lists, stored.id, { desktop: true });
     const user = userEvent.setup();
 
     const panel = await screen.findByRole('complementary', { name: copy.page.panel });
@@ -1181,7 +1244,7 @@ describe('ListPageContainer: layout (E22.13)', () => {
     async (_who, seed) => {
       const lists = new FakeShoppingLists();
       const stored = seed(lists);
-      const router = renderList(lists, stored.id);
+      const router = renderList(lists, stored.id, { desktop: true });
       const user = userEvent.setup();
 
       const panel = await screen.findByRole('complementary', { name: copy.page.panel });
@@ -1196,17 +1259,6 @@ describe('ListPageContainer: layout (E22.13)', () => {
       expect(locationOf(router)).toBe(`/recipes?list=${stored.id}`);
     },
   );
-
-  it('shows the panel after the items in the page order', async () => {
-    const lists = new FakeShoppingLists();
-    const stored = lists.seed({ items: [product('milk', 0, MILK)] });
-    renderOn(lists, stored.id, false);
-
-    const items = await itemList();
-    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
-
-    expect(items.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
 
   it('lets the owner copy the link from an icon in the header on a phone (PD-168)', async () => {
     const lists = new FakeShoppingLists();
@@ -1287,11 +1339,7 @@ describe('ListPageContainer: pending totals (E22.14)', () => {
     expect(toggle).toHaveTextContent(asShown(formatPrice(1050)));
     const bar = screen.getByRole('region', { name: copy.totals.title });
     expect(within(bar).queryByText('Bonpreu')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('complementary', { name: copy.page.panel })).queryByRole('region', {
-        name: copy.totals.title,
-      }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: copy.page.panel })).not.toBeInTheDocument();
 
     await user.click(toggle);
 
