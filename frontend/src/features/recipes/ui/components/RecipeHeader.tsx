@@ -18,7 +18,7 @@ interface RecipeHeaderProps {
   renameError: string | null;
   /** `onDone` runs once the new name is saved, to close the form. */
   onRename: (name: string, onDone: () => void) => void;
-  /** The "⋯" button of the side panel on a phone, hidden while renaming (PD-219, PD-222). */
+  /** The "⋯" button of the side panel on a phone, hidden while renaming (PD-219, PD-223). */
   options: ReactNode;
 }
 

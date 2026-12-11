@@ -79,6 +79,8 @@ jolo-market/
 
 Requirements: Docker with Docker Compose v2, and `make`. Node 26 (see `frontend/.nvmrc`) only if you will run the frontend tooling on your machine (checks, Playwright).
 
+With an AI assistant, ask it to set the project up (Claude Code: `/setup-dev`; other assistants: [`.claude/skills/setup-dev/SKILL.md`](.claude/skills/setup-dev/SKILL.md)). It checks your machine, writes a script for you to run with `sudo` when something is missing (Docker on Ubuntu or Debian, the `docker` group), runs the steps below, loads the development data, checks that it works and can configure the optional integrations; you paste any token or API key into `backend/.env.local` yourself (PD-222).
+
 1. Set up the clone. `make init` creates the root `.env` from `.env.example` and an empty `backend/.env.local` (only when they are missing: it never overwrites them), installs the frontend dependencies on your machine when Node is installed, starts the stack, installs the backend dependencies and applies the migrations:
 
    ```sh

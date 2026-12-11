@@ -352,7 +352,7 @@ describe('RecipePageContainer: options sheet on a phone (E26.3)', () => {
     expect(within(sheet()).getByRole('button', { name: copy.actions.delete })).toBeVisible();
   });
 
-  it('hides "⋯" while the recipe is being renamed (PD-222)', async () => {
+  it('hides "⋯" while the recipe is being renamed (PD-223)', async () => {
     const recipes = new FakeRecipes();
     const recipe = recipes.seed();
     renderOn(recipes, recipe.id, false);
