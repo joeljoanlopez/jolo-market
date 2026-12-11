@@ -1,0 +1,17 @@
+{
+  "closed_at": null,
+  "created_at": "2026-12-11T14:01:16Z",
+  "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/110",
+  "labels": [
+    {
+      "color": "a2eeef",
+      "id": 12981051209,
+      "name": "enhancement"
+    }
+  ],
+  "number": 110,
+  "state": "open",
+  "title": "[Feature]: Apartado de sugerencias con texto y notas de voz",
+  "updated_at": "2026-12-11T14:50:09Z",
+  "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/110"
+}

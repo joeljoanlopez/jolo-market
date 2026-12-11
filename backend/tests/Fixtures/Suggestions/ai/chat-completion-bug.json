@@ -1,0 +1,22 @@
+{
+  "id": "chatcmpl-728",
+  "object": "chat.completion",
+  "created": 1797001200,
+  "model": "qwen3:8b",
+  "system_fingerprint": "fp_ollama",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"type\": \"bug\", \"title\": \"La búsqueda no encuentra productos escritos con tildes\", \"answers\": {\"actual\": \"Al buscar \\\"café\\\" no aparece ningún producto.\", \"expected\": \"Que aparezcan los mismos productos que al buscar \\\"cafe\\\".\", \"steps\": \"1. Entro en Buscar.\\n2. Escribo \\\"café\\\".\\n3. No sale nada.\", \"area\": \"Búsqueda y comparación\", \"frequency\": \"Siempre\", \"environment\": null, \"version\": null, \"device\": null, \"logs\": null, \"context\": null}}"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1412,
+    "completion_tokens": 151,
+    "total_tokens": 1563
+  }
+}

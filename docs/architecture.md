@@ -239,6 +239,8 @@ Decisions confirmed by the product owner. Changing any of them requires asking f
 | PD-211 | **Suggestions live in the user menu, and each user sees their own.** A **"Sugerencias"** entry in the user menu (PD-155), for every user, opens `/suggestions`. The navigation bars do not change, and `/suggestions` marks no navigation entry. The page has the form (text field, microphone button when PD-207 allows it, type selector with "Que lo decida la IA" as its default, and "Enviar"), then **"Mis sugerencias"**: the user's suggestions, newest first, each with its title, type (or "Sin tipo"), date, **Activa / Cerrada** and a link to its GitHub issue. The status is **read live from GitHub** on each visit. When GitHub fails, the list still shows, without the status. *(Confirmed by the product owner on 2026-12-11.)* |
 | PD-212 | **Admins see every suggestion, read live from GitHub.** Admins get a **"Sugerencias"** page, `/admin/suggestions`, next to "Usuarios" in the administration area (hidden for non-admins and `404` for them, PD-15). Each visit reads the repository's issues with the label `enhancement`, `change`, `bug` or `suggestion`, **including the issues opened by hand on GitHub**, newest first, **30 per page**, with an **Activas / Cerradas** filter that starts on Activas. Each row shows the title, the type (from the label), the status, the date and a link to the issue. An issue opened from the app also shows its **author's username** (from the platform, never from GitHub). Nothing is synchronised into the database. When GitHub fails, the page shows an error. *(Confirmed by the product owner on 2026-12-11.)* |
 | PD-213 | **E25 is delivered in two phases, one pull request each.** Phase A is the backend, the API and their docs. Phase B is the frontend, the end-to-end journey and the remaining docs. Each phase leaves `main` green and can be merged alone. Like PD-191 and PD-202, this is an exception to "one pull request per epic" in `implement-epic`. The end-to-end stack points GitHub, the transcription AI and the issue AI at a **fake HTTP service** with canned answers, so no test reaches the network. *(Confirmed by the product owner on 2026-12-11.)* |
+| PD-214 | **The issue AI works in the background: the issue opens plain and the AI rewrites it.** On "Enviar" the server opens the issue **at once without a template** (the PD-207 format: the first 80 characters of the text as title, the text as body, the chosen type's label or `suggestion`) and stores the suggestion, so the user never waits for the issue AI; when GitHub fails, PD-208 still applies. A background worker then asks the issue AI (one attempt, PD-206) and **edits that issue** into the PD-210 version: title, body and labels (the template's labels replace the plain ones). When the user chose no type, the suggestion takes the type the AI decided. When the AI is not configured or fails, or the edit fails, the issue **stays plain**, with no retry, and a suggestion without a chosen type stays "Sin tipo". (Amends PD-204, PD-207 and PD-210: PD-210 applies to the rewrite.) *(Confirmed by the product owner on 2026-12-11.)* |
+| PD-215 | **AI timeouts.** `TRANSCRIPTION_AI_TIMEOUT_SECONDS` and `ISSUE_AI_TIMEOUT_SECONDS` default to **120**, like the receipt AI (PD-113). The transcription is synchronous, so nginx lets `POST /api/suggestions/transcriptions` run for up to 180 s (`fastcgi_read_timeout`); every other route keeps nginx's 60 s. The issue AI runs in the background (PD-214), so its timeout never makes the user wait. *(Confirmed by the product owner on 2026-12-11.)* |
 
 ## Stack
 
@@ -276,7 +278,7 @@ Pinned in [E0](epics/E0-foundation.md) to the latest stable patch, checked on 20
 | Composer | 2.11.1 | `docker/php/Dockerfile` | [getcomposer.org](https://getcomposer.org/download/) |
 | Xdebug (optional) | 3.5.3 | `docker/php/Dockerfile` | [pecl.php.net](https://pecl.php.net/package/xdebug) |
 | Tesseract (receipt OCR, `spa` and `cat` data) | 5.5.2 (Alpine package `5.5.2-r0`, pinned on 2026-11-30, E10.17) | `TESSERACT_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=tesseract-ocr) |
-| ImageMagick (receipt photo preparation) | 7.1.2-36 (Alpine package `7.1.2.36-r0`, pinned on 2026-12-04: Alpine dropped `7.1.2.35-r0`) | `IMAGEMAGICK_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=imagemagick) |
+| ImageMagick (receipt photo preparation) | 7.1.2-37 (Alpine package `7.1.2.37-r0`, pinned on 2026-12-11: Alpine dropped `7.1.2.36-r0`) | `IMAGEMAGICK_VERSION` in `docker/php/Dockerfile` | [Alpine packages](https://pkgs.alpinelinux.org/packages?name=imagemagick) |
 | Typesense | 30.2 (pinned on 2026-11-27, E16) | `compose.yaml`, `compose.prod.yaml` | [Docker Hub](https://hub.docker.com/r/typesense/typesense/tags) (31.0 is still a release candidate) |
 
 | Node.js | 26.13.0 LTS ("Lithium") | `frontend/.nvmrc`, `engines` in `frontend/package.json` | [nodejs.org](https://nodejs.org/en/about/previous-releases) |
@@ -348,6 +350,7 @@ Allowed cross-context paths today: ShoppingList Infrastructure → Catalog Appli
 | **ShoppingList** | Lists with owner and members, joining through the secret link, items (free text or product reference), checking items, per-supermarket totals. | `ShoppingList` |
 | **Receipts** | Each user's supermarket receipts: photos read into drafts, reviewed, linked to products and confirmed, shared by secret link or by linking them to lists, duplicated; the shared "text → product" memory; the personal and per-list spending per month and supermarket (E10, E23). | `Receipt` |
 | **Recipes** | Each user's recipe book: recipes with free-text or product ingredients, shared by secret link or by linking them to lists, duplicated, and copied to the items of a list (E18). | `Recipe` |
+| **Suggestions** | Suggestions of the users, written or dictated, opened as issues of the product's GitHub repository and rewritten in the format of its issue templates by an optional AI; the user's own suggestions and the admin listing of every suggestion issue (E25). | `Suggestion` |
 | **Shared** | Shared kernel: `Money`, `Uuid`, `UserId`, `Clock`, base exceptions. Kept minimal. | — |
 
 `ShoppingList` reads product data (name, price, supermarket) through a **Catalog query port** (`ProductCatalog` interface in ShoppingList's Application layer, implemented in Infrastructure by calling Catalog's application query service). It never imports Catalog domain classes.
@@ -355,6 +358,8 @@ Allowed cross-context paths today: ShoppingList Infrastructure → Catalog Appli
 `Receipts` reaches the other contexts only through ports of its Application layer: `UserLists` (ShoppingList's `GetMyListsHandler` and `CheckListAccessHandler`: the lists a user owns or has joined, PD-183), `ReceiptProductCatalog` (Catalog's `SuggestProductsHandler` and `GetProductsHandler`), `ReceiptSupermarkets` (Catalog's `ListSupermarketsHandler`) and `ReceiptUserDirectory` (Identity's `FindUsernamesHandler`). ShoppingList knows nothing about receipts: Receipts handles `ShoppingListDeleted` and `ShoppingListMemberLeft`, published through ShoppingList's `ShoppingListEvents` port, in the worker to unlink receipts (PD-183).
 
 `Recipes` reaches the other contexts only through ports of its Application layer: `UserLists` (ShoppingList's `GetMyListsHandler` and `CheckListAccessHandler`: the lists a user owns or has joined), `ListItems` (ShoppingList's `AddIngredientsHandler`, which owns the rule of what a list already has, PD-135), `RecipeProductCatalog` (Catalog's `GetProductsHandler`) and `RecipeUserDirectory` (Identity's `FindUsernamesHandler`). ShoppingList knows nothing about recipes: Recipes handles `ShoppingListDeleted` and `ShoppingListMemberLeft` (a member left or was removed) in the worker to unlink recipes (PD-139, PD-170).
+
+`Suggestions` reaches Identity only through `SuggestionUserDirectory` (Identity's `FindUsernamesHandler` and `AdminActor`). Its outbound ports `IssueTracker` (GitHub), `IssueWriter` (the issue AI), `Transcriber` (the transcription AI) and `SuggestionIssueQueue` (Messenger) live in its Application layer. Identity reads `GetSuggestionsAvailabilityHandler` to add the `suggestionsEnabled` and `voiceNotesEnabled` flags to the session (E25.12).
 
 `ShoppingList` only knows users by `UserId` (shared kernel). The current user reaches use cases as an explicit `actorId` in each command/query. Use cases never read Symfony's security token; the controller extracts the id and passes it in. Display names of members are read through a `UserDirectory` port implemented on top of Identity's application query service.
 
@@ -551,6 +556,28 @@ Ingredient (entity)
 
 **Adapters (Recipes Infrastructure):** `DbalRecipeRepository` (`UPDATE … WHERE version = :loaded`, then recipients, ingredients and links rewritten in the same transaction), `RandomShareTokenGenerator`, `ShoppingListUserLists`, `ShoppingListListItems`, `CatalogRecipeProductCatalog`, `IdentityRecipeUserDirectory`, the Messenger handlers `ShoppingListDeletedMessageHandler` and `ShoppingListMemberLeftMessageHandler`, and the API controllers.
 
+### Suggestions
+
+```text
+Suggestion (aggregate root, E25)
+  id: SuggestionId
+  authorId: UserId
+  text: SuggestionText              10–5000 characters after trimming (PD-205)
+  type: SuggestionType | null       feature, change or bug; null until the issue AI picks one (PD-214)
+  issue: IssueReference             number, URL and title of the GitHub issue
+  createdAt
+```
+
+- `submit` builds it once the issue is open; `issueRewritten(title, type)` records the title of the rewritten issue and the type the AI chose, but never replaces a type the user chose (PD-214). The text is never shown again; the API shows the issue's title and links to it (PD-209).
+- `SuggestionType` maps to its issue template (`feature.yml`, `change.yml`, `bug.yml`), its title prefix (`[Feature]: `, `[Cambio]: `, `[Bug]: `) and its label (`enhancement`, `change`, `bug`).
+- `UntemplatedIssue` is the plain issue opened at once (PD-207): the title is the text on one line cut to 80 characters, the body is the text, and the label is the type's, or `suggestion` without a type. `IssueTemplates` mirrors the fields of the three templates of `.github/ISSUE_TEMPLATE/` (a unit test parses the YAML files, so they cannot drift), and `TemplatedIssue` renders the AI's answers in the Markdown GitHub writes for an issue form (`### <label>` sections, `_No response_` for an empty one, `### Texto original` at the end) with the type's prefix and label (PD-210).
+
+**Ports (Suggestions Domain):** `SuggestionRepository` (`save`, `find`, `byAuthor` newest first, `byIssueNumbers`). **Ports (Suggestions Application):** `IssueTracker` (`isConfigured`, `open`, `rewrite`, `statesOf`, `listSuggestionIssues`; failures are `IssueTrackerUnavailable`), `IssueWriter` (`write(text, chosenType)` → the title, type and answers, or `null` when there is no AI or it failed), `Transcriber` (`isConfigured`, `transcribe`; failures are `TranscriptionFailed`), `SuggestionIssueQueue` (`requestRewrite`) and `SuggestionUserDirectory` (`usernamesOf`, `isActiveAdmin`).
+
+**Use cases** (`Suggestions\Application`), each with an explicit `actorId`: `GetSuggestionsAvailability` (suggestions need the GitHub token and repository; voice notes also need the transcription AI, PD-203), `SubmitSuggestion` (opens the plain issue, saves the suggestion and queues the rewrite; not configured → `SuggestionsNotAvailable`, 404; GitHub failing → 502), `RewriteSuggestionIssue` (the worker: asks the issue AI and edits the issue; no AI, an AI failure or a failing edit leave it plain, without retries, PD-214), `TranscribeVoiceNote` (audio up to 10 MiB, else `VoiceNoteTooLarge`, 413; not audio → `InvalidVoiceNote`, 422; the audio is never stored, PD-204) and the queries `GetMySuggestions` (the user's suggestions with the issue's state read from GitHub, `unknown` when GitHub fails or the issue was deleted, PD-209) and `GetAllSuggestions` (admins only, else 404: the open or closed issues with a suggestion label, 30 per page, with the author when the app opened them, PD-211).
+
+**Adapters (Suggestions Infrastructure):** `DbalSuggestionRepository`, `GitHubIssueTracker` (REST API with the fine-grained token; states read with one concurrent `GET` per issue, the admin listing with the Search API `label:enhancement,change,bug,suggestion`, which also leaves pull requests out), `OpenAiCompatibleIssueWriter` (`/chat/completions` with a strict JSON schema of the chosen template's fields), `OpenAiCompatibleTranscriber` (`/audio/transcriptions`), `MessengerSuggestionIssueQueue` and its handler `RewriteSuggestionIssueMessageHandler` (transport `suggestions`, no retries), `IdentitySuggestionUserDirectory` and the API controllers. The token and the AI keys are never logged.
+
 ## Backend structure
 
 ```text
@@ -590,6 +617,8 @@ backend/
 │   │   ├── Domain/ Application/ Infrastructure/   # same layout; Infrastructure/{Api, Persistence/Dbal, Storage, Messenger, Reading, ShoppingList, Catalog, Identity}
 │   ├── Recipes/
 │   │   ├── Domain/ Application/ Infrastructure/   # same layout; Infrastructure/{Api, Persistence/Dbal, Security, Messenger, ShoppingList, Catalog, Identity}
+│   ├── Suggestions/
+│   │   ├── Domain/ Application/ Infrastructure/   # same layout; Infrastructure/{Api, Persistence/Dbal, GitHub, Ai, Messenger, Identity}
 │   └── Shared/
 │       ├── Domain/              # Clock port, ValueObject/ (Money, Currency, Uuid), Exception/ (PD-18; Unavailable → 503)
 │       ├── Application/
@@ -871,6 +900,14 @@ Security wiring (E3.17 to E3.19, technical decision confirmed by the product own
 4. "Añadir a la lista" calls `POST /api/recipes/{id}/add-to-list` with the chosen list: ShoppingList adds the ingredients the list does not have unchecked and skips the unavailable products, in one change, and answers how many it added and skipped (PD-135).
 5. Deleting a list publishes `ShoppingListDeleted`, and a member leaving or being removed publishes `ShoppingListMemberLeft`; the worker unlinks the recipes of that list, or the recipes that member owns from it (PD-139, PD-170). The recipes are never deleted.
 
+### 8. Suggestions (E25)
+
+1. The SPA reads `suggestionsEnabled` and `voiceNotesEnabled` from the session (`GET /api/auth/me`) and shows the suggestion entry only when the first is true (PD-203).
+2. For a voice note, the SPA records the audio and sends it to `POST /api/suggestions/transcriptions`; the transcription AI answers the text, which the user reviews and edits like a typed one. The audio is never stored (PD-204).
+3. `POST /api/suggestions` with the text and the optional type opens a plain issue in GitHub at once (PD-207, PD-214), saves the suggestion and queues `RewriteSuggestionIssueCommand` on the `suggestions` transport; the user gets the issue's link.
+4. The worker asks the issue AI for the title, the type (when the user chose none) and the answers of the template fields, and edits the issue with `PATCH` into the template's format, with its prefix and label (PD-210). Without the AI, or when the AI or the edit fails, the issue stays plain.
+5. `GET /api/suggestions` lists the user's own suggestions with the state of their issue; `GET /api/admin/suggestions` lists every suggestion issue of the repository for admins (PD-211).
+
 ## HTTP API (draft)
 
 JSON over REST under `/api`. Errors use RFC 9457 `application/problem+json` (PD-18):
@@ -899,7 +936,7 @@ All routes require a fully authenticated session (login + 2FA) except those mark
 | POST | `/api/auth/login` | **public** — `{username, password}` → `202`, 2FA-pending session; `401` on any failure; rate-limited |
 | POST | `/api/auth/2fa` | **public**, needs a 2FA-pending session — `{code}` → `200 {id, username, role}`, authenticated; `401` otherwise; rate-limited |
 | POST | `/api/auth/logout` | End session → `204` |
-| GET | `/api/auth/me` | Current user (id, username, role) |
+| GET | `/api/auth/me` | Current user (id, username, role), plus `suggestionsEnabled` and `voiceNotesEnabled` (E25, PD-203); the `2fa` and activation answers carry the same flags |
 | GET | `/api/setup` | **public** — `200 {required: true}` while there are no users; `404` once any user exists |
 | POST | `/api/setup` | **public**, only while there are no users — `{code, username}` → `201 {id, username, activationToken, activationExpiresAt}` (first `ADMIN`, pending activation; the code is used up). Wrong code → `422`; users exist → `404`; 10 attempts per IP per 15 min |
 | POST | `/api/auth/activation` | **public** — `{token}` → `{username, expiresAt}` of a valid link; unknown, expired or used → `404`. The token goes in the body, never in a URL, so it stays out of logs |
@@ -968,6 +1005,10 @@ All routes require a fully authenticated session (login + 2FA) except those mark
 | PATCH | `/api/recipes/{id}/ingredients/{ingredientId}` | `{quantity}` (1–99) → `204`; unknown ingredient → `404` |
 | DELETE | `/api/recipes/{id}/ingredients/{ingredientId}` | Remove the ingredient → `204`; unknown ingredient → `404` |
 | POST | `/api/recipes/{id}/add-to-list` | `{listId}` of a list the user owns or has joined → `200 {added, alreadyInList, unavailable}` (PD-135); any other list → `404` |
+| POST | `/api/suggestions` | `{text, type}` (`text` 10–5000 characters; `type` `feature`, `change`, `bug` or `null`) → `201 {id, issueUrl}`: the plain issue is open and the AI rewrites it in the background (PD-214). Invalid → `422`; suggestions not configured → `404`; GitHub failing → `502` |
+| GET | `/api/suggestions` | The user's suggestions, newest first → `{items: [{id, title, type, createdAt, issueNumber, issueUrl, status}]}`; `status` is `open`, `closed` or `unknown` (GitHub failing or the issue deleted, PD-209); not configured → `404` |
+| POST | `/api/suggestions/transcriptions` | `multipart/form-data` with the `audio` file (up to 10 MiB, an `audio/*` type) → `{text}`. Too large → `413`; missing, empty or not audio → `422`; voice notes not configured → `404`; the AI failing → `502`. nginx lets it run for 180 s (PD-215) |
+| GET | `/api/admin/suggestions` | ADMIN — `?state=open\|closed&page=n` (default `open`, `1`) → `{items: [{number, title, type, status, createdAt, issueUrl, author}], hasMore}`, 30 per page, newest first; `author` is the username when the app opened the issue, else `null` (PD-211). Not an admin or not configured → `404`; invalid state or page → `422`; GitHub failing → `502` |
 
 Receipt routes (`/api/receipts/{id}…`) answer `409` to any edit, confirmation or duplication of a receipt still being read, `404` for an unknown receipt or line and to anyone who is neither the owner, a recipient nor a member of a linked list, and owner-only routes answer `404` to everyone else too (PD-15, PD-184). List routes (`/api/lists/{id}…`) answer `404` to anyone who is neither owner nor member, and owner-only routes also answer `404` to members (same rule as admin areas, PD-15). Every change increments the list `version`.
 
@@ -1038,7 +1079,8 @@ Tables (draft, finalized in migrations):
 | `recipe_recipient` | `recipe_id`, `user_id`, `joined_at` — PK(`recipe_id`, `user_id`), INDEX(`user_id`), FK `recipe_id` ON DELETE CASCADE |
 | `recipe_ingredient` | `id`, `recipe_id`, `type` (`free_text`/`product`), `text` (120), `product_id`, `quantity`, `position` (0-based) — INDEX(`recipe_id`, `position`), FK `recipe_id` ON DELETE CASCADE |
 | `recipe_list` | `recipe_id`, `list_id`, `position` (link order) — PK(`recipe_id`, `list_id`), INDEX(`list_id`), FK `recipe_id` ON DELETE CASCADE; no FK to `shopping_list`, which belongs to another context (PD-139) |
-| `messenger_messages` | The Doctrine Messenger queue (`queue_name` `receipts` and `failed`), created by a migration (`auto_setup=0`) |
+| `suggestion` | `id` (BINARY(16)), `author_id`, `text`, `type` (`feature`/`change`/`bug`, `NULL` until the AI picks one), `issue_number` UNIQUE, `issue_url`, `issue_title`, `created_at` — INDEX(`author_id`, `created_at`). `author_id` belongs to Identity and has no foreign key (E25) |
+| `messenger_messages` | The Doctrine Messenger queue (`queue_name` `receipts`, `suggestions` and `failed`), created by a migration (`auto_setup=0`) |
 
 Charset and collation: `utf8mb4` / `utf8mb4_0900_ai_ci`.
 
@@ -1076,7 +1118,7 @@ flowchart LR
         nginx["<b>nginx</b><br/>Serves the SPA build (static files)<br/>Proxies /api → php"]
         php["<b>php</b><br/>php-fpm + Symfony API"]
         scheduler["<b>scheduler</b><br/>Same image as php<br/>messenger:consume scheduler_default"]
-        worker["<b>worker</b><br/>Same image as php<br/>messenger:consume receipts"]
+        worker["<b>worker</b><br/>Same image as php<br/>messenger:consume receipts suggestions"]
         receipts[("receipts<br/>named volume<br/>photos")]
         mysql[("<b>mysql</b><br/>MySQL 9.7")]
         volume[("mysql-data<br/>named volume")]
@@ -1084,6 +1126,7 @@ flowchart LR
     end
 
     stores["Supermarket online stores<br/>Mercadona · Bonpreu i Esclat · Aldi"]
+    github["GitHub API<br/>suggestion issues (optional)"]
 
     browser -->|HTTPS| proxy
     proxy -->|HTTP| nginx
@@ -1094,6 +1137,8 @@ flowchart LR
     scheduler -->|HTTP reindex| typesense
     scheduler -->|HTTPS catalog ingestion| stores
     worker -->|SQL queue, receipts| mysql
+    php -->|HTTPS issues| github
+    worker -->|HTTPS issue rewrite| github
     php --- receipts
     worker --- receipts
     mysql --- volume
@@ -1101,16 +1146,16 @@ flowchart LR
 
 | Service | Role |
 | --- | --- |
-| `nginx` | Serves the frontend build and proxies `/api` to php-fpm. It is the only exposed port. |
+| `nginx` | Serves the frontend build and proxies `/api` to php-fpm. It is the only exposed port. `POST /api/suggestions/transcriptions` may run for 180 s; every other route keeps nginx's 60 s (PD-215). |
 | `php` | Symfony API (php-fpm). It never calls supermarkets during a request. |
 | `scheduler` | Runs scheduled jobs (catalog ingestion). It uses the same image and code as `php`. |
-| `worker` | Consumes the `receipts` Messenger transport (Doctrine, `messenger_messages`): reads uploaded receipts (PD-65) and unlinks the receipts and recipes of deleted lists or of members who left them (PD-183, PD-139, PD-170). Same image and code as `php`; it mounts the `receipts` volume and restarts every hour (`--time-limit=3600`). Failed messages are retried 3 times, then kept in the `failed` transport. It reads with the optional local AI of PD-112 and PD-113 (`RECEIPT_AI_*`, an OpenAI-compatible server such as Ollama or Open WebUI) and with Tesseract and ImageMagick, which the php image installs (E10.17). |
+| `worker` | Consumes the `receipts` Messenger transport (Doctrine, `messenger_messages`): reads uploaded receipts (PD-65) and unlinks the receipts and recipes of deleted lists or of members who left them (PD-183, PD-139, PD-170). Same image and code as `php`; it mounts the `receipts` volume and restarts every hour (`--time-limit=3600`). Failed messages are retried 3 times, then kept in the `failed` transport. It reads with the optional local AI of PD-112 and PD-113 (`RECEIPT_AI_*`, an OpenAI-compatible server such as Ollama or Open WebUI) and with Tesseract and ImageMagick, which the php image installs (E10.17). It also consumes the `suggestions` transport (no retries), which rewrites the GitHub issue of a new suggestion with the issue AI (PD-214). |
 | `mysql` | Database, persisted in a named volume. Not exposed outside the Compose network. |
 | `typesense` | Product search index (PD-100), rebuilt from MySQL after every ingestion run and on start when it is missing or empty. Data in the `typesense-data` named volume (fast restarts); derived data, so not backed up. Not exposed outside the Compose network; php and scheduler wait for its health check (`GET /health`). |
 
 In development, a `frontend` service runs the Vite dev server (HMR), and nginx proxies to it instead of serving the static build.
 
-Configuration lives in `.env` (`APP_SECRET`, `DATABASE_URL`, `INSTANCE_POSTAL_CODE`, `ENABLED_SUPERMARKETS`, `INGESTION_SCHEDULE`, `PRICE_HISTORY_RETENTION_MONTHS`, `PRICE_HISTORY_PRUNE_SCHEDULE`, `TOTP_ENCRYPTION_KEY`, `TYPESENSE_URL`, `TYPESENSE_API_KEY`, `RECEIPT_STORAGE_DIR`, `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_API_KEY`, `RECEIPT_AI_TIMEOUT_SECONDS`).
+Configuration lives in `.env` (`APP_SECRET`, `DATABASE_URL`, `INSTANCE_POSTAL_CODE`, `ENABLED_SUPERMARKETS`, `INGESTION_SCHEDULE`, `PRICE_HISTORY_RETENTION_MONTHS`, `PRICE_HISTORY_PRUNE_SCHEDULE`, `TOTP_ENCRYPTION_KEY`, `TYPESENSE_URL`, `TYPESENSE_API_KEY`, `RECEIPT_STORAGE_DIR`, `RECEIPT_AI_BASE_URL`, `RECEIPT_AI_MODEL`, `RECEIPT_AI_API_KEY`, `RECEIPT_AI_TIMEOUT_SECONDS`, `SUGGESTIONS_GITHUB_TOKEN`, `SUGGESTIONS_GITHUB_REPOSITORY`, `SUGGESTIONS_GITHUB_API_URL`, `TRANSCRIPTION_AI_BASE_URL`, `TRANSCRIPTION_AI_MODEL`, `TRANSCRIPTION_AI_API_KEY`, `TRANSCRIPTION_AI_TIMEOUT_SECONDS`, `ISSUE_AI_BASE_URL`, `ISSUE_AI_MODEL`, `ISSUE_AI_API_KEY`, `ISSUE_AI_TIMEOUT_SECONDS`).
 
 Receipt photos (E10) live in the `receipts` named volume, mounted at `/var/receipts` (`RECEIPT_STORAGE_DIR`, default `/var/receipts`; the tests use `/tmp/jolo-market-test-receipts`) in `php` and `worker`. The image creates the mount point owned by `www-data`, so a new volume is writable. nginx accepts request bodies up to 12 MB and PHP uploads up to 11 MB, so the 10 MB limit of PD-68 is the use case's own.
 
@@ -1129,7 +1174,7 @@ Receipt photos (E10) live in the `receipts` named volume, mounted at `/var/recei
 
 ### Development environment
 
-`compose.yaml` runs `nginx`, `php` (php-fpm, built from `docker/php/Dockerfile`), `scheduler` (same image, Messenger worker for scheduled jobs), `worker` (same image, `messenger:consume receipts`, E10), `mysql`, `typesense` (search index, key `dev-only-public-typesense-key` of `backend/.env.dev`) and `frontend` (Vite dev server on Node 26, `npm ci` on start, `node_modules` in the `frontend-node-modules` named volume).
+`compose.yaml` runs `nginx`, `php` (php-fpm, built from `docker/php/Dockerfile`), `scheduler` (same image, Messenger worker for scheduled jobs), `worker` (same image, `messenger:consume receipts suggestions`, E10, E25), `mysql`, `typesense` (search index, key `dev-only-public-typesense-key` of `backend/.env.dev`) and `frontend` (Vite dev server on Node 26, `npm ci` on start, `node_modules` in the `frontend-node-modules` named volume).
 
 | Variable (root `.env`, documented in `.env.example`) | Purpose |
 | --- | --- |

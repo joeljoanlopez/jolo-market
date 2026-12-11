@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[AsController]
 final readonly class CurrentUserController
 {
-    public function __construct(private FindSessionUserHandler $findSessionUser)
+    public function __construct(private FindSessionUserHandler $findSessionUser, private SessionLogin $sessionLogin)
     {
     }
 
@@ -28,6 +28,6 @@ final readonly class CurrentUserController
         $user = ($this->findSessionUser)(new FindSessionUserQuery($sessionUser->id))
             ?? throw new UnauthorizedHttpException('Session');
 
-        return SessionLogin::currentUserResponse($user->id, $user->username, $user->role);
+        return $this->sessionLogin->currentUserResponse($user->id, $user->username, $user->role);
     }
 }

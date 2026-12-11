@@ -1,0 +1,60 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Suggestions\:
+        resource: '../../src/Suggestions/'
+
+    App\Suggestions\Domain\Port\SuggestionRepository: '@App\Suggestions\Infrastructure\Persistence\Dbal\DbalSuggestionRepository'
+
+    # GitHub (PD-205): an empty token or repository leaves suggestions unavailable.
+    App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker:
+        arguments:
+            $token: '%env(string:SUGGESTIONS_GITHUB_TOKEN)%'
+            $repository: '%env(string:SUGGESTIONS_GITHUB_REPOSITORY)%'
+            $apiUrl: '%env(string:SUGGESTIONS_GITHUB_API_URL)%'
+    App\Suggestions\Application\IssueTracker: '@App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker'
+
+    # The optional AIs (PD-206): an empty base URL leaves each one unconfigured.
+    App\Suggestions\Infrastructure\Ai\OpenAiCompatibleIssueWriter:
+        arguments:
+            $baseUrl: '%env(string:ISSUE_AI_BASE_URL)%'
+            $model: '%env(string:ISSUE_AI_MODEL)%'
+            $apiKey: '%env(string:ISSUE_AI_API_KEY)%'
+            $timeoutSeconds: '%env(int:ISSUE_AI_TIMEOUT_SECONDS)%'
+    App\Suggestions\Application\IssueWriter: '@App\Suggestions\Infrastructure\Ai\OpenAiCompatibleIssueWriter'
+    App\Suggestions\Infrastructure\Ai\OpenAiCompatibleTranscriber:
+        arguments:
+            $baseUrl: '%env(string:TRANSCRIPTION_AI_BASE_URL)%'
+            $model: '%env(string:TRANSCRIPTION_AI_MODEL)%'
+            $apiKey: '%env(string:TRANSCRIPTION_AI_API_KEY)%'
+            $timeoutSeconds: '%env(int:TRANSCRIPTION_AI_TIMEOUT_SECONDS)%'
+    App\Suggestions\Application\Transcriber: '@App\Suggestions\Infrastructure\Ai\OpenAiCompatibleTranscriber'
+
+    App\Suggestions\Application\SuggestionUserDirectory: '@App\Suggestions\Infrastructure\Identity\IdentitySuggestionUserDirectory'
+
+    # The issue AI runs in the worker (PD-214).
+    App\Suggestions\Application\SuggestionIssueQueue: '@App\Suggestions\Infrastructure\Messenger\MessengerSuggestionIssueQueue'
+
+when@test:
+    services:
+        # The adapters, checked by the integration tests even before a controller uses them.
+        test.suggestions.repository:
+            alias: App\Suggestions\Domain\Port\SuggestionRepository
+            public: true
+        test.suggestions.issue_tracker:
+            alias: App\Suggestions\Application\IssueTracker
+            public: true
+        test.suggestions.issue_writer:
+            alias: App\Suggestions\Application\IssueWriter
+            public: true
+        test.suggestions.transcriber:
+            alias: App\Suggestions\Application\Transcriber
+            public: true
+        test.suggestions.user_directory:
+            alias: App\Suggestions\Application\SuggestionUserDirectory
+            public: true
+        test.suggestions.issue_queue:
+            alias: App\Suggestions\Application\SuggestionIssueQueue
+            public: true

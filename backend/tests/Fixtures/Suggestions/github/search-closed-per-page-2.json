@@ -1,0 +1,40 @@
+{
+  "incomplete_results": false,
+  "items": [
+    {
+      "closed_at": "2026-12-10T14:22:12Z",
+      "created_at": "2026-12-10T12:28:01Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/103",
+      "labels": [
+        {
+          "color": "fbca04",
+          "id": 13168731107,
+          "name": "change"
+        }
+      ],
+      "number": 103,
+      "state": "closed",
+      "title": "[Cambio]: Tickets deben funcionar como las recetas",
+      "updated_at": "2026-12-10T14:22:12Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/103"
+    },
+    {
+      "closed_at": "2026-11-27T13:44:02Z",
+      "created_at": "2026-11-27T09:56:04Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/74",
+      "labels": [
+        {
+          "color": "d73a4a",
+          "id": 12981051104,
+          "name": "bug"
+        }
+      ],
+      "number": 74,
+      "state": "closed",
+      "title": "[Bug]: Lista de la compra cuenta los items tachados como gasto pendiente",
+      "updated_at": "2026-11-27T13:44:02Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/74"
+    }
+  ],
+  "total_count": 6
+}

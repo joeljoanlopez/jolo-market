@@ -1,6 +1,7 @@
 # The "scheduler" container consumes scheduler_default (scheduled jobs). The "worker" container consumes
 # receipts: reading uploaded receipts (PD-65) and unlinking the receipts and recipes of a deleted list
-# or of a member who left one (PD-183, PD-139, PD-170).
+# or of a member who left one (PD-183, PD-139, PD-170). It also consumes suggestions: the issue AI rewriting the
+# issue of a sent suggestion (PD-214).
 framework:
     messenger:
         failure_transport: failed
@@ -14,12 +15,18 @@ framework:
                     max_retries: 3
                     delay: 5000
                     multiplier: 3
+            # One attempt, no retry (PD-206, PD-214): a failed rewrite leaves the issue as it was opened.
+            suggestions:
+                dsn: 'doctrine://default?queue_name=suggestions&auto_setup=0'
+                retry_strategy:
+                    max_retries: 0
             failed: 'doctrine://default?queue_name=failed&auto_setup=0'
 
         routing:
             App\Receipts\Application\ReadReceipt\ReadReceiptCommand: receipts
             App\ShoppingList\Application\ManageList\ShoppingListDeleted: receipts
             App\ShoppingList\Application\ManageList\ShoppingListMemberLeft: receipts
+            App\Suggestions\Application\RewriteIssue\RewriteSuggestionIssueCommand: suggestions
 
 when@test:
     framework:
@@ -27,4 +34,5 @@ when@test:
             transports:
                 # Tests read the queued messages and run them when they need to (no worker, no database queue).
                 receipts: 'in-memory://'
+                suggestions: 'in-memory://'
                 failed: 'in-memory://'

@@ -335,6 +335,20 @@ curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"listId":"<listId>"
 
 Adding a recipe to a list skips the ingredients the list already has unchecked and the unavailable products, so adding it twice adds nothing the second time. Deleting a list, or the recipe's owner leaving it, unlinks the recipe without deleting it; the `worker` does it.
 
+### Suggestions API
+
+Users send suggestions, typed or dictated, which become issues of the product's GitHub repository (E25). The routes answer `404` while suggestions are not configured (see [Suggestions](#suggestions-optional)); `GET /api/auth/me` says whether they are (`suggestionsEnabled`, `voiceNotesEnabled`). Full table in [`docs/architecture.md`](docs/architecture.md#http-api-draft):
+
+```sh
+H='X-Requested-With: XMLHttpRequest'
+curl -b jar -H "$H" -H 'Content-Type: application/json' -d '{"text":"Ordenar las listas por nombre","type":"change"}' http://localhost:8080/api/suggestions   # 201 {id, issueUrl}
+curl -b jar 'http://localhost:8080/api/suggestions'                                     # {items: [{id, title, type, createdAt, issueNumber, issueUrl, status}]}
+curl -b jar -H "$H" -F 'audio=@note.webm;type=audio/webm' http://localhost:8080/api/suggestions/transcriptions   # {text}
+curl -b jar 'http://localhost:8080/api/admin/suggestions?state=closed&page=1'           # ADMIN: {items: [{number, title, type, status, createdAt, issueUrl, author}], hasMore}
+```
+
+A new suggestion opens a plain issue at once; the `worker` then asks the issue AI to rewrite it in the format of the matching issue template (`docker compose logs worker`). Without that AI, or when it fails, the issue stays plain. GitHub failing answers `502`.
+
 ### Make targets
 
 `make` with no target lists them. They are for the **development stack only**: every target that runs Docker refuses to run when `COMPOSE_FILE` in the root `.env` lists `compose.prod.yaml`. Each one runs the command next to it, so you can also run it by hand:
@@ -503,6 +517,15 @@ In production every setting lives in the root `.env`: the code is inside the ima
 | `RECEIPT_AI_MODEL` | with the AI | Name of the vision model on that server, for example `qwen3.5-vision:2b`. |
 | `RECEIPT_AI_API_KEY` | no | Sent as `Authorization: Bearer <key>` when set; Ollama needs none, Open WebUI does. |
 | `RECEIPT_AI_TIMEOUT_SECONDS` | no | How long one receipt may take before the OCR reads it instead (default `120`). |
+| `SUGGESTIONS_GITHUB_TOKEN` | no | Fine-grained GitHub token with **Issues: read and write** on one repository (see [Suggestions](#suggestions-optional)). Empty (the default) turns suggestions off. |
+| `SUGGESTIONS_GITHUB_REPOSITORY` | with the token | `owner/name` of the repository where suggestions become issues. |
+| `SUGGESTIONS_GITHUB_API_URL` | no | GitHub API address (default `https://api.github.com`). Change it only for GitHub Enterprise or a test double. |
+| `TRANSCRIPTION_AI_BASE_URL` | no | Base URL of an OpenAI-compatible server with a speech-to-text model (`POST <base URL>/audio/transcriptions`). Empty (the default) turns voice notes off. **The audio is sent there.** |
+| `TRANSCRIPTION_AI_MODEL`, `TRANSCRIPTION_AI_API_KEY` | with the AI | Model name (for example `whisper-1`) and optional Bearer key. |
+| `TRANSCRIPTION_AI_TIMEOUT_SECONDS` | no | How long one transcription may take (default `120`). |
+| `ISSUE_AI_BASE_URL` | no | Base URL of an OpenAI-compatible server (`/chat/completions` with `json_schema`) that rewrites suggestions in the format of the issue templates. Empty (the default) leaves the issues plain. **The suggestion text is sent there.** |
+| `ISSUE_AI_MODEL`, `ISSUE_AI_API_KEY` | with the AI | Model name and optional Bearer key. |
+| `ISSUE_AI_TIMEOUT_SECONDS` | no | How long one rewrite may take (default `120`); it runs in the `worker`, so nobody waits for it. |
 | `SYMFONY_TRUSTED_PROXIES` | behind a proxy | `private_ranges` when a reverse proxy on the same host forwards to nginx (see below). |
 | `AUTO_DEPLOY` | no | `true` turns on [auto-deploy](#auto-deploy-optional). |
 
@@ -519,6 +542,17 @@ Receipts are read by Tesseract OCR, inside the php image, with a parser for Merc
 Set `RECEIPT_AI_MODEL` to a model that accepts images. A small model is fast but makes mistakes the review has to fix; a receipt took 25–50 s with a 2B model on the product owner's server. In development these variables go in `backend/.env.local`; in production, in the root `.env`. Restart `worker` after changing them.
 
 **Privacy:** the receipt photo, resized to 1600 px and without metadata, is sent to that URL. The URL is not checked, so point it only at an AI that runs on hardware you control; a hosted AI would receive every receipt photo.
+
+### Suggestions (optional)
+
+Users can send suggestions from the app, typed or as a voice note, and each one becomes an issue of a GitHub repository (E25). To turn them on:
+
+1. Create a **fine-grained personal access token** on GitHub (Settings → Developer settings → Personal access tokens → Fine-grained tokens) limited to **only the repository** that receives the suggestions, with the repository permission **Issues: Read and write** and nothing else. Put it in `SUGGESTIONS_GITHUB_TOKEN` and the repository in `SUGGESTIONS_GITHUB_REPOSITORY` (`owner/name`).
+2. Make sure the repository has the labels `enhancement`, `change`, `bug` and **`suggestion`** (the label of a suggestion with no type yet). GitHub does not create a label when an issue uses it, so create the missing ones in Issues → Labels (this repository already has the first three).
+3. Optionally, set `ISSUE_AI_*` so the worker rewrites each new issue in the format of the issue forms of [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/), and `TRANSCRIPTION_AI_*` to turn on voice notes. Both use any OpenAI-compatible server, like the receipt AI.
+4. Restart `php` and `worker`.
+
+**Privacy:** the suggestion text is sent to GitHub and to `ISSUE_AI_BASE_URL`, and the voice note audio to `TRANSCRIPTION_AI_BASE_URL`. The URLs are not checked; when those AIs are not yours (for example a hosted Whisper), the text and the audio leave your server (PD-206). The audio is never stored. The token and the AI keys are never logged.
 
 ### First start
 

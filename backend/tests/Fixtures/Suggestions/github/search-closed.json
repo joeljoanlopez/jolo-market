@@ -1,0 +1,108 @@
+{
+  "incomplete_results": false,
+  "items": [
+    {
+      "closed_at": "2026-12-10T14:22:12Z",
+      "created_at": "2026-12-10T12:28:01Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/103",
+      "labels": [
+        {
+          "color": "fbca04",
+          "id": 13168731107,
+          "name": "change"
+        }
+      ],
+      "number": 103,
+      "state": "closed",
+      "title": "[Cambio]: Tickets deben funcionar como las recetas",
+      "updated_at": "2026-12-10T14:22:12Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/103"
+    },
+    {
+      "closed_at": "2026-11-27T13:44:02Z",
+      "created_at": "2026-11-27T09:56:04Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/74",
+      "labels": [
+        {
+          "color": "d73a4a",
+          "id": 12981051104,
+          "name": "bug"
+        }
+      ],
+      "number": 74,
+      "state": "closed",
+      "title": "[Bug]: Lista de la compra cuenta los items tachados como gasto pendiente",
+      "updated_at": "2026-11-27T13:44:02Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/74"
+    },
+    {
+      "closed_at": "2026-12-10T12:25:59Z",
+      "created_at": "2026-11-27T09:51:11Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/73",
+      "labels": [
+        {
+          "color": "a2eeef",
+          "id": 12981051209,
+          "name": "enhancement"
+        }
+      ],
+      "number": 73,
+      "state": "closed",
+      "title": "[Feature]: Apartado para anotar recetas",
+      "updated_at": "2026-12-10T12:25:59Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/73"
+    },
+    {
+      "closed_at": "2026-11-27T11:18:12Z",
+      "created_at": "2026-11-22T11:33:37Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/67",
+      "labels": [
+        {
+          "color": "a2eeef",
+          "id": 12981051209,
+          "name": "enhancement"
+        }
+      ],
+      "number": 67,
+      "state": "closed",
+      "title": "[Feature]: Añadir imagen de preview de los items en el buscador de las listas y en las listas de compra.",
+      "updated_at": "2026-11-27T11:18:12Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/67"
+    },
+    {
+      "closed_at": "2026-11-27T14:56:36Z",
+      "created_at": "2026-11-22T11:27:11Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/66",
+      "labels": [
+        {
+          "color": "fbca04",
+          "id": 13168731107,
+          "name": "change"
+        }
+      ],
+      "number": 66,
+      "state": "closed",
+      "title": "[Cambio]: Igualar el funcionamiento del buscador en los diferentes supermercados",
+      "updated_at": "2026-11-27T14:56:36Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/66"
+    },
+    {
+      "closed_at": "2026-12-11T08:33:26Z",
+      "created_at": "2026-11-22T11:20:28Z",
+      "html_url": "https://github.com/joeljoanlopez/jolo-market/issues/65",
+      "labels": [
+        {
+          "color": "a2eeef",
+          "id": 12981051209,
+          "name": "enhancement"
+        }
+      ],
+      "number": 65,
+      "state": "closed",
+      "title": "[Feature]: Ordenar las listas por categoría de productos",
+      "updated_at": "2026-12-11T08:33:26Z",
+      "url": "https://api.github.com/repos/joeljoanlopez/jolo-market/issues/65"
+    }
+  ],
+  "total_count": 6
+}
