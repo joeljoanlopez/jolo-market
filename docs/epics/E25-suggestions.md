@@ -67,7 +67,7 @@ The feature is a new `Suggestions` bounded context. It reaches Identity only thr
 - [x] E25.17 Add the voice note (PD-206, PD-207, PD-209): a microphone button, only when `voiceNotesEnabled` and the browser supports `MediaRecorder`, that records with a visible timer and a stop button, stops by itself at 3 minutes, uploads the audio, and appends the transcription to the field (a space between, cut at 5000) while showing "Transcribiendo…". On failure or permission denied it shows an error and keeps the text. The audio is dropped from memory after the upload. Test with a fake `MediaRecorder`.
 - [x] E25.18 Add "Mis sugerencias" below the form (PD-211): title, type or "Sin tipo", date, an "Activa" / "Cerrada" badge (none when `unknown`) and a link to the issue, newest first, with an empty state.
 - [x] E25.19 Add the administration navigation "Usuarios · Sugerencias", shown only when `suggestionsEnabled` (PD-218), and the `/admin/suggestions` page behind the admin guard (PD-15, PD-212): the "Activas / Cerradas" filter (Activas by default), rows with title, type, status, date, author when known and link, pagination of 30 with "Más", and an error state when GitHub fails.
-- [ ] E25.20 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
+- [x] E25.20 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
 ### End to end
 
@@ -75,4 +75,5 @@ The feature is a new `Suggestions` bounded context. It reaches Identity only thr
 
 ### Docs
 
-- [ ] E25.22 Update `docs/architecture.md` (frontend structure of `features/suggestions`, the e2e fake service) and the README (the feature, the end-to-end stack). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E25 to `Done` in `docs/epics/README.md`.
+- [x] E25.22 Update `docs/architecture.md` (frontend structure of `features/suggestions`, the e2e fake service) and the README (the feature, the end-to-end stack). Ask the product owner whether any development command added deserves a `make` target (PD-61). Set E25 to `Done` in `docs/epics/README.md`.
+  - Note: phase B adds no npm, Composer or console command; it only changes the documented end-to-end setup (the `fake-services` container of `compose.e2e.yaml`). The product owner chose no new `make` target (PD-61).
