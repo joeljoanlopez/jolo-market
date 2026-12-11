@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -18,6 +18,8 @@ interface RecipeHeaderProps {
   renameError: string | null;
   /** `onDone` runs once the new name is saved, to close the form. */
   onRename: (name: string, onDone: () => void) => void;
+  /** The "⋯" button of the side panel on a phone, hidden while renaming (PD-219, PD-222). */
+  options: ReactNode;
 }
 
 /** The top of a recipe: breadcrumb, name with its inline rename form (PD-176) and owner. */
@@ -28,6 +30,7 @@ export function RecipeHeader({
   renaming,
   renameError,
   onRename,
+  options,
 }: RecipeHeaderProps) {
   const { t } = useTranslation();
   // The draft lives only while the form is open, so polling never overwrites what is typed.
@@ -54,15 +57,18 @@ export function RecipeHeader({
             </Text>
             <Text tone="muted">{t('recipes.page.ownedBy', { username: ownerUsername })}</Text>
           </div>
-          <Button
-            variant="secondary"
-            className="h-11"
-            onClick={() => {
-              setDraft(name);
-            }}
-          >
-            {t('recipes.rename.open')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              className="h-11"
+              onClick={() => {
+                setDraft(name);
+              }}
+            >
+              {t('recipes.rename.open')}
+            </Button>
+            {options}
+          </div>
         </div>
       ) : (
         <form

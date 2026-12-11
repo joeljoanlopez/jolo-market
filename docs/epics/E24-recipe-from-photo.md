@@ -69,6 +69,7 @@ The photo reading lives in the `Recipes` context, with its own reader port, phot
 - [ ] E24.20 Show the photo on the recipe page when it has one (PD-198), with an accessible text, and open it at full size on click, like the receipt photo.
 - [ ] E24.21 Show each ingredient's recipe amount and let it be set, changed and cleared inline (0–40 characters), and add an optional amount field to the add-ingredient form of the recipe page (PD-196). The quantity stepper does not change (PD-175).
 - [ ] E24.22 Add "Nueva lista" as the last option of the list selector of "Añadir a la lista" (PD-201): it calls `add-to-new-list` and opens the new list.
+  - Note: since E26 the recipe's side panel opens on a phone from the header's "⋯" sheet (PD-219). Opening the new list must also close that sheet (PD-220), through the `close` that `OptionsSheet` gives its content; test it on a phone. E26.3 left this out because "Nueva lista" did not exist yet.
 - [ ] E24.23 Add all the Spanish copy to `es.json`, with no hard-coded strings (PD-8).
 
 ### End to end
