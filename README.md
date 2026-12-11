@@ -411,10 +411,10 @@ deploy/test.sh deploy/tests/auto-deploy.bats  # one file
 
 ### End-to-end tests
 
-Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets. Start the `worker` after the migrations: the receipt journey needs it to read the uploaded photo. [`compose.e2e.yaml`](compose.e2e.yaml) turns the receipt AI off in that stack, so the journey reads with the OCR even when your `backend/.env.local` sets `RECEIPT_AI_BASE_URL`:
+Playwright runs against a running Docker stack that holds a known catalog, [`backend/tests/Fixtures/e2e/catalog.sql`](backend/tests/Fixtures/e2e/catalog.sql). The journeys expect exactly those products, so run them against a **separate Compose project** with its own database: loading the fixture into your development database would mix it with the real catalog (the fixture only replaces its own `e2e-` rows, but real "leche" products would change the results). Leave the `scheduler` service down, so nothing is ingested from the real supermarkets. Start the `worker` after the migrations: the receipt journey needs it to read the uploaded photo. [`compose.e2e.yaml`](compose.e2e.yaml) turns the receipt AI off in that stack, so the journey reads with the OCR even when your `backend/.env.local` sets `RECEIPT_AI_BASE_URL`. It also adds **`fake-services`**, a small Node server ([`docker/e2e-fake-services/server.mjs`](docker/e2e-fake-services/server.mjs)) that stands in for GitHub, the transcription AI and the issue AI, and points every `SUGGESTIONS_GITHUB_*`, `TRANSCRIPTION_AI_*` and `ISSUE_AI_*` variable at it, so the suggestion journey never reaches the network (PD-213). It keeps the issues in memory, starting with one closed issue "opened by hand", until the container stops. Run these from the repository root; the paths in `COMPOSE_FILE` are absolute so that Playwright, which runs `docker compose` from `frontend/`, finds them too:
 
 ```sh
-export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081 COMPOSE_FILE=compose.yaml:compose.e2e.yaml
+export COMPOSE_PROJECT_NAME=jolo-market-e2e HTTP_PORT=8081 COMPOSE_FILE="$PWD/compose.yaml:$PWD/compose.e2e.yaml"
 docker compose up -d --wait nginx
 docker compose exec php bin/console doctrine:migrations:migrate --no-interaction
 docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' < backend/tests/Fixtures/e2e/catalog.sql
@@ -453,7 +453,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on 
 | Frontend check | `npm run check` on the Node version of `frontend/.nvmrc` |
 | Deploy scripts | ShellCheck and the bats tests of `deploy/` and the root `Makefile` (`deploy/test.sh`) |
 | Production images | `docker compose -f compose.prod.yaml build`, on pushes to `main` only |
-| End-to-end | The Docker stack without the scheduler, migrated and loaded with the e2e catalog, plus `npm run test:e2e`, after both checks pass or are skipped |
+| End-to-end | The Docker stack with `compose.e2e.yaml` (its fake GitHub and AIs) and without the scheduler, migrated and loaded with the e2e catalog, plus `npm run test:e2e`, after both checks pass or are skipped |
 
 On `main` every job runs. On any other branch a job runs only when the branch changes, since its merge-base with `origin/main` (every commit of the pull request, not only the last push), a file that affects it; the others show as **skipped** and CI stays green:
 
