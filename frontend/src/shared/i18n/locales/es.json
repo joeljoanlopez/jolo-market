@@ -701,6 +701,23 @@
     "searchField": "Buscar en el catálogo"
   },
   "suggestions": {
-    "title": "Sugerencias"
+    "title": "Sugerencias",
+    "intro": "¿Echas algo en falta o algo no funciona? Cuéntanoslo: cada sugerencia se convierte en una incidencia del proyecto en GitHub, sin tu nombre.",
+    "form": {
+      "text": "Tu sugerencia",
+      "count": "{{count}} / {{max}}",
+      "tooShort": "Escribe al menos 10 caracteres.",
+      "type": "Tipo",
+      "types": {
+        "ai": "Que lo decida la IA",
+        "feature": "Nueva funcionalidad",
+        "change": "Cambio",
+        "bug": "Bug"
+      },
+      "submit": "Enviar",
+      "failed": "No se ha podido enviar la sugerencia. Inténtalo de nuevo.",
+      "sent": "Sugerencia enviada. ¡Gracias!",
+      "seeIssue": "Ver en GitHub"
+    }
   }
 }
