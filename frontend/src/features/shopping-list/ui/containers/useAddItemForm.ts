@@ -17,10 +17,10 @@ import type { OpenSuggestions } from '../components/AddItemForm';
 /**
  * State of the add-item form: the typed text searches the catalog (PD-80), and after an item
  * is added the form is ready for the next one, with the focus still in the field (PD-81).
- * `seeAllHref` builds the "Ver todos los resultados" link, or is `null` for none (PD-82, PD-177).
+ * `seeAllHref` builds the "Ver todos los resultados" link (PD-82, PD-203).
  * Shared by the add-item field of a list and the ingredient field of a recipe.
  */
-export function useAddItemForm(seeAllHref: ((text: string) => string) | null) {
+export function useAddItemForm(seeAllHref: (text: string) => string) {
   const textRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [quantity, setQuantity] = useState('1');
@@ -74,7 +74,7 @@ function openSuggestions(
   search: ProductSearchState,
   highlighted: Highlight,
   text: string,
-  seeAllHref: ((text: string) => string) | null,
+  seeAllHref: (text: string) => string,
 ): OpenSuggestions | null {
   if (search.status === 'idle') {
     return null;
@@ -83,6 +83,6 @@ function openSuggestions(
   return {
     search: { status: search.status, options: suggestionOptions(products) },
     highlighted,
-    seeAllHref: seeAllHref === null ? null : seeAllHref(text.trim()),
+    seeAllHref: seeAllHref(text.trim()),
   };
 }

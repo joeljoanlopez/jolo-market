@@ -18,7 +18,12 @@ import { useRecipeEditing, type RecipeEditError } from '../../application/useRec
 import { useAddRecipeToList } from '../../application/useAddRecipeToList';
 import { useRecipeLinks } from '../../application/useRecipeLinks';
 import { useRecipeManagement } from '../../application/useRecipeManagement';
-import { hasRoomForIngredients, recipeJoinPath, type Recipe } from '../../domain/recipe';
+import {
+  hasRoomForIngredients,
+  recipeJoinPath,
+  recipeSearchPath,
+  type Recipe,
+} from '../../domain/recipe';
 import { AddToListPanel } from '../components/AddToListPanel';
 import { IngredientRow } from '../components/IngredientRow';
 import { RecipeHeader } from '../components/RecipeHeader';
@@ -57,13 +62,12 @@ export function RecipePageContainer() {
 function OpenRecipe({ recipe }: { recipe: Recipe }) {
   const { t } = useTranslation();
   const editing = useRecipeEditing(recipe.id);
-  // A recipe has no search page to come back to, so its suggestions have no "see all" (PD-177).
-  const addition = useAddItemForm(null);
   const management = useRecipeManagement(recipe.id);
   const shareLink = useShareLink(recipe);
   const links = useRecipeLinks(recipe.id);
   const userLists = useUserLists();
   const chosenList = useChosenList();
+  const addition = useAddItemForm((text) => recipeSearchPath(text, recipe.id, chosenList));
   const [pickedList, setPickedList] = useState<string | null | undefined>(undefined);
   const addToList = useAddRecipeToList(recipe.id);
   const navigate = useNavigate();

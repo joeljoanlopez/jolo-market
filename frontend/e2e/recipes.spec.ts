@@ -160,3 +160,24 @@ test('a recipe is filled in, added to a list twice, shared by link and through a
   await b.context.close();
   await c.context.close();
 });
+
+// PD-203. "Ver todos los resultados" of a recipe opens the search, which adds straight to it.
+test('a user adds an ingredient to a recipe from every result of the search', async ({ page }) => {
+  const recipeName = `Desayuno ${String(Date.now() % 1_000_000)}`;
+  await page.goto('/recipes');
+  await page.getByRole('button', { name: recipes.create.open }).click();
+  await page.getByLabel(recipes.create.name, { exact: true }).fill(recipeName);
+  await page.getByRole('button', { name: recipes.create.submit }).click();
+  await expect(page).toHaveURL(/\/recipes\/[^/]+$/);
+  const recipePath = new URL(page.url()).pathname;
+
+  await page.getByRole('combobox', { name: recipes.add.text }).fill('yogur');
+  await page.getByRole('link', { name: lists.suggestions.seeAll }).click();
+  await expect(page).toHaveURL(`/search?q=yogur&recipe=${recipePath.split('/').at(-1) ?? ''}`);
+  await page.getByRole('button', { name: `Añadir Yogur natural a ${recipeName}` }).click();
+  await expect(page.getByText(`Añadido a «${recipeName}».`)).toBeVisible();
+
+  await page.getByRole('link', { name: `Volver a ${recipeName}` }).click();
+  await expect(page).toHaveURL(recipePath);
+  await expect(ingredient(page, 'Yogur natural')).toBeVisible();
+});

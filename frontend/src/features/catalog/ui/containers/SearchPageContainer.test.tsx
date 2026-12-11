@@ -313,4 +313,55 @@ describe('SearchPageContainer', () => {
       expect(screen.queryByRole('link', { name: 'back' })).toBeNull();
     });
   });
+
+  describe('with a recipe to add to (PD-203)', () => {
+    it('keeps the recipe, and the list, when typing, filtering and paging', async () => {
+      const router = renderAt('/search?q=leche&list=l1&recipe=r1');
+      await results();
+
+      await userEvent.type(searchBox(), 's');
+      expect(urlOf(router)).toBe('?q=leches&list=l1&recipe=r1');
+
+      await userEvent.click(chip('Aldi'));
+      expect(urlOf(router)).toBe('?q=leches&supermarket=aldi&list=l1&recipe=r1');
+
+      await userEvent.click(await screen.findByRole('button', { name: es.catalog.search.next }));
+      expect(urlOf(router)).toBe('?q=leches&supermarket=aldi&page=2&list=l1&recipe=r1');
+    });
+
+    it('adds the recipe actions next to the other actions of each result, and the recipe link', async () => {
+      renderAt('/search?q=leche&list=l1&recipe=r1', {
+        renderProductActions: (product, listId) => (
+          <span>{`${product.id} → list ${listId ?? '-'}`}</span>
+        ),
+        renderRecipeActions: (product, recipeId) => (
+          <span>{`${product.id} → recipe ${recipeId}`}</span>
+        ),
+        renderListLink: (listId) => <a href={`/lists/${listId}`}>back to list</a>,
+        renderRecipeLink: (recipeId, listId) => (
+          <a href={`/recipes/${recipeId}?list=${listId ?? '-'}`}>back to recipe</a>
+        ),
+      });
+
+      expect(await screen.findByText('1a → list l1')).toBeInTheDocument();
+      expect(screen.getByText('1a → recipe r1')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'back to list' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'back to recipe' })).toHaveAttribute(
+        'href',
+        '/recipes/r1?list=l1',
+      );
+    });
+
+    it('shows no recipe action nor link without a recipe', async () => {
+      renderAt('/search?q=leche', {
+        renderProductActions: (product) => <span>{`${product.id} → list`}</span>,
+        renderRecipeActions: (product) => <span>{`${product.id} → recipe`}</span>,
+        renderRecipeLink: () => <a href="/recipes/x">back to recipe</a>,
+      });
+
+      expect(await screen.findByText('1a → list')).toBeInTheDocument();
+      expect(screen.queryByText('1a → recipe')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'back to recipe' })).toBeNull();
+    });
+  });
 });

@@ -13,7 +13,7 @@ import { ProductSuggestions, type SuggestionSearch } from './ProductSuggestions'
 export interface OpenSuggestions {
   search: SuggestionSearch;
   highlighted: Highlight;
-  seeAllHref: string | null;
+  seeAllHref: string;
 }
 
 interface AddItemFormProps {
