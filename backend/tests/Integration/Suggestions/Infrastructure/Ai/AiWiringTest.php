@@ -24,4 +24,20 @@ final class AiWiringTest extends KernelTestCase
         self::assertInstanceOf(OpenAiCompatibleTranscriber::class, $transcriber);
         self::assertFalse($transcriber->isConfigured());
     }
+
+    #[Test]
+    public function the_issue_ai_may_take_300_seconds_and_the_transcription_120(): void
+    {
+        self::bootKernel();
+
+        self::assertSame(['300', '120'], [$_SERVER['ISSUE_AI_TIMEOUT_SECONDS'] ?? null, $_SERVER['TRANSCRIPTION_AI_TIMEOUT_SECONDS'] ?? null]);
+    }
+
+    #[Test]
+    public function the_first_retry_of_the_issue_ai_waits_60_seconds(): void
+    {
+        self::bootKernel();
+
+        self::assertSame('60', $_SERVER['ISSUE_AI_RETRY_DELAY_SECONDS'] ?? null);
+    }
 }

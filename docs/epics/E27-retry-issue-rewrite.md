@@ -35,7 +35,8 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 - [x] E27.6 Set the retry strategy of the `suggestions` Messenger transport to 3 retries with delays of 1, 2 and 4 minutes (PD-224), the first one read from `ISSUE_AI_RETRY_DELAY_SECONDS` (PD-233), keep the `receipts` transport as it is, and have the handler of E27.2 mark the suggestion failed on the last try. Test the delays through the configuration and the last try through the handler.
 - [x] E27.7 Add `POST /api/suggestions/{id}/retry` (PD-226, PD-227, PD-230) → `202`; `404`, `409` and `502` as in E27.3. Add `rewriteStatus` to `GET /api/suggestions` and `suggestionId` and `rewriteStatus` to `GET /api/admin/suggestions`.
 - [x] E27.8 Add `issueRewriteEnabled` to the session payload (`GET /api/auth/me` and the `2fa` and activation answers), true when suggestions and the issue AI are both configured (PD-227).
-- [ ] E27.9 Set the default of `ISSUE_AI_TIMEOUT_SECONDS` to 300 in `backend/.env`, `.env.example`, `compose.yaml` and `compose.prod.yaml` (PD-229), leaving the transcription timeout at 120, and add `ISSUE_AI_RETRY_DELAY_SECONDS` (default 60, 1 in `compose.e2e.yaml`, PD-233).
+- [x] E27.9 Set the default of `ISSUE_AI_TIMEOUT_SECONDS` to 300 in `backend/.env`, `.env.example`, `compose.yaml` and `compose.prod.yaml` (PD-229), leaving the transcription timeout at 120, and add `ISSUE_AI_RETRY_DELAY_SECONDS` (default 60, 1 in `compose.e2e.yaml`, PD-233).
+  - Note: `compose.yaml` sets no `ISSUE_AI_*` variable (the development stack reads them from `backend/.env`), so it did not change; `compose.prod.yaml` passes `ISSUE_AI_RETRY_DELAY_SECONDS` through.
 
 ### Frontend (domain and infrastructure)
 

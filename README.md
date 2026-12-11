@@ -530,6 +530,7 @@ In production every setting lives in the root `.env`: the code is inside the ima
 | `ISSUE_AI_BASE_URL` | no | Base URL of an OpenAI-compatible server (`/chat/completions` with `json_schema`) that rewrites suggestions in the format of the issue templates. Empty (the default) leaves the issues plain. **The suggestion text is sent there.** |
 | `ISSUE_AI_MODEL`, `ISSUE_AI_API_KEY` | with the AI | Model name and optional Bearer key. |
 | `ISSUE_AI_TIMEOUT_SECONDS` | no | How long one rewrite attempt may take (default `300`); it runs in the `worker`, so nobody waits for it. A failed attempt is retried 3 times (after 1, 2 and 4 minutes) and then the suggestion can be retried by hand. |
+| `ISSUE_AI_RETRY_DELAY_SECONDS` | no | Wait before the first automatic retry of a failed rewrite (default `60`); each next one waits twice as long, so 1, 2 and 4 minutes by default. |
 | `SYMFONY_TRUSTED_PROXIES` | behind a proxy | `private_ranges` when a reverse proxy on the same host forwards to nginx (see below). |
 | `AUTO_DEPLOY` | no | `true` turns on [auto-deploy](#auto-deploy-optional). |
 

@@ -34,6 +34,7 @@ x-backend-environment: &backend-environment
   ISSUE_AI_MODEL:
   ISSUE_AI_API_KEY:
   ISSUE_AI_TIMEOUT_SECONDS:
+  ISSUE_AI_RETRY_DELAY_SECONDS:
 
 x-backend-build: &backend-build
   context: .
