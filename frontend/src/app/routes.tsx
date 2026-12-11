@@ -19,6 +19,7 @@ import { RecipePageContainer } from '@/features/recipes/ui/containers/RecipePage
 import { ReceiptJoinPageContainer } from '@/features/receipts/ui/containers/ReceiptJoinPageContainer';
 import { ReceiptPageContainer } from '@/features/receipts/ui/containers/ReceiptPageContainer';
 import { ReceiptsPageContainer } from '@/features/receipts/ui/containers/ReceiptsPageContainer';
+import { SuggestionsPageContainer } from '@/features/suggestions/ui/containers/SuggestionsPageContainer';
 import { AddToListContainer } from '@/features/shopping-list/ui/containers/AddToListContainer';
 import { BackToListContainer } from '@/features/shopping-list/ui/containers/BackToListContainer';
 import { JoinPageContainer } from '@/features/shopping-list/ui/containers/JoinPageContainer';
@@ -29,6 +30,7 @@ import { HomeRoute } from './HomeRoute';
 import { RequireAdmin } from './guards/RequireAdmin';
 import { RequireAuth } from './guards/RequireAuth';
 import { RequireSetupDone } from './guards/RequireSetupDone';
+import { RequireSuggestions } from './guards/RequireSuggestions';
 import { NotFoundPage } from './NotFoundPage';
 import { OldReceiptRedirect } from './OldReceiptRedirect';
 
@@ -94,6 +96,10 @@ export const routes: RouteObject[] = [
               { path: 'receipts', element: <ReceiptsPageContainer /> },
               { path: 'receipts/:receiptId', element: <ReceiptPageContainer /> },
               { path: 'receipts/join/:token', element: <ReceiptJoinPageContainer /> },
+              {
+                element: <RequireSuggestions />,
+                children: [{ path: 'suggestions', element: <SuggestionsPageContainer /> }],
+              },
               {
                 element: <RequireAdmin />,
                 children: [{ path: 'admin/users', element: <UsersPageContainer /> }],

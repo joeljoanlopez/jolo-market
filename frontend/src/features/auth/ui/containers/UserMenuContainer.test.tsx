@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { NetworkError } from '@/shared/http/errors';
 import es from '@/shared/i18n/locales/es.json';
-import { admin, FakeAuthGateway, maria, unauthorized } from '@/test/FakeAuthGateway';
+import {
+  admin,
+  FakeAuthGateway,
+  maria,
+  unauthorized,
+  withSuggestions,
+} from '@/test/FakeAuthGateway';
 import { InMemoryThemePreferenceStore } from '@/test/InMemoryThemePreferenceStore';
 import { locationOf, renderApp } from '@/test/renderApp';
 
@@ -32,6 +38,23 @@ describe('UserMenuContainer', () => {
     expect(
       within(screen.getByRole('dialog')).getByRole('link', { name: copy.profile }),
     ).toHaveAttribute('href', '/profile');
+  });
+
+  it('shows "Sugerencias" to every user when suggestions are configured (PD-211)', async () => {
+    renderApp('/', { auth: FakeAuthGateway.loggedInAs(withSuggestions(maria)) });
+    await openMenu();
+
+    expect(screen.getByRole('link', { name: copy.suggestions })).toHaveAttribute(
+      'href',
+      '/suggestions',
+    );
+  });
+
+  it('hides "Sugerencias" when suggestions are not configured (PD-205)', async () => {
+    renderApp('/', { auth: FakeAuthGateway.loggedInAs(maria) });
+    await openMenu();
+
+    expect(screen.queryByRole('link', { name: copy.suggestions })).not.toBeInTheDocument();
   });
 
   it('shows the administration entry to an ADMIN only (PD-15)', async () => {

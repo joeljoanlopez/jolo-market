@@ -17,6 +17,7 @@ function renderMenu(props: Partial<Parameters<typeof UserMenu>[0]> = {}) {
       <UserMenu
         username="maria"
         showAdminLinks={false}
+        showSuggestions={false}
         theme="system"
         pending={false}
         failed={false}
@@ -52,6 +53,25 @@ describe('UserMenu', () => {
     await open();
 
     expect(screen.getByRole('link', { name: copy.profile })).toHaveAttribute('href', '/profile');
+  });
+
+  it('links to the suggestions only when asked (PD-205, PD-211)', async () => {
+    renderMenu({ showSuggestions: true });
+
+    await open();
+
+    expect(screen.getByRole('link', { name: copy.suggestions })).toHaveAttribute(
+      'href',
+      '/suggestions',
+    );
+  });
+
+  it('has no suggestions entry when they are not configured (PD-205)', async () => {
+    renderMenu();
+
+    await open();
+
+    expect(screen.queryByRole('link', { name: copy.suggestions })).not.toBeInTheDocument();
   });
 
   it('links to the administration only when asked (PD-15)', async () => {

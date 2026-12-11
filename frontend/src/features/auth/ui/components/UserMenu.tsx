@@ -18,6 +18,8 @@ interface UserMenuProps {
   username: string;
   /** Only ADMIN users see the admin entry point (PD-15). */
   showAdminLinks: boolean;
+  /** Only when suggestions are configured (PD-205, PD-211). */
+  showSuggestions: boolean;
   theme: ThemePreference;
   pending: boolean;
   failed: boolean;
@@ -28,10 +30,11 @@ interface UserMenuProps {
 const linkClass =
   'flex min-h-11 items-center px-4 font-sans text-base text-foreground hover:bg-surface focus-visible:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
 
-/** The avatar and its menu: who is logged in, the theme, the profile, the admin area and logout (PD-155). */
+/** The avatar and its menu: who is logged in, the theme, the profile, the suggestions, the admin area and logout (PD-155, PD-211). */
 export function UserMenu({
   username,
   showAdminLinks,
+  showSuggestions,
   theme,
   pending,
   failed,
@@ -74,6 +77,11 @@ export function UserMenu({
           <Link to="/profile" onClick={close} className={linkClass}>
             {t('auth.userMenu.profile')}
           </Link>
+          {showSuggestions ? (
+            <Link to="/suggestions" onClick={close} className={linkClass}>
+              {t('auth.userMenu.suggestions')}
+            </Link>
+          ) : null}
           {showAdminLinks ? (
             <Link to="/admin/users" onClick={close} className={linkClass}>
               {t('auth.userMenu.admin')}

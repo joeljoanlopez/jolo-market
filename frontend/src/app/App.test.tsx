@@ -5,7 +5,13 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import es from '@/shared/i18n/locales/es.json';
-import { FAKE_ACTIVATION_TOKEN, FakeAuthGateway, admin, maria } from '@/test/FakeAuthGateway';
+import {
+  FAKE_ACTIVATION_TOKEN,
+  FakeAuthGateway,
+  admin,
+  maria,
+  withSuggestions,
+} from '@/test/FakeAuthGateway';
 import { FakeSystemColorScheme } from '@/test/FakeSystemColorScheme';
 import { FakeViewport } from '@/test/FakeViewport';
 import { InMemoryThemePreferenceStore } from '@/test/InMemoryThemePreferenceStore';
@@ -40,6 +46,26 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: es.notFound.title }),
     ).toBeInTheDocument();
+  });
+
+  describe('suggestions (PD-205, PD-211)', () => {
+    it('shows the suggestions page when they are configured, marking no navigation entry', async () => {
+      renderApp('/suggestions', { auth: FakeAuthGateway.loggedInAs(withSuggestions(maria)) });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: es.suggestions.title }),
+      ).toBeInTheDocument();
+      const navigation = screen.getByRole('navigation', { name: es.nav.label });
+      expect(within(navigation).queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
+    });
+
+    it('shows the not-found page at /suggestions when they are not configured', async () => {
+      renderLoggedInAt('/suggestions');
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: es.notFound.title }),
+      ).toBeInTheDocument();
+    });
   });
 
   describe('pages inside the shell (E22.21, PD-154)', () => {

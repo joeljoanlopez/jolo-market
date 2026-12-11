@@ -169,6 +169,7 @@
       "open": "Menú de usuario",
       "close": "Cerrar",
       "profile": "Perfil",
+      "suggestions": "Sugerencias",
       "admin": "Administración",
       "logOut": "Salir"
     }
@@ -698,5 +699,8 @@
     "search": "Buscar",
     "profile": "Perfil",
     "searchField": "Buscar en el catálogo"
+  },
+  "suggestions": {
+    "title": "Sugerencias"
   }
 }
