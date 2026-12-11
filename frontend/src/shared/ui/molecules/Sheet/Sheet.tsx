@@ -26,6 +26,23 @@ export function Sheet({ label, title, closeLabel, onClose, children }: SheetProp
     }
   }, []);
 
+  // Escape also closes it when the focus fell out of it, as when the focused control is disabled
+  // while an action is saved; inside, `handleKeyDown` already handles it.
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !(event.target instanceof Node && dialog.current?.contains(event.target) === true)
+      ) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
+
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       event.stopPropagation();

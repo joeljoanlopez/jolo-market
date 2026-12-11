@@ -54,6 +54,16 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('closes with Escape after the focus left it, as when a focused control is disabled', async () => {
+    const onClose = renderSheet();
+
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('closes when the backdrop is clicked', async () => {
     const onClose = renderSheet();
 
