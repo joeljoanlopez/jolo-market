@@ -31,6 +31,8 @@ services:
             $timeoutSeconds: '%env(int:TRANSCRIPTION_AI_TIMEOUT_SECONDS)%'
     App\Suggestions\Application\Transcriber: '@App\Suggestions\Infrastructure\Ai\OpenAiCompatibleTranscriber'
 
+    App\Suggestions\Application\SuggestionUserDirectory: '@App\Suggestions\Infrastructure\Identity\IdentitySuggestionUserDirectory'
+
     # The issue AI runs in the worker (PD-214).
     App\Suggestions\Application\SuggestionIssueQueue: '@App\Suggestions\Infrastructure\Messenger\MessengerSuggestionIssueQueue'
 
@@ -48,6 +50,9 @@ when@test:
             public: true
         test.suggestions.transcriber:
             alias: App\Suggestions\Application\Transcriber
+            public: true
+        test.suggestions.user_directory:
+            alias: App\Suggestions\Application\SuggestionUserDirectory
             public: true
         test.suggestions.issue_queue:
             alias: App\Suggestions\Application\SuggestionIssueQueue

@@ -173,6 +173,7 @@ deptrac:
       - SharedApplication
       - SharedInfrastructure
       - Vendor
+      - SuggestionsApplication
     ShoppingListInfrastructure:
       - ShoppingListDomain
       - ShoppingListApplication

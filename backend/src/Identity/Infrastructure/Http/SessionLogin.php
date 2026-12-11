@@ -9,6 +9,7 @@ use App\Identity\Application\Login\FindSessionUserQuery;
 use App\Identity\Application\Login\SessionUser;
 use App\Identity\Infrastructure\Security\ProgrammaticLoginAuthenticator;
 use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Suggestions\Application\Availability\GetSuggestionsAvailabilityHandler;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  */
 final readonly class SessionLogin
 {
-    public function __construct(private Security $security)
+    public function __construct(private Security $security, private GetSuggestionsAvailabilityHandler $suggestionsAvailability)
     {
     }
 
@@ -25,7 +26,7 @@ final readonly class SessionLogin
     {
         $this->security->login(SecurityUser::of($user), ProgrammaticLoginAuthenticator::class, 'main');
 
-        return self::currentUserResponse($user->id, $user->username, $user->role);
+        return $this->currentUserResponse($user->id, $user->username, $user->role);
     }
 
     /**
@@ -38,8 +39,19 @@ final readonly class SessionLogin
         $this->logIn($user);
     }
 
-    public static function currentUserResponse(string $id, string $username, string $role): JsonResponse
+    /**
+     * The session the SPA reads, with what it may show: suggestions and voice notes (PD-205, PD-207).
+     */
+    public function currentUserResponse(string $id, string $username, string $role): JsonResponse
     {
-        return new JsonResponse(['id' => $id, 'username' => $username, 'role' => $role]);
+        $suggestions = ($this->suggestionsAvailability)();
+
+        return new JsonResponse([
+            'id' => $id,
+            'username' => $username,
+            'role' => $role,
+            'suggestionsEnabled' => $suggestions->suggestionsEnabled,
+            'voiceNotesEnabled' => $suggestions->voiceNotesEnabled,
+        ]);
     }
 }

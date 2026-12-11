@@ -32,7 +32,7 @@ final class ActivationApiTest extends IdentityApiTestCase
 
         $this->postJson('/api/auth/activation/totp', ['token' => self::TOKEN, 'code' => self::codeFor($enrollment['secret'])]);
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['id' => $pedro->id()->value(), 'username' => 'pedro', 'role' => 'USER'], $this->json());
+        self::assertSame(['id' => $pedro->id()->value(), 'username' => 'pedro', 'role' => 'USER', 'suggestionsEnabled' => false, 'voiceNotesEnabled' => false], $this->json());
 
         self::assertSame(UserStatus::ACTIVE, $this->users()->findByUsername(Username::fromString('pedro'))?->status());
         $this->client->request('GET', '/api/auth/me');
