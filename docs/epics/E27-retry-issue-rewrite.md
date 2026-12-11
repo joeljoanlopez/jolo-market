@@ -1,6 +1,6 @@
 # E27 — Retry the issue rewrite of a suggestion
 
-**Goal:** a suggestion whose issue the local AI could not rewrite (it timed out or failed) is not left plain for good. The worker retries the AI up to 3 more times by itself, and when it still fails, the author, or an admin, can press "Reintentar" to ask the AI again. Requested after issue #118 stayed plain because the issue AI timed out.
+**Goal:** a suggestion whose issue the local AI could not rewrite (it timed out or failed) is not left plain for good. The worker retries the AI up to 3 more times by itself, and when it still fails, the author, or an admin, can press "Reintentar" to ask the AI again. Requested in [issue #120](https://github.com/joeljoanlopez/jolo-market/issues/120), after issue #118 stayed plain because the issue AI timed out.
 
 Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-227, PD-228, PD-229, PD-230. Open questions: none.
 
