@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appendTranscription,
   canSendSuggestion,
+  formatRecordingTime,
   MAX_SUGGESTION_LENGTH,
   suggestionLength,
 } from './suggestion';
@@ -45,5 +46,13 @@ describe('appendTranscription', () => {
 
   it('keeps the text when the transcription is empty', () => {
     expect(appendTranscription('Quiero algo', '   ')).toBe('Quiero algo');
+  });
+});
+
+describe('formatRecordingTime', () => {
+  it('shows minutes and two-digit seconds', () => {
+    expect(formatRecordingTime(0)).toBe('0:00');
+    expect(formatRecordingTime(65)).toBe('1:05');
+    expect(formatRecordingTime(180)).toBe('3:00');
   });
 });

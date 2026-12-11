@@ -718,6 +718,16 @@
       "failed": "No se ha podido enviar la sugerencia. Inténtalo de nuevo.",
       "sent": "Sugerencia enviada. ¡Gracias!",
       "seeIssue": "Ver en GitHub"
+    },
+    "voiceNote": {
+      "record": "Grabar nota de voz",
+      "stop": "Detener",
+      "recording": "Grabando {{elapsed}} / {{max}}",
+      "transcribing": "Transcribiendo…",
+      "errors": {
+        "microphone": "No se ha podido usar el micrófono. Revisa los permisos del navegador e inténtalo de nuevo.",
+        "transcription": "No se ha podido transcribir la nota de voz. Inténtalo de nuevo o escribe tu sugerencia."
+      }
     }
   }
 }

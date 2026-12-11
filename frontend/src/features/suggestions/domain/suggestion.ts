@@ -65,3 +65,9 @@ export function appendTranscription(text: string, transcription: string): string
   const joined = text.trim() === '' ? added : `${text.trimEnd()} ${added}`;
   return Array.from(joined).slice(0, MAX_SUGGESTION_LENGTH).join('');
 }
+
+/** "m:ss", for the recording timer. */
+export function formatRecordingTime(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${String(minutes)}:${String(seconds % 60).padStart(2, '0')}`;
+}

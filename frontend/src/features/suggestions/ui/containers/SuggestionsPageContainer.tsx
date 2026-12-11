@@ -4,8 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import { useSubmitSuggestion } from '../../application/useSubmitSuggestion';
-import type { SuggestionType } from '../../domain/suggestion';
+import { useSuggestionsAvailability } from '../../application/useSuggestionsAvailability';
+import { useVoiceNote } from '../../application/useVoiceNote';
+import { appendTranscription, type SuggestionType } from '../../domain/suggestion';
+import { createMediaRecorderVoiceRecorder } from '../../infrastructure/mediaRecorderVoiceRecorder';
 import { SuggestionForm } from '../components/SuggestionForm';
+import { VoiceNoteControls } from '../components/VoiceNoteControls';
 
 /** The /suggestions page: the form and "Mis sugerencias" (PD-211). */
 export function SuggestionsPageContainer() {
@@ -24,13 +28,24 @@ export function SuggestionsPageContainer() {
   );
 }
 
-/** Holds the text and the type; they stay when the send fails (PD-208). */
+/**
+ * Holds the text and the type; they stay when the send or a voice note fails (PD-207, PD-208).
+ * A transcription is appended to the text (PD-209).
+ */
 function SuggestionFormContainer() {
   const { t } = useTranslation();
   const submission = useSubmitSuggestion();
+  const availability = useSuggestionsAvailability();
+  const [recorder] = useState(createMediaRecorderVoiceRecorder);
   const [text, setText] = useState('');
   const [type, setType] = useState<SuggestionType | null>(null);
   const [sentIssueUrl, setSentIssueUrl] = useState<string | null>(null);
+  const voiceNote = useVoiceNote(recorder, (transcription) => {
+    setText((current) => appendTranscription(current, transcription));
+    setSentIssueUrl(null);
+  });
+  const recordingOrTranscribing =
+    voiceNote.state.status === 'recording' || voiceNote.state.status === 'transcribing';
 
   return (
     <SuggestionForm
@@ -38,7 +53,16 @@ function SuggestionFormContainer() {
       type={type}
       error={submission.failed ? t('suggestions.form.failed') : null}
       sentIssueUrl={sentIssueUrl}
-      pending={submission.pending}
+      pending={submission.pending || recordingOrTranscribing}
+      voiceNote={
+        availability.voiceNotes && recorder.isSupported() ? (
+          <VoiceNoteControls
+            state={voiceNote.state}
+            onStart={() => void voiceNote.start()}
+            onStop={() => void voiceNote.stop()}
+          />
+        ) : null
+      }
       onTextChange={(changed) => {
         setText(changed);
         setSentIssueUrl(null);
