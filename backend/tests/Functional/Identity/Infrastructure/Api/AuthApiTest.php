@@ -22,7 +22,7 @@ final class AuthApiTest extends IdentityApiTestCase
 
         $this->postJson('/api/auth/2fa', ['code' => self::codeFor()]);
         self::assertResponseStatusCodeSame(200);
-        $me = ['id' => $maria->id()->value(), 'username' => 'maria', 'role' => 'USER', 'suggestionsEnabled' => false, 'voiceNotesEnabled' => false];
+        $me = ['id' => $maria->id()->value(), 'username' => 'maria', 'role' => 'USER', 'suggestionsEnabled' => false, 'voiceNotesEnabled' => false, 'issueRewriteEnabled' => false];
         self::assertSame($me, $this->json());
 
         $this->client->request('GET', '/api/auth/me');

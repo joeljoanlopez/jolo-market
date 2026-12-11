@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Suggestions\Infrastructure\Api;
 
 use App\Tests\Support\Suggestions\InMemoryIssueTracker;
+use App\Tests\Support\Suggestions\InMemoryIssueWriter;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -123,6 +124,18 @@ final class SuggestionsApiTest extends SuggestionsApiTestCase
         self::assertResponseIsSuccessful();
         self::assertTrue($this->json()['suggestionsEnabled'] ?? null);
         self::assertTrue($this->json()['voiceNotesEnabled'] ?? null);
+        self::assertTrue($this->json()['issueRewriteEnabled'] ?? null);
+    }
+
+    #[Test]
+    public function the_session_says_when_the_issue_rewrite_is_disabled(): void
+    {
+        $this->start(writer: InMemoryIssueWriter::notConfigured());
+
+        $this->send('GET', '/api/auth/me');
+
+        self::assertTrue($this->json()['suggestionsEnabled'] ?? null);
+        self::assertFalse($this->json()['issueRewriteEnabled'] ?? null);
     }
 
     #[Test]
@@ -134,5 +147,6 @@ final class SuggestionsApiTest extends SuggestionsApiTestCase
 
         self::assertFalse($this->json()['suggestionsEnabled'] ?? null);
         self::assertFalse($this->json()['voiceNotesEnabled'] ?? null);
+        self::assertFalse($this->json()['issueRewriteEnabled'] ?? null);
     }
 }

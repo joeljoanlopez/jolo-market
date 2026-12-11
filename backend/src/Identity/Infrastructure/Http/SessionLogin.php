@@ -40,7 +40,7 @@ final readonly class SessionLogin
     }
 
     /**
-     * The session the SPA reads, with what it may show: suggestions and voice notes (PD-205, PD-207).
+     * The session the SPA reads, with what it may show: suggestions, voice notes and the issue rewrite (PD-205, PD-207, PD-227).
      */
     public function currentUserResponse(string $id, string $username, string $role): JsonResponse
     {
@@ -52,6 +52,7 @@ final readonly class SessionLogin
             'role' => $role,
             'suggestionsEnabled' => $suggestions->suggestionsEnabled,
             'voiceNotesEnabled' => $suggestions->voiceNotesEnabled,
+            'issueRewriteEnabled' => $suggestions->issueRewriteEnabled,
         ]);
     }
 }
