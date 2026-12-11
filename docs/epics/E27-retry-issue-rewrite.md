@@ -54,5 +54,5 @@ Related decisions: PD-211, PD-212, PD-214, PD-215, PD-224, PD-225, PD-226, PD-22
 
 ### Docs
 
-- [ ] E27.15 Update `docs/architecture.md` (the endpoints, the flow and the `ISSUE_AI_TIMEOUT_SECONDS` default) and the README variable table and suggestions section.
-- [ ] E27.16 Mark E27 `Done` in `docs/epics/README.md` when every task above is ticked.
+- [x] E27.15 Update `docs/architecture.md` (the endpoints, the flow and the `ISSUE_AI_TIMEOUT_SECONDS` default) and the README variable table and suggestions section.
+- [x] E27.16 Mark E27 `Done` in `docs/epics/README.md` when every task above is ticked.
