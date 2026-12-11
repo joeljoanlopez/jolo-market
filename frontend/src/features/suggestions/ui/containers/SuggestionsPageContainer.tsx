@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
+import { useMySuggestions } from '../../application/useMySuggestions';
 import { useSubmitSuggestion } from '../../application/useSubmitSuggestion';
 import { useSuggestionsAvailability } from '../../application/useSuggestionsAvailability';
 import { useVoiceNote } from '../../application/useVoiceNote';
 import { appendTranscription, type SuggestionType } from '../../domain/suggestion';
 import { createMediaRecorderVoiceRecorder } from '../../infrastructure/mediaRecorderVoiceRecorder';
+import { MySuggestionsList } from '../components/MySuggestionsList';
 import { SuggestionForm } from '../components/SuggestionForm';
 import { VoiceNoteControls } from '../components/VoiceNoteControls';
 
@@ -24,7 +27,36 @@ export function SuggestionsPageContainer() {
         <Text tone="muted">{t('suggestions.intro')}</Text>
       </div>
       <SuggestionFormContainer />
+      <MySuggestionsContainer />
     </section>
+  );
+}
+
+function MySuggestionsContainer() {
+  const { t } = useTranslation();
+  const mine = useMySuggestions();
+
+  if (mine.status === 'success') {
+    return <MySuggestionsList suggestions={mine.suggestions} />;
+  }
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Text as="h2" size="lg" weight="bold">
+        {t('suggestions.mine.title')}
+      </Text>
+      {mine.status === 'loading' ? (
+        <div role="status">
+          <Text tone="muted">{t('suggestions.mine.loading')}</Text>
+        </div>
+      ) : (
+        <>
+          <Text>{t('suggestions.mine.loadFailed')}</Text>
+          <Button variant="secondary" onClick={mine.retry}>
+            {t('suggestions.mine.retry')}
+          </Button>
+        </>
+      )}
+    </div>
   );
 }
 

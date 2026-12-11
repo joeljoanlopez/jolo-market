@@ -719,6 +719,19 @@
       "sent": "Sugerencia enviada. ¡Gracias!",
       "seeIssue": "Ver en GitHub"
     },
+    "noType": "Sin tipo",
+    "statuses": {
+      "open": "Activa",
+      "closed": "Cerrada"
+    },
+    "mine": {
+      "title": "Mis sugerencias",
+      "loading": "Cargando tus sugerencias…",
+      "loadFailed": "No se han podido cargar tus sugerencias.",
+      "retry": "Reintentar",
+      "empty": "Todavía no has enviado ninguna sugerencia.",
+      "openIssue": "Ver «{{title}}» en GitHub"
+    },
     "voiceNote": {
       "record": "Grabar nota de voz",
       "stop": "Detener",

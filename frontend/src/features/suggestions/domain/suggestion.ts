@@ -71,3 +71,15 @@ export function formatRecordingTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   return `${String(minutes)}:${String(seconds % 60).padStart(2, '0')}`;
 }
+
+const day = new Intl.DateTimeFormat('es-ES', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Europe/Madrid',
+});
+
+/** The day a suggestion was sent, in Madrid: "11/12/2026". */
+export function formatSuggestionDate(date: Date): string {
+  return day.format(date);
+}

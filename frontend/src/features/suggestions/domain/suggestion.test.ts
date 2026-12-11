@@ -4,6 +4,7 @@ import {
   appendTranscription,
   canSendSuggestion,
   formatRecordingTime,
+  formatSuggestionDate,
   MAX_SUGGESTION_LENGTH,
   suggestionLength,
 } from './suggestion';
@@ -54,5 +55,11 @@ describe('formatRecordingTime', () => {
     expect(formatRecordingTime(0)).toBe('0:00');
     expect(formatRecordingTime(65)).toBe('1:05');
     expect(formatRecordingTime(180)).toBe('3:00');
+  });
+});
+
+describe('formatSuggestionDate', () => {
+  it('shows the day in Madrid', () => {
+    expect(formatSuggestionDate(new Date('2026-12-11T23:30:00Z'))).toBe('12/12/2026');
   });
 });
