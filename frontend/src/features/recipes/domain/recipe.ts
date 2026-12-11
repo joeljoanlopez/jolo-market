@@ -112,6 +112,16 @@ export function recipeJoinPath(shareToken: string): string {
   return `/recipes/join/${shareToken}`;
 }
 
+/** "Ver todos los resultados" of a recipe: the search adds to it, and to the chosen list (PD-203). */
+export function recipeSearchPath(text: string, recipeId: string, listId: string | null): string {
+  const params = new URLSearchParams({ q: text });
+  if (listId !== null) {
+    params.set('list', listId);
+  }
+  params.set('recipe', recipeId);
+  return `/search?${params.toString()}`;
+}
+
 /** With a list chosen, the recipes linked to it go first; each part keeps the name order (PD-178). */
 export function orderForList(
   recipes: readonly RecipeSummary[],

@@ -146,7 +146,7 @@ describe('RecipePageContainer (/recipes/:id)', () => {
     expect(screen.getByRole('combobox', { name: copy.add.text })).toHaveValue('');
   });
 
-  it('adds a product from the suggestions, which have no "see all" link (PD-133, PD-177)', async () => {
+  it('adds a product from the suggestions (PD-133)', async () => {
     const recipes = new FakeRecipes();
     const recipe = recipes.seed();
     const milk: Product = aProduct({ id: MILK.id, name: 'Leche entera', brand: 'Hacendado' });
@@ -165,11 +165,41 @@ describe('RecipePageContainer (/recipes/:id)', () => {
 
     await user.type(await screen.findByRole('combobox', { name: copy.add.text }), 'leche');
     const listbox = await screen.findByRole('listbox');
-    expect(screen.queryByRole('link', { name: es.lists.suggestions.seeAll })).toBeNull();
     await user.click(await within(listbox).findByRole('option', { name: /Leche entera/u }));
 
     expect(await rowOf('Leche entera')).toBeVisible();
     expect(recipe.ingredients).toMatchObject([{ type: 'product', productId: MILK.id }]);
+  });
+
+  it('links its suggestions to every result, remembering the recipe (PD-203)', async () => {
+    const recipes = new FakeRecipes();
+    const recipe = recipes.seed();
+    renderRecipe(recipes, recipe.id);
+
+    await userEvent.type(await screen.findByRole('combobox', { name: copy.add.text }), ' leche ');
+
+    expect(await screen.findByRole('link', { name: es.lists.suggestions.seeAll })).toHaveAttribute(
+      'href',
+      `/search?q=leche&recipe=${recipe.id}`,
+    );
+  });
+
+  it('keeps the chosen list in the link to every result (PD-203)', async () => {
+    const recipes = new FakeRecipes();
+    const list = recipes.lists.seed({ name: 'Compra' });
+    const recipe = recipes.seed();
+    renderApp(`/recipes/${recipe.id}?list=${list.id}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists: recipes.lists,
+      recipes,
+    });
+
+    await userEvent.type(await screen.findByRole('combobox', { name: copy.add.text }), 'leche');
+
+    expect(await screen.findByRole('link', { name: es.lists.suggestions.seeAll })).toHaveAttribute(
+      'href',
+      `/search?q=leche&list=${list.id}&recipe=${recipe.id}`,
+    );
   });
 
   it('says when an ingredient cannot be added', async () => {

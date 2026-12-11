@@ -9,6 +9,10 @@ import type { Product } from '@/features/catalog/domain/product';
 import { ProductPageContainer } from '@/features/catalog/ui/containers/ProductPageContainer';
 import { SearchPageContainer } from '@/features/catalog/ui/containers/SearchPageContainer';
 
+import {
+  AddToRecipeContainer,
+  BackToRecipeContainer,
+} from '@/features/recipes/ui/containers/AddToRecipeContainer';
 import { RecipeBookContainer } from '@/features/recipes/ui/containers/RecipeBookContainer';
 import { RecipeJoinPageContainer } from '@/features/recipes/ui/containers/RecipeJoinPageContainer';
 import { RecipePageContainer } from '@/features/recipes/ui/containers/RecipePageContainer';
@@ -39,6 +43,17 @@ function backToList(listId: string) {
   return <BackToListContainer listId={listId} />;
 }
 
+// Same for "Añadir a la receta" when the search comes from a recipe (PD-203).
+function addToRecipe(product: Product, recipeId: string) {
+  return (
+    <AddToRecipeContainer productId={product.id} productName={product.name} recipeId={recipeId} />
+  );
+}
+
+function backToRecipe(recipeId: string, listId: string | undefined) {
+  return <BackToRecipeContainer recipeId={recipeId} listId={listId} />;
+}
+
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
@@ -59,6 +74,8 @@ export const routes: RouteObject[] = [
                   <SearchPageContainer
                     renderProductActions={addToList}
                     renderListLink={backToList}
+                    renderRecipeActions={addToRecipe}
+                    renderRecipeLink={backToRecipe}
                   />
                 ),
               },

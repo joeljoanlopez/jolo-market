@@ -681,6 +681,13 @@
       "unavailable_other": "{{count}} no disponibles",
       "viewList": "Ver la lista",
       "failed": "No se han podido añadir los ingredientes. Inténtalo de nuevo."
+    },
+    "search": {
+      "add": "Añadir a la receta",
+      "addLabel": "Añadir {{name}} a {{recipe}}",
+      "added": "Añadido a «{{name}}».",
+      "failed": "No se ha podido añadir a la receta. Inténtalo de nuevo.",
+      "back": "Volver a {{name}}"
     }
   },
   "nav": {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type NavigateOptions,
@@ -28,6 +28,8 @@ interface SearchUrl {
    * the app wires what it means through the render props.
    */
   list: string | undefined;
+  /** A recipe the results are added to (PD-203), carried along like `list`. */
+  recipe: string | undefined;
 }
 
 interface SearchPageContainerProps {
@@ -35,12 +37,18 @@ interface SearchPageContainerProps {
   renderProductActions?: (product: Product, listId: string | undefined) => ReactNode;
   /** Shown under the title while the URL names a list, e.g. a link back to it. */
   renderListLink?: (listId: string) => ReactNode;
+  /** Actions on each result while the URL names a recipe, after the other actions (PD-203). */
+  renderRecipeActions?: (product: Product, recipeId: string) => ReactNode;
+  /** Shown under the title while the URL names a recipe, e.g. a link back to it (PD-203). */
+  renderRecipeLink?: (recipeId: string, listId: string | undefined) => ReactNode;
 }
 
-/** `/search?q=&supermarket=&page=&list=`: the URL is the source of truth of the search. */
+/** `/search?q=&supermarket=&page=&list=&recipe=`: the URL is the source of truth of the search. */
 export function SearchPageContainer({
   renderProductActions,
   renderListLink,
+  renderRecipeActions,
+  renderRecipeLink,
 }: SearchPageContainerProps = {}) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -55,9 +63,18 @@ export function SearchPageContainer({
   const pageCount =
     search.status === 'success' ? Math.ceil(search.data.total / search.data.perPage) : 0;
 
-  function go(next: Omit<SearchUrl, 'list'>, options?: NavigateOptions) {
-    setSearchParams(writeSearchUrl({ ...next, list: url.list }), options);
+  function go(next: Omit<SearchUrl, 'list' | 'recipe'>, options?: NavigateOptions) {
+    setSearchParams(writeSearchUrl({ ...next, list: url.list, recipe: url.recipe }), options);
   }
+  const { recipe } = url;
+  const renderActions = combineActions(
+    renderProductActions === undefined
+      ? undefined
+      : (product: Product) => renderProductActions(product, url.list),
+    recipe === undefined || renderRecipeActions === undefined
+      ? undefined
+      : (product: Product) => renderRecipeActions(product, recipe),
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -65,6 +82,7 @@ export function SearchPageContainer({
         {t('catalog.search.title')}
       </Text>
       {url.list === undefined ? null : renderListLink?.(url.list)}
+      {recipe === undefined ? null : renderRecipeLink?.(recipe, url.list)}
       <SearchBox
         label={t('catalog.search.label')}
         value={text.value}
@@ -115,11 +133,7 @@ export function SearchPageContainer({
               <ProductResultList
                 products={search.data.items}
                 cheapestUnitPriceCents={search.data.cheapestUnitPriceCents}
-                {...(renderProductActions === undefined
-                  ? {}
-                  : {
-                      renderActions: (product: Product) => renderProductActions(product, url.list),
-                    })}
+                {...(renderActions === undefined ? {} : { renderActions })}
               />
               <Pagination
                 page={search.data.page}
@@ -168,15 +182,17 @@ function readSearchUrl(params: URLSearchParams): SearchUrl {
   const supermarket = params.get('supermarket');
   const page = Number(params.get('page'));
   const list = params.get('list');
+  const recipe = params.get('recipe');
   return {
     q: params.get('q') ?? '',
     supermarket: supermarket === null || supermarket === '' ? undefined : supermarket,
     page: Number.isInteger(page) && page > 1 ? page : undefined,
     list: list === null || list === '' ? undefined : list,
+    recipe: recipe === null || recipe === '' ? undefined : recipe,
   };
 }
 
-function writeSearchUrl({ q, supermarket, page, list }: SearchUrl): URLSearchParams {
+function writeSearchUrl({ q, supermarket, page, list, recipe }: SearchUrl): URLSearchParams {
   const params = new URLSearchParams();
   if (q !== '') {
     params.set('q', q);
@@ -190,5 +206,25 @@ function writeSearchUrl({ q, supermarket, page, list }: SearchUrl): URLSearchPar
   if (list !== undefined) {
     params.set('list', list);
   }
+  if (recipe !== undefined) {
+    params.set('recipe', recipe);
+  }
   return params;
+}
+
+type RenderActions = (product: Product) => ReactNode;
+
+/** The actions of a result: those of every feature that has some, one after the other. */
+function combineActions(...renderers: (RenderActions | undefined)[]): RenderActions | undefined {
+  const present = renderers.filter((render) => render !== undefined);
+  if (present.length === 0) {
+    return undefined;
+  }
+  return (product) => (
+    <>
+      {present.map((render, index) => (
+        <Fragment key={index}>{render(product)}</Fragment>
+      ))}
+    </>
+  );
 }
