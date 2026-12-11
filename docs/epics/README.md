@@ -31,7 +31,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E23 — Receipts belong to a user](E23-personal-receipts.md) | A receipt belongs to its uploader, who shares it with a secret link and links it to lists; recipients and list members see, edit, confirm and duplicate it; spending per user and per list | E10, E18, E22 | Done |
 | [E24 — Recipes from a photo](E24-recipe-from-photo.md) | Upload the photo of a recipe and the local AI reads its name and ingredients with their amounts; ingredients the user usually buys become that product with the packages needed, and a recipe can be added to a new list | E10, E18, E23 | Not started |
 | [E25 — Suggestions](E25-suggestions.md) | Users send suggestions (typed or dictated with Whisper) that open a GitHub issue written by the local AI from the matching template; each user follows their own, admins see every issue of the repository | E3, E22 | Done |
-| [E26 — Options sheet on the phone](E26-mobile-options-sheet.md) | On a phone, a "⋯" button in the header of a list, a recipe and a receipt opens their side panel in a bottom sheet, so its actions are reached without scrolling to the end | E18, E22, E23 | In progress |
+| [E26 — Options sheet on the phone](E26-mobile-options-sheet.md) | On a phone, a "⋯" button in the header of a list, a recipe and a receipt opens their side panel in a bottom sheet, so its actions are reached without scrolling to the end | E18, E22, E23 | Done |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 

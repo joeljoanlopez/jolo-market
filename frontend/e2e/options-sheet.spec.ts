@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import es from '../src/shared/i18n/locales/es.json' with { type: 'json' };
+import { createActiveUser } from './support/users';
 
 // E26.5 (PD-219 to PD-221). Tagged `@mobile`, so it runs in the phone project, where the side
 // panels open from the header's "⋯" sheet; the desktop project runs it too, against the side
-// panels on the right. The stack reads receipts with the OCR (no AI is configured, PD-113).
+// panels on the right. The stack reads receipts with the OCR (no AI is configured, PD-113). It runs
+// as a throw-away user, so its upload never becomes the newest receipt of another journey.
 test.setTimeout(180_000);
 
 const lists = es.lists;
@@ -41,7 +43,11 @@ async function createList(page: Page, name: string): Promise<string> {
 test(
   'a user reaches the side panels of a recipe, a list and a receipt from the "⋯" sheet',
   { tag: '@mobile' },
-  async ({ page, isMobile }) => {
+  async ({ page: adminPage, browser, isMobile }) => {
+    // browser.newContext() inherits the project's device and storageState: start without A's cookie.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    await createActiveUser(adminPage.request, context.request);
+    const page = await context.newPage();
     const run = String(Date.now() % 1_000_000);
     const listName = `Opciones e2e ${run}`;
     const listPath = await createList(page, listName);
@@ -108,5 +114,6 @@ test(
       await expect(optionsSheet(page)).toHaveCount(0);
       await expect(page.getByRole('button', { name: es.optionsSheet.label })).toBeFocused();
     }
+    await context.close();
   },
 );

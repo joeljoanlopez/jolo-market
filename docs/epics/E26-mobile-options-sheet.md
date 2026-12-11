@@ -36,4 +36,4 @@ Related decisions: PD-156, PD-159, PD-161, PD-168, PD-173, PD-180, PD-189, PD-20
 
 ### Docs
 
-- [ ] E26.6 Update `docs/architecture.md` (frontend structure: the `OptionsSheet` organism and the phone layout of `ListPageContainer`, `RecipePageContainer` and `ReceiptPageContainer`, which today say the `aside` follows the items below `md`) and set E26 to `Done` in the epic index.
+- [x] E26.6 Update `docs/architecture.md` (frontend structure: the `OptionsSheet` organism and the phone layout of `ListPageContainer`, `RecipePageContainer` and `ReceiptPageContainer`, which today say the `aside` follows the items below `md`) and set E26 to `Done` in the epic index.
