@@ -11,7 +11,8 @@ import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeProductCatalog } from '@/test/FakeProductCatalog';
 import { FakeRecipes, type StoredIngredient } from '@/test/FakeRecipes';
 import { JOAN, MILK } from '@/test/FakeShoppingLists';
-import { renderApp } from '@/test/renderApp';
+import { FakeViewport } from '@/test/FakeViewport';
+import { locationOf, renderApp } from '@/test/renderApp';
 
 const copy = es.recipes;
 
@@ -305,5 +306,105 @@ describe('RecipePageContainer (/recipes/:id)', () => {
       'href',
       '/recipes',
     );
+  });
+});
+
+describe('RecipePageContainer: options sheet on a phone (E26.3)', () => {
+  function renderOn(recipes: FakeRecipes, recipeId: string, desktop: boolean) {
+    return renderApp(`/recipes/${recipeId}`, {
+      auth: FakeAuthGateway.loggedInAs(maria),
+      lists: recipes.lists,
+      recipes,
+      viewport: new FakeViewport(desktop),
+    });
+  }
+
+  const optionsButton = () => screen.findByRole('button', { name: es.optionsSheet.label });
+  const sheet = () => screen.getByRole('dialog', { name: es.optionsSheet.label });
+
+  it('keeps the side panel on a PC, without "⋯" (PD-219)', async () => {
+    const recipes = new FakeRecipes();
+    const recipe = recipes.seed();
+    renderOn(recipes, recipe.id, true);
+
+    const panel = await screen.findByRole('complementary', { name: copy.page.panel });
+    expect(within(panel).getByRole('combobox', { name: copy.addToList.list })).toBeVisible();
+    expect(within(panel).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+    expect(screen.queryByRole('button', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+  });
+
+  it('opens the whole side panel from "⋯" next to "Renombrar", not after the ingredients (PD-219)', async () => {
+    const recipes = new FakeRecipes();
+    const recipe = recipes.seed({ ingredients: [text('i1', 'sal')] });
+    renderOn(recipes, recipe.id, false);
+    const user = userEvent.setup();
+
+    await ingredientList();
+    expect(screen.queryByRole('complementary', { name: copy.page.panel })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: copy.addToList.list })).not.toBeInTheDocument();
+    await user.click(await optionsButton());
+
+    expect(within(sheet()).getByRole('combobox', { name: copy.addToList.list })).toBeVisible();
+    expect(within(sheet()).getByLabelText(copy.share.label)).toBeVisible();
+    expect(within(sheet()).getByRole('region', { name: copy.recipients.title })).toBeVisible();
+    expect(within(sheet()).getByRole('region', { name: copy.lists.title })).toBeVisible();
+    expect(within(sheet()).getByRole('button', { name: copy.actions.duplicate })).toBeVisible();
+    expect(within(sheet()).getByRole('button', { name: copy.actions.delete })).toBeVisible();
+  });
+
+  it('hides "⋯" while the recipe is being renamed (PD-223)', async () => {
+    const recipes = new FakeRecipes();
+    const recipe = recipes.seed();
+    renderOn(recipes, recipe.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: copy.rename.open }));
+    expect(screen.queryByRole('button', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: copy.rename.cancel }));
+    expect(await optionsButton()).toBeVisible();
+  });
+
+  it('adds the recipe to a chosen list and keeps the sheet open with "Ver la lista" (PD-180, PD-220)', async () => {
+    const recipes = new FakeRecipes();
+    const list = recipes.lists.seed({ name: 'Compra semanal' });
+    const recipe = recipes.seed({ ingredients: [text('i1', 'sal')] });
+    const router = renderOn(recipes, recipe.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await optionsButton());
+    const select = within(sheet()).getByRole('combobox', { name: copy.addToList.list });
+    await within(select).findByRole('option', { name: 'Compra semanal' });
+    await user.selectOptions(select, 'Compra semanal');
+    await user.click(within(sheet()).getByRole('button', { name: copy.addToList.submit }));
+
+    const result = await within(sheet()).findByRole('status', {
+      name: copy.addToList.resultLabel,
+    });
+    expect(result).toHaveTextContent('1 ingrediente añadido a «Compra semanal»');
+    await user.click(within(result).getByRole('link', { name: copy.addToList.viewList }));
+
+    expect(locationOf(router)).toBe(`/lists/${list.id}`);
+    expect(screen.queryByRole('dialog', { name: es.optionsSheet.label })).not.toBeInTheDocument();
+  });
+
+  it('closes the sheet when "Duplicar" opens the copy (PD-220)', async () => {
+    const recipes = new FakeRecipes();
+    const recipe = recipes.seed();
+    const router = renderOn(recipes, recipe.id, false);
+    const user = userEvent.setup();
+
+    await user.click(await optionsButton());
+    await user.click(within(sheet()).getByRole('button', { name: copy.actions.duplicate }));
+
+    const copyOfIt = await waitFor(() => {
+      const found = [...recipes.recipes.values()].find((stored) => stored.id !== recipe.id);
+      expect(found).toBeDefined();
+      return found;
+    });
+    await waitFor(() => {
+      expect(locationOf(router)).toBe(`/recipes/${copyOfIt?.id ?? 'none'}`);
+    });
+    expect(screen.queryByRole('dialog', { name: es.optionsSheet.label })).not.toBeInTheDocument();
   });
 });

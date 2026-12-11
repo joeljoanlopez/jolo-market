@@ -2,9 +2,12 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 import { Icon } from '@/shared/ui/atoms/Icon/Icon';
+import { Text } from '@/shared/ui/atoms/Text/Text';
 
 interface SheetProps {
   label: string;
+  /** A visible heading next to the close button. */
+  title?: string;
   closeLabel: string;
   onClose: () => void;
   children: ReactNode;
@@ -13,7 +16,7 @@ interface SheetProps {
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /** A modal panel anchored to the bottom of the screen, for the phone (PD-159). */
-export function Sheet({ label, closeLabel, onClose, children }: SheetProps) {
+export function Sheet({ label, title, closeLabel, onClose, children }: SheetProps) {
   const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -22,6 +25,23 @@ export function Sheet({ label, closeLabel, onClose, children }: SheetProps) {
       element.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     }
   }, []);
+
+  // Escape also closes it when the focus fell out of it, as when the focused control is disabled
+  // while an action is saved; inside, `handleKeyDown` already handles it.
+  useEffect(() => {
+    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !(event.target instanceof Node && dialog.current?.contains(event.target) === true)
+      ) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -57,9 +77,17 @@ export function Sheet({ label, closeLabel, onClose, children }: SheetProps) {
         aria-modal="true"
         aria-label={label}
         onKeyDown={handleKeyDown}
-        className="relative w-full rounded-t-xl bg-background pb-4 shadow-lg"
+        // A long panel scrolls inside the sheet instead of leaving the screen.
+        className="relative max-h-full w-full overflow-y-auto rounded-t-xl bg-background pb-4 shadow-lg"
       >
-        <div className="flex justify-end px-2 pt-2">
+        <div className="flex items-center justify-between gap-3 pt-2 pr-2 pl-4">
+          {title === undefined ? (
+            <span />
+          ) : (
+            <Text as="h2" size="lg" weight="bold">
+              {title}
+            </Text>
+          )}
           <button
             type="button"
             onClick={onClose}

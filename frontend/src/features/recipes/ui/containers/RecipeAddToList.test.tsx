@@ -6,6 +6,7 @@ import es from '@/shared/i18n/locales/es.json';
 import { FakeAuthGateway, maria } from '@/test/FakeAuthGateway';
 import { FakeRecipes } from '@/test/FakeRecipes';
 import { JOAN, MILK } from '@/test/FakeShoppingLists';
+import { FakeViewport } from '@/test/FakeViewport';
 import { renderApp } from '@/test/renderApp';
 
 const copy = es.recipes.addToList;
@@ -15,6 +16,7 @@ function renderAt(recipes: FakeRecipes, path: string) {
     auth: FakeAuthGateway.loggedInAs(maria),
     lists: recipes.lists,
     recipes,
+    viewport: new FakeViewport(true),
   });
 }
 

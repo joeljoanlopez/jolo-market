@@ -8,10 +8,12 @@ import { Alert } from '@/shared/ui/atoms/Alert/Alert';
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
+import { OptionsSheet } from '@/shared/ui/organisms/OptionsSheet/OptionsSheet';
 import { ListTogglesPanel } from '@/shared/ui/organisms/ListTogglesPanel/ListTogglesPanel';
 import { RecipientsPanel } from '@/shared/ui/organisms/RecipientsPanel/RecipientsPanel';
 import { ShareLinkField } from '@/shared/ui/organisms/ShareLinkField/ShareLinkField';
 import { SharingActions } from '@/shared/ui/organisms/SharingActions/SharingActions';
+import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useRecipe } from '../../application/useRecipe';
 import { useRecipeEditing, type RecipeEditError } from '../../application/useRecipeEditing';
@@ -74,10 +76,108 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
   const goToBook = () => {
     void navigate('/recipes');
   };
+  const desktop = useIsDesktop();
   const editErrors = (prefix: 'rename' | 'add'): Record<RecipeEditError, string> => ({
     invalid: t(`recipes.${prefix}.invalid`),
     failed: t(`recipes.${prefix}.failed`),
   });
+
+  // The side panel: on the right from `md` up, in the "⋯" sheet below it (PD-219).
+  // `leave` closes the sheet before an action opens another page (PD-220).
+  const panel = (leave: () => void) => (
+    <>
+      <AddToListPanel
+        lists={userLists}
+        // `?list=` chooses the list until the user picks another one (PD-138, PD-180).
+        selected={pickedList === undefined ? chosenList : pickedList}
+        pending={addToList.pending}
+        result={addToList.result}
+        failed={addToList.failed}
+        onSelect={setPickedList}
+        onAdd={addToList.add}
+        onOpenList={leave}
+      />
+      {shareLink === null ? null : (
+        <ShareLinkField
+          link={shareLink.link}
+          copied={shareLink.copied}
+          onCopy={shareLink.onCopy}
+          copy={{
+            label: t('recipes.share.label'),
+            hint: t('recipes.share.hint'),
+            copy: t('recipes.share.copy'),
+            copied: t('recipes.share.copied'),
+          }}
+        />
+      )}
+      {recipe.role === 'owner' ? (
+        <RecipientsPanel
+          recipients={recipe.recipients}
+          pending={management.pending}
+          onRemoveRecipient={management.removeRecipient}
+          onRegenerateLink={management.regenerateLink}
+          copy={{
+            title: t('recipes.recipients.title'),
+            none: t('recipes.recipients.none'),
+            remove: (username) => t('recipes.recipients.remove', { username }),
+            regenerate: t('recipes.recipients.regenerate'),
+            confirmRegenerate: t('recipes.recipients.confirmRegenerate'),
+            confirm: t('recipes.recipients.confirm'),
+            cancel: t('recipes.recipients.cancel'),
+          }}
+        />
+      ) : null}
+      {recipe.role === 'owner' ? (
+        <ListTogglesPanel
+          lists={userLists}
+          linkedListIds={links.shown(recipe.linkedLists.map((list) => list.id))}
+          pending={links.pending}
+          failed={links.failed}
+          onToggle={(listId, linked) => {
+            if (linked) {
+              links.link(listId);
+            } else {
+              links.unlink(listId);
+            }
+          }}
+          copy={{
+            title: t('recipes.lists.title'),
+            hint: t('recipes.lists.hint'),
+            none: t('recipes.lists.none'),
+            failed: t('recipes.lists.failed'),
+          }}
+        />
+      ) : null}
+      {management.failedAction === null ? null : (
+        <Alert>{t(`recipes.actions.errors.${management.failedAction}`)}</Alert>
+      )}
+      <SharingActions
+        canDelete={recipe.role === 'owner'}
+        canLeave={recipe.role === 'recipient'}
+        pending={management.pending}
+        onDuplicate={() => {
+          management.duplicate((copyId) => {
+            leave();
+            void navigate(`/recipes/${copyId}`);
+          });
+        }}
+        onDelete={() => {
+          management.deleteRecipe(goToBook);
+        }}
+        onLeave={() => {
+          management.leaveRecipe(goToBook);
+        }}
+        copy={{
+          duplicate: t('recipes.actions.duplicate'),
+          leave: t('recipes.actions.leave'),
+          delete: t('recipes.actions.delete'),
+          confirmDelete: t('recipes.actions.confirmDelete', { name: recipe.name }),
+          confirm: t('recipes.actions.confirm'),
+          cancel: t('recipes.actions.cancel'),
+        }}
+      />
+    </>
+  );
 
   return (
     <section className="flex flex-col gap-6">
@@ -90,6 +190,11 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
           editing.renameError === null ? null : editErrors('rename')[editing.renameError]
         }
         onRename={editing.rename}
+        options={
+          <OptionsSheet label={t('optionsSheet.label')} closeLabel={t('optionsSheet.close')}>
+            {panel}
+          </OptionsSheet>
+        }
       />
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
@@ -144,99 +249,11 @@ function OpenRecipe({ recipe }: { recipe: Recipe }) {
             )}
           </Card>
         </div>
-        <aside
-          aria-label={t('recipes.page.panel')}
-          className="flex flex-col gap-6 md:sticky md:top-20"
-        >
-          <AddToListPanel
-            lists={userLists}
-            // `?list=` chooses the list until the user picks another one (PD-138, PD-180).
-            selected={pickedList === undefined ? chosenList : pickedList}
-            pending={addToList.pending}
-            result={addToList.result}
-            failed={addToList.failed}
-            onSelect={setPickedList}
-            onAdd={addToList.add}
-          />
-          {shareLink === null ? null : (
-            <ShareLinkField
-              link={shareLink.link}
-              copied={shareLink.copied}
-              onCopy={shareLink.onCopy}
-              copy={{
-                label: t('recipes.share.label'),
-                hint: t('recipes.share.hint'),
-                copy: t('recipes.share.copy'),
-                copied: t('recipes.share.copied'),
-              }}
-            />
-          )}
-          {recipe.role === 'owner' ? (
-            <RecipientsPanel
-              recipients={recipe.recipients}
-              pending={management.pending}
-              onRemoveRecipient={management.removeRecipient}
-              onRegenerateLink={management.regenerateLink}
-              copy={{
-                title: t('recipes.recipients.title'),
-                none: t('recipes.recipients.none'),
-                remove: (username) => t('recipes.recipients.remove', { username }),
-                regenerate: t('recipes.recipients.regenerate'),
-                confirmRegenerate: t('recipes.recipients.confirmRegenerate'),
-                confirm: t('recipes.recipients.confirm'),
-                cancel: t('recipes.recipients.cancel'),
-              }}
-            />
-          ) : null}
-          {recipe.role === 'owner' ? (
-            <ListTogglesPanel
-              lists={userLists}
-              linkedListIds={links.shown(recipe.linkedLists.map((list) => list.id))}
-              pending={links.pending}
-              failed={links.failed}
-              onToggle={(listId, linked) => {
-                if (linked) {
-                  links.link(listId);
-                } else {
-                  links.unlink(listId);
-                }
-              }}
-              copy={{
-                title: t('recipes.lists.title'),
-                hint: t('recipes.lists.hint'),
-                none: t('recipes.lists.none'),
-                failed: t('recipes.lists.failed'),
-              }}
-            />
-          ) : null}
-          {management.failedAction === null ? null : (
-            <Alert>{t(`recipes.actions.errors.${management.failedAction}`)}</Alert>
-          )}
-          <SharingActions
-            canDelete={recipe.role === 'owner'}
-            canLeave={recipe.role === 'recipient'}
-            pending={management.pending}
-            onDuplicate={() => {
-              management.duplicate((copyId) => {
-                void navigate(`/recipes/${copyId}`);
-              });
-            }}
-            onDelete={() => {
-              management.deleteRecipe(goToBook);
-            }}
-            onLeave={() => {
-              management.leaveRecipe(goToBook);
-            }}
-            copy={{
-              duplicate: t('recipes.actions.duplicate'),
-              leave: t('recipes.actions.leave'),
-              delete: t('recipes.actions.delete'),
-              confirmDelete: t('recipes.actions.confirmDelete', { name: recipe.name }),
-              confirm: t('recipes.actions.confirm'),
-              cancel: t('recipes.actions.cancel'),
-            }}
-          />
-        </aside>
+        {desktop ? (
+          <aside aria-label={t('recipes.page.panel')} className="sticky top-20 flex flex-col gap-6">
+            {panel(() => undefined)}
+          </aside>
+        ) : null}
       </div>
     </section>
   );

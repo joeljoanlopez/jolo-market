@@ -20,6 +20,8 @@ interface AddToListPanelProps {
   failed: boolean;
   onSelect: (listId: string | null) => void;
   onAdd: (listId: string) => void;
+  /** Runs when "Ver la lista" opens the list, so the options sheet closes (PD-220). */
+  onOpenList: () => void;
 }
 
 /** "Añadir a la lista": pick one of the user's lists and copy the ingredients to it (PD-135, PD-138). */
@@ -31,6 +33,7 @@ export function AddToListPanel({
   failed,
   onSelect,
   onAdd,
+  onOpenList,
 }: AddToListPanelProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -97,6 +100,7 @@ export function AddToListPanel({
             )}
             <Link
               to={`/lists/${result.listId}`}
+              onClick={onOpenList}
               className="text-sm text-primary underline underline-offset-2"
             >
               {t('recipes.addToList.viewList')}

@@ -27,8 +27,8 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: storageStatePath },
       dependencies: ['session'],
     },
-    // PD-161: a phone viewport that runs only the journeys tagged `@mobile` (E22.23), to keep the
-    // CI time. The desktop project above keeps running every test, tagged or not.
+    // PD-161, PD-221: a phone viewport that runs only the journeys tagged `@mobile` (E22.23 and
+    // the options sheet of E26.5), to keep the CI time. The desktop project above keeps running every test, tagged or not.
     {
       name: 'mobile',
       grep: /@mobile/,

@@ -24,6 +24,22 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog', { name: 'Acciones' })).toHaveAttribute('aria-modal', 'true');
   });
 
+  it('shows its title as a heading when it has one', () => {
+    render(
+      <Sheet label="Opciones" title="Opciones" closeLabel="Cerrar" onClose={vi.fn()}>
+        <button type="button">Primera</button>
+      </Sheet>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Opciones' })).toBeInTheDocument();
+  });
+
+  it('has no heading without a title', () => {
+    renderSheet();
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
   it('moves the focus inside when it opens', () => {
     renderSheet();
 
@@ -33,6 +49,16 @@ describe('Sheet', () => {
   it('closes with Escape', async () => {
     const onClose = renderSheet();
 
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes with Escape after the focus left it, as when a focused control is disabled', async () => {
+    const onClose = renderSheet();
+
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
     await userEvent.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledOnce();
