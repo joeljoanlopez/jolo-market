@@ -9,8 +9,26 @@ import {
   ValidationError,
 } from '@/shared/http/errors';
 
-export const maria: CurrentUser = { id: 'user-maria', username: 'maria', role: 'USER' };
-export const admin: CurrentUser = { id: 'user-admin', username: 'admin', role: 'ADMIN' };
+/** Suggestions are not configured unless a test turns them on (PD-205). */
+const withoutSuggestions = { suggestionsEnabled: false, voiceNotesEnabled: false } as const;
+
+export const maria: CurrentUser = {
+  id: 'user-maria',
+  username: 'maria',
+  role: 'USER',
+  ...withoutSuggestions,
+};
+export const admin: CurrentUser = {
+  id: 'user-admin',
+  username: 'admin',
+  role: 'ADMIN',
+  ...withoutSuggestions,
+};
+
+/** The same user in a session where suggestions, and optionally voice notes, are configured. */
+export function withSuggestions(user: CurrentUser, { voiceNotes = false } = {}): CurrentUser {
+  return { ...user, suggestionsEnabled: true, voiceNotesEnabled: voiceNotes };
+}
 
 export const FAKE_PASSWORD = 'Correct-horse-1';
 export const FAKE_CODE = '123456';
@@ -19,7 +37,12 @@ export const FAKE_ACTIVATION_TOKEN = 'activation-token-of-pedro-0123456789abcdef
 export const FAKE_NEW_DEVICE_SECRET = 'NEWDEVICESECRET234';
 export const FAKE_NEW_DEVICE_CODE = '654321';
 export const FAKE_SETUP_CODE = 'SETUP-CODE-1234';
-export const pedro: CurrentUser = { id: 'user-pedro', username: 'pedro', role: 'USER' };
+export const pedro: CurrentUser = {
+  id: 'user-pedro',
+  username: 'pedro',
+  role: 'USER',
+  ...withoutSuggestions,
+};
 
 /**
  * In-memory session. `users` can log in with FAKE_PASSWORD and FAKE_CODE; anything else fails
@@ -147,7 +170,7 @@ export class FakeAuthGateway implements AuthGateway {
     this.setupRequired = false;
     const token = `activation-token-of-${username}-0123456789abcdef`;
     this.activations.set(token, {
-      user: { id: `user-${username}`, username, role: 'ADMIN' },
+      user: { id: `user-${username}`, username, role: 'ADMIN', ...withoutSuggestions },
       expiresAt: new Date('2026-11-13T10:00:00Z'),
       passwordSet: false,
     });

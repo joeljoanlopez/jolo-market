@@ -92,6 +92,8 @@ function toCurrentUser(body: unknown): CurrentUser {
     id: string(json.id, 'user.id'),
     username: string(json.username, 'user.username'),
     role: json.role as Role,
+    suggestionsEnabled: boolean(json.suggestionsEnabled, 'user.suggestionsEnabled'),
+    voiceNotesEnabled: boolean(json.voiceNotesEnabled, 'user.voiceNotesEnabled'),
   };
 }
 
@@ -112,6 +114,13 @@ function object(value: unknown, field: string): Record<string, unknown> {
 
 function string(value: unknown, field: string): string {
   if (typeof value !== 'string') {
+    throw unexpected(field, value);
+  }
+  return value;
+}
+
+function boolean(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') {
     throw unexpected(field, value);
   }
   return value;

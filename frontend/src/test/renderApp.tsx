@@ -9,6 +9,7 @@ import { FakeProductCatalog } from './FakeProductCatalog';
 import { FakeReceiptsApi } from './FakeReceiptsApi';
 import { FakeRecipes } from './FakeRecipes';
 import { FakeShoppingLists } from './FakeShoppingLists';
+import { FakeSuggestionsApi } from './FakeSuggestionsApi';
 import { FakeSystemColorScheme } from './FakeSystemColorScheme';
 import { FakeUserAdministration } from './FakeUserAdministration';
 import { FakeViewport } from './FakeViewport';
@@ -25,6 +26,7 @@ interface RenderAppOptions {
   receipts?: FakeReceiptsApi;
   /** Shares the user, lists and catalog of `lists` unless given. */
   recipes?: FakeRecipes;
+  suggestions?: FakeSuggestionsApi;
   themeStore?: InMemoryThemePreferenceStore;
   systemColorScheme?: FakeSystemColorScheme;
   /** A phone unless told otherwise. */
@@ -42,6 +44,7 @@ export function renderApp(
     lists = new FakeShoppingLists(),
     receipts = new FakeReceiptsApi(lists),
     recipes = new FakeRecipes(lists),
+    suggestions = new FakeSuggestionsApi(),
     themeStore = new InMemoryThemePreferenceStore(),
     systemColorScheme = new FakeSystemColorScheme(),
     viewport = new FakeViewport(),
@@ -60,6 +63,7 @@ export function renderApp(
       shoppingLists={lists}
       receipts={receipts}
       recipes={recipes}
+      suggestions={suggestions}
       themePreferenceStore={themeStore}
       systemColorScheme={systemColorScheme}
       viewport={viewport}

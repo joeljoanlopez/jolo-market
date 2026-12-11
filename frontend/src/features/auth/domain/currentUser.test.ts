@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { initialsOf, isAdmin } from './currentUser';
 
+const flags = { suggestionsEnabled: false, voiceNotesEnabled: false };
+
 describe('isAdmin', () => {
   it('is true for an ADMIN and false for a USER', () => {
-    expect(isAdmin({ id: '1', username: 'admin', role: 'ADMIN' })).toBe(true);
-    expect(isAdmin({ id: '2', username: 'maria', role: 'USER' })).toBe(false);
+    expect(isAdmin({ id: '1', username: 'admin', role: 'ADMIN', ...flags })).toBe(true);
+    expect(isAdmin({ id: '2', username: 'maria', role: 'USER', ...flags })).toBe(false);
   });
 });
 

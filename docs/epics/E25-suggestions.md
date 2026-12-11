@@ -58,7 +58,7 @@ The feature is a new `Suggestions` bounded context. It reaches Identity only thr
 
 ### Frontend (domain and infrastructure)
 
-- [ ] E25.14 Add `features/suggestions` with its domain types (suggestion, type or none, status `open`/`closed`/`unknown`, admin issue row) and the client (`submit`, `transcribe`, `mine`, `all`) mapping the API DTOs, with in-memory fakes. Read `suggestionsEnabled` and `voiceNotesEnabled` from the session.
+- [x] E25.14 Add `features/suggestions` with its domain types (suggestion, type or none, status `open`/`closed`/`unknown`, admin issue row) and the client (`submit`, `transcribe`, `mine`, `all`) mapping the API DTOs, with in-memory fakes. Read `suggestionsEnabled` and `voiceNotesEnabled` from the session.
 
 ### Frontend (UI)
 
