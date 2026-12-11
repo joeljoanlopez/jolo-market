@@ -14,7 +14,12 @@ use App\Suggestions\Domain\ValueObject\SuggestionType;
 interface IssueWriter
 {
     /**
-     * @return WrittenIssue|null null when the AI is not configured or fails (PD-207); one attempt
+     * False when ISSUE_AI_BASE_URL is empty: issues stay plain and there is no rewrite status (PD-207, PD-227).
+     */
+    public function isConfigured(): bool;
+
+    /**
+     * @return WrittenIssue|null null when the AI is not configured or fails (PD-207); one attempt, the worker retries (PD-224)
      */
     public function write(SuggestionText $text, ?SuggestionType $chosenType): ?WrittenIssue;
 }
