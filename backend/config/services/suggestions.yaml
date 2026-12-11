@@ -8,9 +8,19 @@ services:
 
     App\Suggestions\Domain\Port\SuggestionRepository: '@App\Suggestions\Infrastructure\Persistence\Dbal\DbalSuggestionRepository'
 
+    # GitHub (PD-205): an empty token or repository leaves suggestions unavailable.
+    App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker:
+        arguments:
+            $token: '%env(string:SUGGESTIONS_GITHUB_TOKEN)%'
+            $repository: '%env(string:SUGGESTIONS_GITHUB_REPOSITORY)%'
+    App\Suggestions\Application\IssueTracker: '@App\Suggestions\Infrastructure\GitHub\GitHubIssueTracker'
+
 when@test:
     services:
         # The adapters, checked by the integration tests even before a controller uses them.
         test.suggestions.repository:
             alias: App\Suggestions\Domain\Port\SuggestionRepository
+            public: true
+        test.suggestions.issue_tracker:
+            alias: App\Suggestions\Application\IssueTracker
             public: true
