@@ -765,5 +765,9 @@
         "transcription": "No se ha podido transcribir la nota de voz. Inténtalo de nuevo o escribe tu sugerencia."
       }
     }
+  },
+  "optionsSheet": {
+    "label": "Opciones",
+    "close": "Cerrar"
   }
 }

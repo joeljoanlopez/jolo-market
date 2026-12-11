@@ -20,7 +20,7 @@ Related decisions: PD-156, PD-159, PD-161, PD-168, PD-173, PD-180, PD-189, PD-20
 
 ### Frontend (shared UI)
 
-- [ ] E26.1 Add the `shared/ui/organisms/OptionsSheet` organism: an icon-only "⋯" button (44 px, `aria-label` "Opciones", `aria-haspopup="dialog"`, `aria-expanded`) that opens the `Sheet` molecule titled "Opciones" with its children and a "Cerrar" button. It renders nothing from `md` up (`useIsDesktop`). Closing by "Cerrar", the backdrop or Escape returns the focus to the "⋯" button; it exposes a way for its content to close it when an action leaves the page (PD-219, PD-220). Add the Spanish copy to `es.json` (reuse existing keys such as "Cerrar" where they fit). Test, with the fake `Viewport`: the button only on a phone, opening shows the children, each way of closing hides them and focuses the button, an action inside does not close it.
+- [x] E26.1 Add the `shared/ui/organisms/OptionsSheet` organism: an icon-only "⋯" button (44 px, `aria-label` "Opciones", `aria-haspopup="dialog"`, `aria-expanded`) that opens the `Sheet` molecule titled "Opciones" with its children and a "Cerrar" button. It renders nothing from `md` up (`useIsDesktop`). Closing by "Cerrar", the backdrop or Escape returns the focus to the "⋯" button; it exposes a way for its content to close it when an action leaves the page (PD-219, PD-220). Add the Spanish copy to `es.json` (reuse existing keys such as "Cerrar" where they fit). Test, with the fake `Viewport`: the button only on a phone, opening shows the children, each way of closing hides them and focuses the button, an action inside does not close it.
 
 ### Frontend (pages)
 

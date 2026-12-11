@@ -24,6 +24,22 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog', { name: 'Acciones' })).toHaveAttribute('aria-modal', 'true');
   });
 
+  it('shows its title as a heading when it has one', () => {
+    render(
+      <Sheet label="Opciones" title="Opciones" closeLabel="Cerrar" onClose={vi.fn()}>
+        <button type="button">Primera</button>
+      </Sheet>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Opciones' })).toBeInTheDocument();
+  });
+
+  it('has no heading without a title', () => {
+    renderSheet();
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
   it('moves the focus inside when it opens', () => {
     renderSheet();
 
