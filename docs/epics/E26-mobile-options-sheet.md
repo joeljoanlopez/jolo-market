@@ -31,7 +31,8 @@ Related decisions: PD-156, PD-159, PD-161, PD-168, PD-173, PD-180, PD-189, PD-20
 
 ### End to end
 
-- [ ] E26.5 Add a journey tagged `@mobile` (PD-221): on a phone, open a recipe, add it to a list from its "⋯" sheet and follow "Ver la lista"; on that list open "Tickets" from its sheet; open a receipt and link it to a list from its sheet. Update any existing `@mobile` journey of `redesign.spec.ts` that reached the side panel below the items, and check that the desktop journeys of lists, recipes and receipts still pass.
+- [x] E26.5 Add a journey tagged `@mobile` (PD-221): on a phone, open a recipe, add it to a list from its "⋯" sheet and follow "Ver la lista"; on that list open "Tickets" from its sheet; open a receipt and link it to a list from its sheet. Update any existing `@mobile` journey of `redesign.spec.ts` that reached the side panel below the items, and check that the desktop journeys of lists, recipes and receipts still pass.
+  - Note: the journey is `e2e/options-sheet.spec.ts`. No `@mobile` journey of `redesign.spec.ts` reached a side panel, so none changed. Like the E22 journeys, the desktop project runs it too, against the panel on the right.
 
 ### Docs
 
