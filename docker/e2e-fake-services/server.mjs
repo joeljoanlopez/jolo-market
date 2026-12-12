@@ -150,7 +150,8 @@ function issueAnswer(requestBody) {
  * The receipt AI (E28, PD-240, PD-241). It sees only the photo and the supermarket name. Every Mercadona reading
  * fails, so those receipts are read by the OCR as without an AI (the receipt journey of E10.37 uploads the same
  * photo twice). For any other supermarket the first reading of each photo fails, so the upload is read by the OCR,
- * and the next ones get CANNED_RECEIPT, which adds up (PD-153), so a re-read replaces the draft.
+ * and the next ones get CANNED_RECEIPT, which adds up (PD-153), so a re-read replaces the draft. The canned answer
+ * takes CANNED_DELAY_MS, so a journey sees the receipt being read before it is read.
  */
 const ALWAYS_FAILING_SUPERMARKET = "Supermarket: Mercadona.";
 const CANNED_RECEIPT = {
@@ -162,6 +163,7 @@ const CANNED_RECEIPT = {
         { kind: "discount", text: "DTO LECHE E2E", unit: null, quantity: null, amountCents: 50 },
     ],
 };
+const CANNED_DELAY_MS = 2000;
 const readPhotos = new Set();
 
 function isReceiptReading(requestBody) {
@@ -241,9 +243,11 @@ const server = createServer(async (request, response) => {
             const body = await readJson(request);
             if (isReceiptReading(body)) {
                 const answer = receiptAnswer(body);
-                return answer === null
-                    ? send(response, 500, { error: { message: "Fake receipt AI failure" } })
-                    : send(response, 200, answer);
+                if (answer === null) {
+                    return send(response, 500, { error: { message: "Fake receipt AI failure" } });
+                }
+                await new Promise((resolve) => setTimeout(resolve, CANNED_DELAY_MS));
+                return send(response, 200, answer);
             }
             if (failsThisTime(body)) {
                 return send(response, 500, { error: { message: "Fake issue AI failure" } });

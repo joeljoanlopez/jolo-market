@@ -53,7 +53,7 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### End to end
 
-- [ ] E28.14 Add a Playwright journey: upload the Aldi receipt (the fake receipt AI fails, so the OCR reads it, PD-241), press "Volver a leer", accept, see "Leyendo…" and then the lines of the canned reading, with no network (PD-240).
+- [x] E28.14 Add a Playwright journey: upload the Aldi receipt (the fake receipt AI fails, so the OCR reads it, PD-241), press "Volver a leer", accept, see "Leyendo…" and then the lines of the canned reading, with no network (PD-240).
 
 ### Docs
 
