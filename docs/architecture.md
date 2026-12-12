@@ -974,7 +974,7 @@ All routes require a fully authenticated session (login + 2FA) except those mark
 | POST | `/api/auth/login` | **public** — `{username, password}` → `202`, 2FA-pending session; `401` on any failure; rate-limited |
 | POST | `/api/auth/2fa` | **public**, needs a 2FA-pending session — `{code}` → `200 {id, username, role}`, authenticated; `401` otherwise; rate-limited |
 | POST | `/api/auth/logout` | End session → `204` |
-| GET | `/api/auth/me` | Current user (id, username, role), plus `suggestionsEnabled`, `voiceNotesEnabled` and `issueRewriteEnabled` (E25, E27, PD-205, PD-207, PD-227); the `2fa` and activation answers carry the same flags |
+| GET | `/api/auth/me` | Current user (id, username, role), plus `suggestionsEnabled`, `voiceNotesEnabled` and `issueRewriteEnabled` (E25, E27, PD-205, PD-207, PD-227) and `receiptAiEnabled` (`RECEIPT_AI_BASE_URL` is set, so a draft receipt can be read again: E28, PD-236); the `2fa` and activation answers carry the same flags |
 | GET | `/api/setup` | **public** — `200 {required: true}` while there are no users; `404` once any user exists |
 | POST | `/api/setup` | **public**, only while there are no users — `{code, username}` → `201 {id, username, activationToken, activationExpiresAt}` (first `ADMIN`, pending activation; the code is used up). Wrong code → `422`; users exist → `404`; 10 attempts per IP per 15 min |
 | POST | `/api/auth/activation` | **public** — `{token}` → `{username, expiresAt}` of a valid link; unknown, expired or used → `404`. The token goes in the body, never in a URL, so it stays out of logs |

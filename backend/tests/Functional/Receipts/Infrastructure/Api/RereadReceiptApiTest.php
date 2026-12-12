@@ -51,6 +51,17 @@ final class RereadReceiptApiTest extends ReceiptsApiTestCase
     }
 
     #[Test]
+    public function the_session_says_whether_the_receipt_ai_is_configured(): void
+    {
+        $this->aiConfigured(true);
+        $this->actAs('maria');
+
+        $this->send('GET', '/api/auth/me');
+
+        self::assertTrue($this->json()['receiptAiEnabled'] ?? null);
+    }
+
+    #[Test]
     public function a_stranger_or_an_unknown_receipt_gets_404(): void
     {
         $this->aiConfigured(true);
