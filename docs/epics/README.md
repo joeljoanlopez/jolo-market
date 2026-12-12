@@ -33,7 +33,7 @@ Progress tracking for jolo-market. Each epic file lists its tasks as checkboxes.
 | [E25 — Suggestions](E25-suggestions.md) | Users send suggestions (typed or dictated with Whisper) that open a GitHub issue written by the local AI from the matching template; each user follows their own, admins see every issue of the repository | E3, E22 | Done |
 | [E26 — Options sheet on the phone](E26-mobile-options-sheet.md) | On a phone, a "⋯" button in the header of a list, a recipe and a receipt opens their side panel in a bottom sheet, so its actions are reached without scrolling to the end | E18, E22, E23 | Done |
 | [E27 — Retry the issue rewrite](E27-retry-issue-rewrite.md) | The worker retries the issue AI 3 times when it fails, and the author or an admin can press "Reintentar" on a suggestion whose issue stayed plain | E25 | Done |
-| [E28 — Re-read a receipt](E28-reread-receipt.md) | Whoever can edit a draft receipt presses "Volver a leer" and the worker reads its photo again with the AI → OCR reader, replacing the draft; when nothing is read the previous draft is kept and the page says so | E10, E23, E26 | In progress |
+| [E28 — Re-read a receipt](E28-reread-receipt.md) | Whoever can edit a draft receipt presses "Volver a leer" and the worker reads its photo again with the AI → OCR reader, replacing the draft; when nothing is read the previous draft is kept and the page says so | E10, E23, E26 | Done |
 
 E2 can be built before E3. Its endpoints are put behind login in task E3.21.
 

@@ -57,5 +57,5 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### Docs
 
-- [ ] E28.15 Update `docs/architecture.md` (the endpoint, the session payload, the receipts flow, the receipt domain model and the end-to-end stack) and the README (receipts section and end-to-end tests).
-- [ ] E28.16 Mark E28 `Done` in `docs/epics/README.md` when every task above is ticked.
+- [x] E28.15 Update `docs/architecture.md` (the endpoint, the session payload, the receipts flow, the receipt domain model and the end-to-end stack) and the README (receipts section and end-to-end tests).
+- [x] E28.16 Mark E28 `Done` in `docs/epics/README.md` when every task above is ticked.
