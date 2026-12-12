@@ -55,6 +55,7 @@ const receiptJson = {
   shareToken: 'kq3-Zx9_vQm3kT8wLr2Nf6Yb1Hc4Pj7Sd0Ga5Ue8Wq2',
   recipients: [{ id: 'u3', username: 'pedro' }],
   linkedLists: [{ id: 'l1', name: 'Compra semanal' }],
+  lastRereadFailed: false,
 };
 
 function problem(status: number) {
@@ -149,6 +150,14 @@ describe('receiptsApi', () => {
         suggestedProduct: null,
       },
     ]);
+  });
+
+  it('reads whether the last re-read read nothing (PD-238)', async () => {
+    server.use(
+      http.get(receiptPath, () => HttpResponse.json({ ...receiptJson, lastRereadFailed: true })),
+    );
+
+    await expect(api.getReceipt('r1')).resolves.toMatchObject({ lastRereadFailed: true });
   });
 
   it('reads a receipt shared with the user, without its sharing', async () => {
@@ -253,6 +262,10 @@ describe('receiptsApi', () => {
         `${receiptPath}/duplicate`,
         record(() => HttpResponse.json({ id: 'r2' }, { status: 201 })),
       ),
+      http.post(
+        `${receiptPath}/reread`,
+        record(() => new HttpResponse(null, { status: 202 })),
+      ),
     );
 
     await expect(api.joinReceipt('tok/en')).resolves.toBe('r1');
@@ -262,6 +275,7 @@ describe('receiptsApi', () => {
     await api.linkToList('r1', 'l1');
     await api.unlinkFromList('r1', 'l1');
     await expect(api.duplicateReceipt('r1')).resolves.toBe('r2');
+    await api.rereadReceipt('r1');
 
     expect(calls).toEqual([
       'POST /api/receipts/join/tok%2Fen',
@@ -271,6 +285,7 @@ describe('receiptsApi', () => {
       'PUT /api/receipts/r1/lists/l1',
       'DELETE /api/receipts/r1/lists/l1',
       'POST /api/receipts/r1/duplicate',
+      'POST /api/receipts/r1/reread',
     ]);
   });
 

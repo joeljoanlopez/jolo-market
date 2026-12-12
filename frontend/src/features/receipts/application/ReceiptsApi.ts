@@ -69,4 +69,9 @@ export interface ReceiptsApi {
   unlinkFromList(receiptId: string, listId: string): Promise<void>;
   /** Resolves with the id of the copy (PD-186). */
   duplicateReceipt(receiptId: string): Promise<string>;
+  /**
+   * Has the worker read a draft's photo again (PD-234); it is reading until then. Rejects with
+   * `NotFoundError` without the receipt AI (PD-236) and with `ServerError` when it cannot be queued.
+   */
+  rereadReceipt(receiptId: string): Promise<void>;
 }

@@ -74,6 +74,8 @@ export interface Receipt extends ReceiptBase {
   recipients: ReceiptUser[];
   /** The owner's lists it is linked to; empty for anyone but the owner (PD-183). */
   linkedLists: ReceiptListRef[];
+  /** The last re-read read nothing, so the previous draft was kept (PD-238). */
+  lastRereadFailed: boolean;
 }
 
 /** The receipts the user reaches, own and shared together (PD-190), or those of one list (PD-189). */

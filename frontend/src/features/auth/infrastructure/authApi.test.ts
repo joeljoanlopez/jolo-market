@@ -23,6 +23,7 @@ const mariaJson = {
   suggestionsEnabled: false,
   voiceNotesEnabled: false,
   issueRewriteEnabled: false,
+  receiptAiEnabled: false,
 };
 
 function problem(status: number, title: string) {
@@ -61,6 +62,16 @@ describe('authApi', () => {
       );
 
       await expect(api.getCurrentUser()).resolves.toMatchObject({ issueRewriteEnabled: true });
+    });
+
+    it('reads whether a receipt can be read again (PD-236)', async () => {
+      server.use(
+        http.get(`${baseUrl}/api/auth/me`, () =>
+          HttpResponse.json({ ...mariaJson, receiptAiEnabled: true }),
+        ),
+      );
+
+      await expect(api.getCurrentUser()).resolves.toMatchObject({ receiptAiEnabled: true });
     });
 
     it('rejects a session without the suggestion flags', async () => {

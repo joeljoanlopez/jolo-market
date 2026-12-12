@@ -95,6 +95,7 @@ function toCurrentUser(body: unknown): CurrentUser {
     suggestionsEnabled: boolean(json.suggestionsEnabled, 'user.suggestionsEnabled'),
     voiceNotesEnabled: boolean(json.voiceNotesEnabled, 'user.voiceNotesEnabled'),
     issueRewriteEnabled: boolean(json.issueRewriteEnabled, 'user.issueRewriteEnabled'),
+    receiptAiEnabled: boolean(json.receiptAiEnabled, 'user.receiptAiEnabled'),
   };
 }
 

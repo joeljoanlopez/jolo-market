@@ -42,7 +42,7 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### Frontend (domain and infrastructure)
 
-- [ ] E28.10 Add `lastRereadFailed` to the receipt type and its mapping, `reread(id)` to `ReceiptsApi` and its HTTP client, and read `receiptAiEnabled` from the session (PD-236, PD-238).
+- [x] E28.10 Add `lastRereadFailed` to the receipt type and its mapping, `reread(id)` to `ReceiptsApi` and its HTTP client, and read `receiptAiEnabled` from the session (PD-236, PD-238).
 
 ### Frontend (UI)
 

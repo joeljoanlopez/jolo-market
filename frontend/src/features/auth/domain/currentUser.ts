@@ -11,6 +11,8 @@ export interface CurrentUser {
   voiceNotesEnabled: boolean;
   /** The issue AI is configured too, so suggestions show their rewrite and "Reintentar" (PD-227). */
   issueRewriteEnabled: boolean;
+  /** The receipt AI is configured, so a draft receipt can be read again (PD-236). */
+  receiptAiEnabled: boolean;
 }
 
 export function isAdmin(user: CurrentUser): boolean {
