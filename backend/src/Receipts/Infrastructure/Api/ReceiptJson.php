@@ -39,6 +39,7 @@ final class ReceiptJson
             'shareToken' => $receipt->shareToken,
             'recipients' => array_map(self::user(...), $receipt->recipients),
             'linkedLists' => array_map(self::list(...), $receipt->linkedLists),
+            'lastRereadFailed' => $receipt->lastRereadFailed,
         ];
     }
 

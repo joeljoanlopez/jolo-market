@@ -316,6 +316,7 @@ curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/confi
 curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/join/<shareToken>     # 200 {id}, now followed
 curl -b jar -H "$H" -X PUT http://localhost:8080/api/receipts/<receiptId>/lists/<listId>   # 204, owner only
 curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/duplicate       # 201 {id} of your copy
+curl -b jar -H "$H" -X POST http://localhost:8080/api/receipts/<receiptId>/reread          # 202, read again; 404 without the receipt AI
 ```
 
 A receipt is `reading` until the `worker` service reads it (`docker compose logs worker`), then `draft`, then `confirmed`. Edits of a receipt still being read answer `409`. The worker reads with the AI of `RECEIPT_AI_BASE_URL` when it is set (see [Receipt reading with a local AI](#receipt-reading-with-a-local-ai-optional)), and with the OCR otherwise; it logs who read each receipt (`readBy`) and why a reader failed, never the receipt text. A receipt nobody could read becomes an empty draft to fill in by hand.

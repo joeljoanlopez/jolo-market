@@ -20,16 +20,20 @@ use App\Receipts\Application\ManageReceipt\RegenerateReceiptShareTokenCommand;
 use App\Receipts\Application\ManageReceipt\RegenerateReceiptShareTokenHandler;
 use App\Receipts\Application\ManageReceipt\RemoveReceiptRecipientCommand;
 use App\Receipts\Application\ManageReceipt\RemoveReceiptRecipientHandler;
+use App\Receipts\Application\ReceiptReadingQueueUnavailable;
+use App\Receipts\Application\RereadReceipt\RereadReceiptCommand;
+use App\Receipts\Application\RereadReceipt\RereadReceiptHandler;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * One receipt (PD-182 to PD-186): seen by its owner, its recipients and the members of its linked
- * lists, who can also duplicate it; shared, linked and unlinked by its owner only. Anyone else gets
+ * lists, who can also duplicate it and read it again (PD-235); shared, linked and unlinked by its owner only. Anyone else gets
  * a 404 (PD-15).
  */
 #[AsController]
@@ -44,6 +48,7 @@ final readonly class ReceiptController
         private LinkReceiptToListHandler $link,
         private UnlinkReceiptFromListHandler $unlink,
         private DuplicateReceiptHandler $duplicate,
+        private RereadReceiptHandler $reread,
     ) {
     }
 
@@ -118,5 +123,21 @@ final readonly class ReceiptController
         $copyId = ($this->duplicate)(new DuplicateReceiptCommand($actor->getUserIdentifier(), $receiptId));
 
         return new JsonResponse(['id' => $copyId], Response::HTTP_CREATED);
+    }
+
+    /**
+     * "Volver a leer" (PD-234 to PD-236): the worker reads the draft's photo again, so this answers at once. When it
+     * cannot be queued it is a 502 and the draft stays (as PD-230).
+     */
+    #[Route('/api/receipts/{receiptId}/reread', name: 'api_receipts_reread', methods: ['POST'])]
+    public function reread(#[CurrentUser] UserInterface $actor, string $receiptId): Response
+    {
+        try {
+            ($this->reread)(new RereadReceiptCommand($actor->getUserIdentifier(), $receiptId));
+        } catch (ReceiptReadingQueueUnavailable $exception) {
+            throw new HttpException(Response::HTTP_BAD_GATEWAY, 'The reading could not be queued.', $exception);
+        }
+
+        return new Response(null, Response::HTTP_ACCEPTED);
     }
 }
