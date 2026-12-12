@@ -38,7 +38,7 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 - [x] E28.7 Add `POST /api/receipts/{id}/reread` (PD-234, PD-235, PD-236) → `202`; `404`, `409` and `502` as in E28.3. Add `lastRereadFailed` to `GET /api/receipts/{id}`.
 - [x] E28.8 Add `receiptAiEnabled` to the session payload (`GET /api/auth/me` and the `2fa` and activation answers), true when `RECEIPT_AI_BASE_URL` is set (PD-236), and implement the port of E28.3 with the same setting.
   - Note: SessionLogin reads it through a Receipts application query, so `deptrac.yaml` lets IdentityInfrastructure use ReceiptsApplication, as it does SuggestionsApplication (approved by the product owner on 2026-12-12).
-- [ ] E28.9 Add a fake receipt AI to `fake-services` (`docker/e2e-fake-services/server.mjs`) that fails every reading of a Mercadona receipt and, for any other supermarket, the first reading of each photo, and answers a canned reading that adds up afterwards (PD-241), and point `RECEIPT_AI_*` of php and the worker at it in `compose.e2e.yaml` (PD-240, PD-241). The receipt journey of E10.37 must still pass unchanged.
+- [x] E28.9 Add a fake receipt AI to `fake-services` (`docker/e2e-fake-services/server.mjs`) that fails every reading of a Mercadona receipt and, for any other supermarket, the first reading of each photo, and answers a canned reading that adds up afterwards (PD-241), and point `RECEIPT_AI_*` of php and the worker at it in `compose.e2e.yaml` (PD-240, PD-241). The receipt journey of E10.37 must still pass unchanged.
 
 ### Frontend (domain and infrastructure)
 

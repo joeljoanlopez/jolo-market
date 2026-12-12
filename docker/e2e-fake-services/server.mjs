@@ -4,7 +4,9 @@
 //   Transcription AI (TRANSCRIPTION_AI_BASE_URL): POST /v1/audio/transcriptions.
 //   Issue AI (ISSUE_AI_BASE_URL): POST /v1/chat/completions, answering the JSON schema it is sent;
 //   a suggestion with the marker #falla-la-ia fails its first 4 calls (E27).
+//   Receipt AI (RECEIPT_AI_BASE_URL): POST /v1/chat/completions with the "receipt" schema (E28, PD-241).
 // Issues live in memory, so they last as long as the container. No dependencies: plain Node.
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 
 const PORT = 8080;
@@ -144,6 +146,51 @@ function issueAnswer(requestBody) {
     };
 }
 
+/**
+ * The receipt AI (E28, PD-240, PD-241). It sees only the photo and the supermarket name. Every Mercadona reading
+ * fails, so those receipts are read by the OCR as without an AI (the receipt journey of E10.37 uploads the same
+ * photo twice). For any other supermarket the first reading of each photo fails, so the upload is read by the OCR,
+ * and the next ones get CANNED_RECEIPT, which adds up (PD-153), so a re-read replaces the draft.
+ */
+const ALWAYS_FAILING_SUPERMARKET = "Supermarket: Mercadona.";
+const CANNED_RECEIPT = {
+    date: "2026-11-23",
+    totalCents: 1000,
+    lines: [
+        { kind: "product", text: "PAN DE MOLDE E2E", unit: "units", quantity: 2, amountCents: 300 },
+        { kind: "product", text: "LECHE ENTERA E2E", unit: "units", quantity: 6, amountCents: 750 },
+        { kind: "discount", text: "DTO LECHE E2E", unit: null, quantity: null, amountCents: 50 },
+    ],
+};
+const readPhotos = new Set();
+
+function isReceiptReading(requestBody) {
+    return requestBody?.response_format?.json_schema?.name === "receipt";
+}
+
+/** The answer to a receipt reading, or null when this reading fails. */
+function receiptAnswer(requestBody) {
+    const parts = requestBody?.messages?.find((message) => message.role === "user")?.content ?? [];
+    const supermarket = parts.find((part) => part.type === "text")?.text ?? "";
+    const photo = parts.find((part) => part.type === "image_url")?.image_url?.url ?? "";
+    if (supermarket === ALWAYS_FAILING_SUPERMARKET) {
+        return null;
+    }
+    const key = createHash("sha256").update(`${supermarket}\n${photo}`).digest("hex");
+    if (!readPhotos.has(key)) {
+        readPhotos.add(key);
+        return null;
+    }
+    return {
+        choices: [
+            {
+                index: 0,
+                message: { role: "assistant", content: JSON.stringify(CANNED_RECEIPT) },
+            },
+        ],
+    };
+}
+
 const issuePath = /^\/repos\/[^/]+\/[^/]+\/issues\/(\d+)$/;
 const issuesPath = /^\/repos\/[^/]+\/[^/]+\/issues$/;
 
@@ -192,6 +239,12 @@ const server = createServer(async (request, response) => {
         }
         if (method === "POST" && url.pathname === "/v1/chat/completions") {
             const body = await readJson(request);
+            if (isReceiptReading(body)) {
+                const answer = receiptAnswer(body);
+                return answer === null
+                    ? send(response, 500, { error: { message: "Fake receipt AI failure" } })
+                    : send(response, 200, answer);
+            }
             if (failsThisTime(body)) {
                 return send(response, 500, { error: { message: "Fake issue AI failure" } });
             }

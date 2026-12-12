@@ -138,7 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # compose.e2e.yaml adds fake-services, the fake GitHub and AIs of the suggestion journey (PD-213).
+      # compose.e2e.yaml adds fake-services, the fake GitHub and AIs of the suggestion and receipt journeys (PD-213, PD-240).
       - name: Prepare the Compose environment
         run: |
           cp .env.example .env
@@ -182,8 +182,8 @@ jobs:
           docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' < backend/tests/Fixtures/e2e/catalog.sql
           # The catalog arrives after php started, so its index is built here (PD-100).
           docker compose exec -T php bin/console app:catalog:reindex-search --no-interaction
-          # Reads the uploaded receipts (E10.37) once its queue table exists. No AI is configured,
-          # so it uses the OCR (PD-113).
+          # Reads the uploaded receipts (E10.37) once its queue table exists, with the fake receipt AI
+          # of fake-services and the OCR as fallback (PD-240, PD-241).
           docker compose up -d --wait worker
 
       - name: Wait for the SPA and the API
