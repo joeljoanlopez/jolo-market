@@ -65,6 +65,20 @@ final class ReceiptQueriesTest extends ReceiptHandlersTestCase
     }
 
     #[Test]
+    public function everyone_sees_whether_the_last_reread_read_nothing(): void
+    {
+        $receiptId = $this->draft();
+        self::assertFalse($this->getReceipt(self::JOAN, $receiptId)->lastRereadFailed);
+        $receipt = $this->receipt($receiptId);
+        $receipt->startRereading();
+        $this->receipts->save($receipt);
+        $this->readByWorker($receiptId);
+
+        self::assertTrue($this->getReceipt(self::JOAN, $receiptId)->lastRereadFailed);
+        self::assertTrue($this->getReceipt(self::MARIA, $receiptId)->lastRereadFailed);
+    }
+
+    #[Test]
     public function only_the_owner_sees_the_link_the_recipients_and_the_linked_lists(): void
     {
         $receiptId = $this->draft();
