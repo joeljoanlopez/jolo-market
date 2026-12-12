@@ -58,6 +58,7 @@ final class Receipt
         private array $lines,
         private int $version,
         private readonly int $loadedVersion,
+        private bool $lastRereadFailed = false,
     ) {
     }
 
@@ -92,8 +93,9 @@ final class Receipt
         ?Money $total,
         array $lines,
         int $version,
+        bool $lastRereadFailed = false,
     ): self {
-        return new self($id, $ownerId, $supermarketId, $photoType, $uploadedAt, $shareToken, $recipients, $linkedListIds, $duplicatedFrom, $status, $readBy, $date, $total, $lines, $version, $version);
+        return new self($id, $ownerId, $supermarketId, $photoType, $uploadedAt, $shareToken, $recipients, $linkedListIds, $duplicatedFrom, $status, $readBy, $date, $total, $lines, $version, $version, $lastRereadFailed);
     }
 
     public function __clone()
@@ -245,6 +247,44 @@ final class Receipt
         $this->changed();
     }
 
+    /**
+     * PD-234, PD-237: a draft is read again from its photo. It is reading until the worker ends, and keeps
+     * what it had, so a re-read that reads nothing can go back to it. A confirmed receipt is never re-read.
+     */
+    public function startRereading(): void
+    {
+        $this->assertRead();
+        if (ReceiptStatus::CONFIRMED === $this->status) {
+            throw ReceiptNotRereadable::confirmed($this->id->value());
+        }
+
+        $this->status = ReceiptStatus::READING;
+        $this->edited();
+    }
+
+    /**
+     * PD-237, PD-238: the AI and the OCR read nothing again, so the previous draft stays, untouched, and the
+     * receipt remembers it until its next edit, re-read or confirmation.
+     */
+    public function rereadFailed(): void
+    {
+        if (ReceiptStatus::READING !== $this->status) {
+            throw ReceiptAlreadyRead::withId($this->id->value());
+        }
+
+        $this->status = ReceiptStatus::DRAFT;
+        $this->lastRereadFailed = true;
+        $this->changed();
+    }
+
+    /**
+     * Whether the last re-read read nothing and the previous draft was kept (PD-238).
+     */
+    public function lastRereadFailed(): bool
+    {
+        return $this->lastRereadFailed;
+    }
+
     public function addProductLine(ReceiptLineId $lineId, LineText $text, LineQuantity $quantity, Money $amount): void
     {
         $this->addLine(ReceiptLine::product($lineId, $text, $quantity, $amount));
@@ -262,7 +302,7 @@ final class Receipt
     {
         $this->assertRead();
         $this->line($lineId)->edit($text, $quantity, $amount);
-        $this->changed();
+        $this->edited();
     }
 
     public function removeLine(ReceiptLineId $lineId): void
@@ -271,7 +311,7 @@ final class Receipt
         $lines = $this->lines;
         unset($lines[$this->indexOf($lineId)]);
         $this->lines = array_values($lines);
-        $this->changed();
+        $this->edited();
     }
 
     /**
@@ -281,7 +321,7 @@ final class Receipt
     {
         $this->assertRead();
         $this->line($lineId)->link($productId);
-        $this->changed();
+        $this->edited();
     }
 
     /**
@@ -298,7 +338,7 @@ final class Receipt
     {
         $this->assertRead();
         $this->line($lineId)->unlink();
-        $this->changed();
+        $this->edited();
     }
 
     /**
@@ -312,7 +352,7 @@ final class Receipt
         }
 
         $this->date = $date;
-        $this->changed();
+        $this->edited();
     }
 
     public function changeTotal(Money $total): void
@@ -323,7 +363,7 @@ final class Receipt
         }
 
         $this->total = $total;
-        $this->changed();
+        $this->edited();
     }
 
     /**
@@ -338,7 +378,7 @@ final class Receipt
         }
 
         $this->status = ReceiptStatus::CONFIRMED;
-        $this->changed();
+        $this->edited();
     }
 
     public function isConfirmed(): bool
@@ -479,7 +519,7 @@ final class Receipt
         }
 
         $this->lines[] = $line;
-        $this->changed();
+        $this->edited();
     }
 
     private function assertRead(): void
@@ -545,5 +585,14 @@ final class Receipt
     private function changed(): void
     {
         ++$this->version;
+    }
+
+    /**
+     * A change of the content: the notice of a failed re-read goes away (PD-238).
+     */
+    private function edited(): void
+    {
+        $this->lastRereadFailed = false;
+        $this->changed();
     }
 }

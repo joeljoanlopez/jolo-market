@@ -23,8 +23,8 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### Domain (Receipts)
 
-- [ ] E28.1 Add `Receipt::startRereading()` (PD-234, PD-237): only a `draft` can start it; it becomes `reading` and keeps its date, total, lines and `readBy`; a `confirmed` or `reading` receipt raises a conflict. `completeReading` on a re-read replaces the date, the total, the lines and `readBy` as on upload (a future date is still left out).
-- [ ] E28.2 Add `Receipt::rereadFailed()` (PD-237, PD-238): a receipt being re-read goes back to `draft` with the content it had before, and remembers that its last re-read read nothing (`lastRereadFailed()`). Changing the date or the total, adding, editing or removing a line, linking or unlinking a product, confirming and starting another re-read clear it; joining, leaving and linking lists do not.
+- [x] E28.1 Add `Receipt::startRereading()` (PD-234, PD-237): only a `draft` can start it; it becomes `reading` and keeps its date, total, lines and `readBy`; a `confirmed` or `reading` receipt raises a conflict. `completeReading` on a re-read replaces the date, the total, the lines and `readBy` as on upload (a future date is still left out).
+- [x] E28.2 Add `Receipt::rereadFailed()` (PD-237, PD-238): a receipt being re-read goes back to `draft` with the content it had before, and remembers that its last re-read read nothing (`lastRereadFailed()`). Changing the date or the total, adding, editing or removing a line, linking or unlinking a product, confirming and starting another re-read clear it; joining, leaving and linking lists do not.
 
 ### Application (Receipts)
 
