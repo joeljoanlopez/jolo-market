@@ -53,6 +53,7 @@ final readonly class DbalReceiptRepository implements ReceiptRepository
                 'read_by' => $receipt->readBy()?->value,
                 'receipt_date' => $receipt->date()?->value(),
                 'total_cents' => $receipt->total()?->cents(),
+                'last_reread_failed' => $receipt->lastRereadFailed() ? 1 : 0,
                 'version' => $receipt->version(),
             ];
 
@@ -199,7 +200,7 @@ final readonly class DbalReceiptRepository implements ReceiptRepository
     private function findWhere(string $condition, string $value, ParameterType $type = ParameterType::BINARY): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, owner_id, share_token, duplicated_from, supermarket_id, photo_type, uploaded_at, status, read_by, receipt_date, total_cents, version
+            'SELECT id, owner_id, share_token, duplicated_from, supermarket_id, photo_type, uploaded_at, status, read_by, receipt_date, total_cents, last_reread_failed, version
              FROM receipt WHERE '.$condition,
             [$value],
             [$type],
@@ -235,6 +236,7 @@ final readonly class DbalReceiptRepository implements ReceiptRepository
             null === $total ? null : Money::eur($total),
             $this->linesOf($id),
             DbalValue::int($row['version']),
+            1 === DbalValue::int($row['last_reread_failed']),
         );
     }
 

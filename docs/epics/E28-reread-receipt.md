@@ -34,7 +34,7 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### Infrastructure and API
 
-- [ ] E28.6 Add a Doctrine migration with the re-read flag on the receipt table (existing rows: false), and teach `DbalReceiptRepository` to save and read it; a receipt being re-read keeps its date, total and lines stored. Test against MySQL.
+- [x] E28.6 Add a Doctrine migration with the re-read flag on the receipt table (existing rows: false), and teach `DbalReceiptRepository` to save and read it; a receipt being re-read keeps its date, total and lines stored. Test against MySQL.
 - [ ] E28.7 Add `POST /api/receipts/{id}/reread` (PD-234, PD-235, PD-236) → `202`; `404`, `409` and `502` as in E28.3. Add `lastRereadFailed` to `GET /api/receipts/{id}`.
 - [ ] E28.8 Add `receiptAiEnabled` to the session payload (`GET /api/auth/me` and the `2fa` and activation answers), true when `RECEIPT_AI_BASE_URL` is set (PD-236), and implement the port of E28.3 with the same setting.
   - Note: SessionLogin reads it through a Receipts application query, so `deptrac.yaml` lets IdentityInfrastructure use ReceiptsApplication, as it does SuggestionsApplication (approved by the product owner on 2026-12-12).

@@ -85,6 +85,31 @@ final class DbalReceiptRepositoryTest extends ReceiptsDbalTestCase
     }
 
     #[Test]
+    public function a_receipt_being_reread_keeps_its_draft_stored_and_remembers_a_failed_reread(): void
+    {
+        $this->repository->save(self::uploaded(1));
+        $receipt = $this->load(1);
+        $receipt->completeReading(ReadResult::read(ReadBy::OCR, ReceiptDate::fromString('2026-11-14'), Money::eur(534), [
+            ReceiptLine::product(self::lineId(1), LineText::fromString('LECHE'), LineQuantity::units(6), Money::eur(534)),
+        ]), new \DateTimeImmutable('2026-11-14 19:00:00'));
+        $receipt->startRereading();
+        $this->repository->save($receipt);
+
+        $reading = $this->load(1);
+        self::assertSame(ReceiptStatus::READING, $reading->status());
+        self::assertSame(ReadBy::OCR, $reading->readBy());
+        self::assertSame('2026-11-14', $reading->date()?->value());
+        self::assertSame(534, $reading->total()?->cents());
+        self::assertCount(1, $reading->lines());
+        self::assertFalse($reading->lastRereadFailed());
+
+        $reading->rereadFailed();
+        $this->repository->save($reading);
+
+        self::assertTrue($this->load(1)->lastRereadFailed());
+    }
+
+    #[Test]
     public function saving_rewrites_the_lines(): void
     {
         $this->repository->save(self::uploaded(1));
