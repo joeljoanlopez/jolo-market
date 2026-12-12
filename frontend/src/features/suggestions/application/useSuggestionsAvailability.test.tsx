@@ -19,9 +19,13 @@ describe('useSuggestionsAvailability', () => {
   it('is off while the session is not known yet and when GitHub is not configured', async () => {
     const result = availabilityFor(FakeAuthGateway.loggedInAs(maria));
 
-    expect(result.current).toEqual({ suggestions: false, voiceNotes: false });
+    expect(result.current).toEqual({ suggestions: false, voiceNotes: false, issueRewrite: false });
     await waitFor(() => {
-      expect(result.current).toEqual({ suggestions: false, voiceNotes: false });
+      expect(result.current).toEqual({
+        suggestions: false,
+        voiceNotes: false,
+        issueRewrite: false,
+      });
     });
   });
 
@@ -31,7 +35,7 @@ describe('useSuggestionsAvailability', () => {
     );
 
     await waitFor(() => {
-      expect(result.current).toEqual({ suggestions: true, voiceNotes: true });
+      expect(result.current).toEqual({ suggestions: true, voiceNotes: true, issueRewrite: false });
     });
   });
 
@@ -39,7 +43,17 @@ describe('useSuggestionsAvailability', () => {
     const result = availabilityFor(FakeAuthGateway.loggedInAs(withSuggestions(maria)));
 
     await waitFor(() => {
-      expect(result.current).toEqual({ suggestions: true, voiceNotes: false });
+      expect(result.current).toEqual({ suggestions: true, voiceNotes: false, issueRewrite: false });
+    });
+  });
+
+  it('has the issue rewrite when the session says so (PD-227)', async () => {
+    const result = availabilityFor(
+      FakeAuthGateway.loggedInAs(withSuggestions(maria, { issueRewrite: true })),
+    );
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ suggestions: true, voiceNotes: false, issueRewrite: true });
     });
   });
 });

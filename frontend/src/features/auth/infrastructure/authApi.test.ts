@@ -22,6 +22,7 @@ const mariaJson = {
   role: 'USER',
   suggestionsEnabled: false,
   voiceNotesEnabled: false,
+  issueRewriteEnabled: false,
 };
 
 function problem(status: number, title: string) {
@@ -50,6 +51,16 @@ describe('authApi', () => {
         suggestionsEnabled: true,
         voiceNotesEnabled: true,
       });
+    });
+
+    it('reads whether the issue rewrite can be retried (PD-227)', async () => {
+      server.use(
+        http.get(`${baseUrl}/api/auth/me`, () =>
+          HttpResponse.json({ ...mariaJson, suggestionsEnabled: true, issueRewriteEnabled: true }),
+        ),
+      );
+
+      await expect(api.getCurrentUser()).resolves.toMatchObject({ issueRewriteEnabled: true });
     });
 
     it('rejects a session without the suggestion flags', async () => {

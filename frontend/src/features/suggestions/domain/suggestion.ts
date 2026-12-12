@@ -6,6 +6,11 @@ export const suggestionTypes: readonly SuggestionType[] = ['feature', 'change', 
 /** The issue's state on GitHub; `unknown` when GitHub did not answer (PD-211). */
 export type IssueStatus = 'open' | 'closed' | 'unknown';
 
+/** Where the issue AI's rewrite stands (PD-225); a rewrite running too long already reads as failed. */
+export type RewriteStatus = 'rewriting' | 'rewritten' | 'failed';
+
+export const rewriteStatuses: readonly RewriteStatus[] = ['rewriting', 'rewritten', 'failed'];
+
 /** The admin filter (PD-212). */
 export type IssueState = 'open' | 'closed';
 
@@ -18,6 +23,7 @@ export interface MySuggestion {
   issueNumber: number;
   issueUrl: string;
   status: IssueStatus;
+  rewriteStatus: RewriteStatus;
 }
 
 /** A suggestion issue of the repository, opened from the app or by hand on GitHub (PD-212). */
@@ -30,6 +36,9 @@ export interface SuggestionIssue {
   issueUrl: string;
   /** The username of whoever sent it from the app; `null` for an issue opened on GitHub. */
   author: string | null;
+  /** The suggestion of an issue sent from the app; `null` for one opened on GitHub (PD-226). */
+  suggestionId: string | null;
+  rewriteStatus: RewriteStatus | null;
 }
 
 export interface SuggestionIssuePage {
@@ -64,6 +73,25 @@ export function appendTranscription(text: string, transcription: string): string
   }
   const joined = text.trim() === '' ? added : `${text.trimEnd()} ${added}`;
   return Array.from(joined).slice(0, MAX_SUGGESTION_LENGTH).join('');
+}
+
+/** "Reintentar" shows on an active suggestion whose rewrite failed (PD-226). */
+export function canRetryRewrite(status: IssueStatus, rewriteStatus: RewriteStatus | null): boolean {
+  return status === 'open' && rewriteStatus === 'failed';
+}
+
+/** How often a listing with a rewriting suggestion is read again (PD-232). */
+export const REWRITE_POLL_INTERVAL_MS = 30_000;
+
+/**
+ * The listings poll while a suggestion they show is rewriting, and only when the issue AI is
+ * configured, since its statuses are not shown otherwise (PD-227, PD-232).
+ */
+export function rewritePollInterval(
+  statuses: readonly (RewriteStatus | null)[],
+  issueRewrite: boolean,
+): number | false {
+  return issueRewrite && statuses.includes('rewriting') ? REWRITE_POLL_INTERVAL_MS : false;
 }
 
 /** "m:ss", for the recording timer. */

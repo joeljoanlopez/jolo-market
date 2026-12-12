@@ -34,7 +34,10 @@ services:
 
     App\Suggestions\Application\SuggestionUserDirectory: '@App\Suggestions\Infrastructure\Identity\IdentitySuggestionUserDirectory'
 
-    # The issue AI runs in the worker (PD-214).
+    # The issue AI runs in the worker (PD-214), which retries it (PD-224, PD-233).
+    App\Suggestions\Infrastructure\Messenger\SuggestionRewriteRetryStrategy:
+        arguments:
+            $firstDelaySeconds: '%env(int:ISSUE_AI_RETRY_DELAY_SECONDS)%'
     App\Suggestions\Application\SuggestionIssueQueue: '@App\Suggestions\Infrastructure\Messenger\MessengerSuggestionIssueQueue'
 
 when@test:
@@ -57,4 +60,7 @@ when@test:
             public: true
         test.suggestions.issue_queue:
             alias: App\Suggestions\Application\SuggestionIssueQueue
+            public: true
+        test.messenger.retry_strategy_locator:
+            alias: messenger.retry_strategy_locator
             public: true

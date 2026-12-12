@@ -46,6 +46,8 @@ final readonly class AdminSuggestionsController
                 'createdAt' => $issue->createdAt,
                 'issueUrl' => $issue->issueUrl,
                 'author' => $issue->author,
+                'suggestionId' => $issue->suggestionId,
+                'rewriteStatus' => $issue->rewriteStatus,
             ], $view->items),
             'hasMore' => $view->hasMore,
         ]);

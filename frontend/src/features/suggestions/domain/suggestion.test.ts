@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   appendTranscription,
+  canRetryRewrite,
   canSendSuggestion,
   formatRecordingTime,
   formatSuggestionDate,
+  REWRITE_POLL_INTERVAL_MS,
+  rewritePollInterval,
   MAX_SUGGESTION_LENGTH,
   suggestionLength,
 } from './suggestion';
@@ -61,5 +64,38 @@ describe('formatRecordingTime', () => {
 describe('formatSuggestionDate', () => {
   it('shows the day in Madrid', () => {
     expect(formatSuggestionDate(new Date('2026-12-11T23:30:00Z'))).toBe('12/12/2026');
+  });
+});
+
+describe('canRetryRewrite', () => {
+  it('is true for an active suggestion whose rewrite failed (PD-226)', () => {
+    expect(canRetryRewrite('open', 'failed')).toBe(true);
+  });
+
+  it('is false for a closed issue or one whose status GitHub did not say', () => {
+    expect(canRetryRewrite('closed', 'failed')).toBe(false);
+    expect(canRetryRewrite('unknown', 'failed')).toBe(false);
+  });
+
+  it('is false while rewriting, once rewritten and without a stored suggestion', () => {
+    expect(canRetryRewrite('open', 'rewriting')).toBe(false);
+    expect(canRetryRewrite('open', 'rewritten')).toBe(false);
+    expect(canRetryRewrite('open', null)).toBe(false);
+  });
+});
+
+describe('rewritePollInterval', () => {
+  it('reloads every 30 seconds while a suggestion is rewriting (PD-232)', () => {
+    expect(REWRITE_POLL_INTERVAL_MS).toBe(30_000);
+    expect(rewritePollInterval(['failed', 'rewriting'], true)).toBe(30_000);
+  });
+
+  it('does not reload when nothing is rewriting', () => {
+    expect(rewritePollInterval(['failed', 'rewritten', null], true)).toBe(false);
+    expect(rewritePollInterval([], true)).toBe(false);
+  });
+
+  it('does not reload without the issue AI, whose statuses are not shown (PD-227)', () => {
+    expect(rewritePollInterval(['rewriting'], false)).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Suggestions\Infrastructure\Persistence\Dbal;
 use App\Shared\Domain\ValueObject\UserId;
 use App\Suggestions\Domain\Model\Suggestion;
 use App\Suggestions\Domain\ValueObject\IssueReference;
+use App\Suggestions\Domain\ValueObject\RewriteStatus;
 use App\Suggestions\Domain\ValueObject\SuggestionId;
 use App\Suggestions\Domain\ValueObject\SuggestionText;
 use App\Suggestions\Domain\ValueObject\SuggestionType;
@@ -75,6 +76,36 @@ final class DbalSuggestionRepositoryTest extends KernelTestCase
 
         $found = $this->repository->find(SuggestionId::fromString(self::FIRST));
         self::assertSame(['[Bug]: Tildes', SuggestionType::Bug], [$found?->issue()->title(), $found?->type()]);
+    }
+
+    #[Test]
+    public function a_new_suggestion_is_stored_rewriting_since_it_was_sent(): void
+    {
+        $this->repository->save($this->suggestion(self::FIRST, self::MARIA, 112, null, '10:00:00.250000'));
+
+        $found = $this->repository->find(SuggestionId::fromString(self::FIRST));
+
+        self::assertNotNull($found);
+        self::assertSame(RewriteStatus::Rewriting, $found->storedRewriteStatus());
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 10:00:00.250000', new \DateTimeZone('UTC')), $found->rewriteStartedAt());
+    }
+
+    #[Test]
+    public function saving_again_stores_the_rewrite_status_and_when_it_was_retried(): void
+    {
+        $suggestion = $this->suggestion(self::FIRST, self::MARIA, 112, null);
+        $this->repository->save($suggestion);
+        $suggestion->rewriteFailed();
+        $this->repository->save($suggestion);
+        self::assertSame(RewriteStatus::Failed, $this->repository->find(SuggestionId::fromString(self::FIRST))?->storedRewriteStatus());
+
+        $suggestion->retryRewrite(new \DateTimeImmutable('2026-12-11 12:00:00', new \DateTimeZone('UTC')));
+        $this->repository->save($suggestion);
+
+        $found = $this->repository->find(SuggestionId::fromString(self::FIRST));
+        self::assertNotNull($found);
+        self::assertSame(RewriteStatus::Rewriting, $found->storedRewriteStatus());
+        self::assertEquals(new \DateTimeImmutable('2026-12-11 12:00:00', new \DateTimeZone('UTC')), $found->rewriteStartedAt());
     }
 
     #[Test]

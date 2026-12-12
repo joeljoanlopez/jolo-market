@@ -135,3 +135,49 @@ describe('administration navigation (PD-218)', () => {
     expect(screen.queryByRole('navigation', { name: nav.label })).not.toBeInTheDocument();
   });
 });
+
+describe('AdminSuggestionsPageContainer: Reintentar (PD-226)', () => {
+  const rewrite = es.suggestions.rewrite;
+
+  async function withFailedSuggestion(): Promise<FakeSuggestionsApi> {
+    const suggestions = new FakeSuggestionsApi();
+    await suggestions.submit('Sugerencia de maria desde la app', 'feature');
+    const [issue] = suggestions.issues;
+    if (issue !== undefined) {
+      issue.rewriteStatus = 'failed';
+    }
+    suggestions.openByHand('Abierta a mano');
+    return suggestions;
+  }
+
+  it('retries the failed suggestion of a user, and offers nothing on issues opened by hand', async () => {
+    const suggestions = await withFailedSuggestion();
+    renderAdminPage(suggestions, withSuggestions(admin, { issueRewrite: true }));
+    await listedTitles();
+
+    expect(screen.getAllByRole('button', { name: rewrite.retry })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: rewrite.retry }));
+
+    expect(await screen.findByText(rewrite.rewriting)).toBeInTheDocument();
+    expect(suggestions.retried).toEqual(['suggestion-1']);
+  });
+
+  it('keeps the button and says so when the retry fails (PD-230)', async () => {
+    const suggestions = await withFailedSuggestion();
+    suggestions.retryError = badGateway();
+    renderAdminPage(suggestions, withSuggestions(admin, { issueRewrite: true }));
+    await listedTitles();
+
+    await userEvent.click(screen.getByRole('button', { name: rewrite.retry }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(rewrite.failed);
+    expect(screen.getByRole('button', { name: rewrite.retry })).toBeInTheDocument();
+  });
+
+  it('shows no button without the issue AI (PD-227)', async () => {
+    renderAdminPage(await withFailedSuggestion());
+    await listedTitles();
+
+    expect(screen.queryByRole('button', { name: rewrite.retry })).not.toBeInTheDocument();
+  });
+});

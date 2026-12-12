@@ -48,9 +48,10 @@ abstract class SuggestionHandlersTestCase extends TestCase
         return (new SubmitSuggestionHandler($this->tracker, $this->suggestions, $this->queue, $this->ids, $this->clock))(new SubmitSuggestionCommand($author, $text, $type));
     }
 
-    protected function rewrite(string $suggestionId, IssueWriter $writer): void
+    protected function rewrite(string $suggestionId, IssueWriter $writer, bool $lastAttempt = false): void
     {
-        (new RewriteSuggestionIssueHandler($this->suggestions, $writer, $this->tracker))(new RewriteSuggestionIssueCommand($suggestionId));
+        $command = new RewriteSuggestionIssueCommand($suggestionId);
+        (new RewriteSuggestionIssueHandler($this->suggestions, $writer, $this->tracker))($lastAttempt ? $command->asLastAttempt() : $command);
     }
 
     protected function suggestion(string $id): Suggestion

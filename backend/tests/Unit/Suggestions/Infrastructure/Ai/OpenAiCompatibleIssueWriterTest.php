@@ -103,6 +103,13 @@ final class OpenAiCompatibleIssueWriterTest extends TestCase
     }
 
     #[Test]
+    public function it_is_configured_only_with_a_base_url(): void
+    {
+        self::assertTrue($this->writer()->isConfigured());
+        self::assertFalse((new OpenAiCompatibleIssueWriter(new MockHttpClient(), $this->logger, ' ', 'qwen3:8b', '', 120))->isConfigured());
+    }
+
+    #[Test]
     #[DataProvider('failures')]
     public function a_failure_writes_nothing_and_is_logged_without_the_text(MockResponse $response): void
     {

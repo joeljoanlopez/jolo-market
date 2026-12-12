@@ -19,7 +19,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Asks a model on an OpenAI-compatible server to write a suggestion's issue as structured JSON
  * (PD-206, PD-210): its type, a title and an answer per field of that type's template. One attempt
- * at temperature 0; a technical failure or JSON that breaks the schema gives null (PD-207). Nothing
+ * at temperature 0 (the worker retries, PD-224); a technical failure or JSON that breaks the schema gives null (PD-207). Nothing
  * logged names the suggestion's text.
  */
 final readonly class OpenAiCompatibleIssueWriter implements IssueWriter
@@ -43,9 +43,14 @@ final readonly class OpenAiCompatibleIssueWriter implements IssueWriter
     ) {
     }
 
+    public function isConfigured(): bool
+    {
+        return '' !== trim($this->baseUrl);
+    }
+
     public function write(SuggestionText $text, ?SuggestionType $chosenType): ?WrittenIssue
     {
-        if ('' === trim($this->baseUrl)) {
+        if (!$this->isConfigured()) {
             return null;
         }
         $types = null === $chosenType ? SuggestionType::cases() : [$chosenType];

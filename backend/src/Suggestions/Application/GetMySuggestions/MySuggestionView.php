@@ -9,8 +9,9 @@ final readonly class MySuggestionView
     public const string UNKNOWN_STATUS = 'unknown';
 
     /**
-     * @param string|null $type   feature, change, bug, or null for "Sin tipo"
-     * @param string      $status open, closed, or unknown when GitHub did not say
+     * @param string|null $type          feature, change, bug, or null for "Sin tipo"
+     * @param string      $status        open, closed, or unknown when GitHub did not say
+     * @param string      $rewriteStatus rewriting, rewritten or failed (PD-225)
      */
     public function __construct(
         public string $id,
@@ -20,6 +21,7 @@ final readonly class MySuggestionView
         public int $issueNumber,
         public string $issueUrl,
         public string $status,
+        public string $rewriteStatus,
     ) {
     }
 }

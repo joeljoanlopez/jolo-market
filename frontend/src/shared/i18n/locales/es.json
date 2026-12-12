@@ -747,6 +747,11 @@
       "open": "Activa",
       "closed": "Cerrada"
     },
+    "rewrite": {
+      "retry": "Reintentar",
+      "rewriting": "Reescribiendo…",
+      "failed": "No se ha podido reintentar. Inténtalo de nuevo."
+    },
     "mine": {
       "title": "Mis sugerencias",
       "loading": "Cargando tus sugerencias…",

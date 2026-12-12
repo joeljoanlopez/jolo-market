@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { initialsOf, isAdmin } from './currentUser';
 
-const flags = { suggestionsEnabled: false, voiceNotesEnabled: false };
+const flags = { suggestionsEnabled: false, voiceNotesEnabled: false, issueRewriteEnabled: false };
 
 describe('isAdmin', () => {
   it('is true for an ADMIN and false for a USER', () => {

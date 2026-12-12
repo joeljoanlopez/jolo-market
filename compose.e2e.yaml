@@ -15,6 +15,8 @@ x-e2e-environment: &e2e-environment
   ISSUE_AI_BASE_URL: http://fake-services:8080/v1
   ISSUE_AI_MODEL: e2e-fake-model
   ISSUE_AI_API_KEY: ""
+  # Seconds instead of minutes, so the retry journey reaches a failed rewrite quickly (PD-233).
+  ISSUE_AI_RETRY_DELAY_SECONDS: "1"
 
 services:
   php:

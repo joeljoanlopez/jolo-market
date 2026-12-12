@@ -2,7 +2,8 @@
 // reaches the network. It answers only what the Suggestions adapters call:
 //   GitHub (SUGGESTIONS_GITHUB_API_URL): open, edit and read an issue, and the issue search.
 //   Transcription AI (TRANSCRIPTION_AI_BASE_URL): POST /v1/audio/transcriptions.
-//   Issue AI (ISSUE_AI_BASE_URL): POST /v1/chat/completions, answering the JSON schema it is sent.
+//   Issue AI (ISSUE_AI_BASE_URL): POST /v1/chat/completions, answering the JSON schema it is sent;
+//   a suggestion with the marker #falla-la-ia fails its first 4 calls (E27).
 // Issues live in memory, so they last as long as the container. No dependencies: plain Node.
 import { createServer } from "node:http";
 
@@ -95,6 +96,26 @@ function search(url) {
     };
 }
 
+/**
+ * A suggestion whose text has this marker makes the issue AI fail its first FAILURES_BEFORE_ANSWER
+ * calls, so the worker's first try and its 3 retries fail and the suggestion can be retried by
+ * hand, which then gets an answer (E27, PD-224, PD-226).
+ */
+const FAILING_MARKER = "#falla-la-ia";
+const FAILURES_BEFORE_ANSWER = 4;
+const failures = new Map();
+
+/** True while a request with the failing marker still has to fail. */
+function failsThisTime(requestBody) {
+    const prompt = JSON.stringify(requestBody?.messages ?? []);
+    if (!prompt.includes(FAILING_MARKER)) {
+        return false;
+    }
+    const failed = failures.get(prompt) ?? 0;
+    failures.set(prompt, failed + 1);
+    return failed < FAILURES_BEFORE_ANSWER;
+}
+
 /** Fills the schema the issue AI is sent: its first type, a fixed title, empty answers. */
 function issueAnswer(requestBody) {
     const schema =
@@ -170,7 +191,11 @@ const server = createServer(async (request, response) => {
             });
         }
         if (method === "POST" && url.pathname === "/v1/chat/completions") {
-            return send(response, 200, issueAnswer(await readJson(request)));
+            const body = await readJson(request);
+            if (failsThisTime(body)) {
+                return send(response, 500, { error: { message: "Fake issue AI failure" } });
+            }
+            return send(response, 200, issueAnswer(body));
         }
         return send(response, 404, { message: "Not Found" });
     } catch (error) {

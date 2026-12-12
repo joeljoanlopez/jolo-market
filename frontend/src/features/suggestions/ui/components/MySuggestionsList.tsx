@@ -5,15 +5,28 @@ import { Card } from '@/shared/ui/atoms/Card/Card';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import type { MySuggestion } from '../../domain/suggestion';
-import { IssueStatusBadge, SuggestionMeta } from './SuggestionDetails';
+import { IssueStatusBadge, RewriteAction, SuggestionMeta } from './SuggestionDetails';
 
 interface MySuggestionsListProps {
   /** Newest first. */
   suggestions: MySuggestion[];
+  /** The issue AI is configured: the rewrite status and "Reintentar" show (PD-227). */
+  issueRewrite: boolean;
+  /** The suggestions whose retry is being sent. */
+  retrying: readonly string[];
+  onRetry: (suggestionId: string) => void;
 }
 
-/** "Mis sugerencias": each one with its title, type, date, status and issue link (PD-211). */
-export function MySuggestionsList({ suggestions }: MySuggestionsListProps) {
+/**
+ * "Mis sugerencias": each one with its title, type, date, status and issue link (PD-211), and its
+ * rewrite with "Reintentar" (PD-226).
+ */
+export function MySuggestionsList({
+  suggestions,
+  issueRewrite,
+  retrying,
+  onRetry,
+}: MySuggestionsListProps) {
   const { t } = useTranslation();
   const titleId = useId();
 
@@ -49,7 +62,19 @@ export function MySuggestionsList({ suggestions }: MySuggestionsListProps) {
                 </a>
                 <SuggestionMeta type={suggestion.type} createdAt={suggestion.createdAt} />
               </div>
-              <IssueStatusBadge status={suggestion.status} />
+              <div className="flex flex-col items-end gap-2">
+                <IssueStatusBadge status={suggestion.status} />
+                {issueRewrite ? (
+                  <RewriteAction
+                    status={suggestion.status}
+                    rewriteStatus={suggestion.rewriteStatus}
+                    retrying={retrying.includes(suggestion.id)}
+                    onRetry={() => {
+                      onRetry(suggestion.id);
+                    }}
+                  />
+                ) : null}
+              </div>
             </Card>
           ))}
         </ul>

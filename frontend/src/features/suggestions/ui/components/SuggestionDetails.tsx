@@ -1,11 +1,14 @@
 import { cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
 
 import {
+  canRetryRewrite,
   formatSuggestionDate,
   type IssueStatus,
+  type RewriteStatus,
   type SuggestionType,
 } from '../../domain/suggestion';
 
@@ -42,5 +45,36 @@ export function SuggestionMeta({
       {' · '}
       {formatSuggestionDate(createdAt)}
     </Text>
+  );
+}
+
+interface RewriteActionProps {
+  status: IssueStatus;
+  rewriteStatus: RewriteStatus | null;
+  /** The retry is being sent: it already shows as rewriting. */
+  retrying: boolean;
+  onRetry: () => void;
+}
+
+/**
+ * "Reescribiendo…" while the issue AI works on it, or "Reintentar" on an active suggestion whose
+ * rewrite failed (PD-225, PD-226). Shown only when the issue AI is configured (PD-227).
+ */
+export function RewriteAction({ status, rewriteStatus, retrying, onRetry }: RewriteActionProps) {
+  const { t } = useTranslation();
+  if (retrying || rewriteStatus === 'rewriting') {
+    return (
+      <Text as="span" size="sm" tone="muted">
+        {t('suggestions.rewrite.rewriting')}
+      </Text>
+    );
+  }
+  if (!canRetryRewrite(status, rewriteStatus)) {
+    return null;
+  }
+  return (
+    <Button variant="secondary" size="sm" onClick={onRetry}>
+      {t('suggestions.rewrite.retry')}
+    </Button>
   );
 }

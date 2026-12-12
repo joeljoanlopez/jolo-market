@@ -16,6 +16,7 @@ final class AdminSuggestionsApiTest extends SuggestionsApiTestCase
         $this->start();
         $this->tracker->addIssue(7, '[Bug]: Falla el login', ['bug'], IssueState::Open, '2026-11-01 09:00:00');
         $this->send('POST', '/api/suggestions', ['text' => 'Quiero ver las ofertas de la semana', 'type' => 'feature']);
+        $id = $this->json()['id'] ?? null;
         $this->actAs('admin');
 
         $this->send('GET', '/api/admin/suggestions');
@@ -23,8 +24,8 @@ final class AdminSuggestionsApiTest extends SuggestionsApiTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([
             'items' => [
-                ['number' => 100, 'title' => 'Quiero ver las ofertas de la semana', 'type' => 'feature', 'status' => 'open', 'createdAt' => '2026-12-11T10:00:00+00:00', 'issueUrl' => InMemoryIssueTracker::URL.'100', 'author' => 'maria'],
-                ['number' => 7, 'title' => '[Bug]: Falla el login', 'type' => 'bug', 'status' => 'open', 'createdAt' => '2026-11-01T09:00:00+00:00', 'issueUrl' => InMemoryIssueTracker::URL.'7', 'author' => null],
+                ['number' => 100, 'title' => 'Quiero ver las ofertas de la semana', 'type' => 'feature', 'status' => 'open', 'createdAt' => '2026-12-11T10:00:00+00:00', 'issueUrl' => InMemoryIssueTracker::URL.'100', 'author' => 'maria', 'suggestionId' => $id, 'rewriteStatus' => 'rewriting'],
+                ['number' => 7, 'title' => '[Bug]: Falla el login', 'type' => 'bug', 'status' => 'open', 'createdAt' => '2026-11-01T09:00:00+00:00', 'issueUrl' => InMemoryIssueTracker::URL.'7', 'author' => null, 'suggestionId' => null, 'rewriteStatus' => null],
             ],
             'hasMore' => false,
         ], $this->json());
