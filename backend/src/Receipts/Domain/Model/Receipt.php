@@ -278,6 +278,21 @@ final class Receipt
     }
 
     /**
+     * The worker could not be asked to read it again, so it is the draft it was (PD-236), with the notice of a
+     * failed re-read as it had it.
+     */
+    public function rereadNotQueued(bool $lastRereadFailed): void
+    {
+        if (ReceiptStatus::READING !== $this->status) {
+            throw ReceiptAlreadyRead::withId($this->id->value());
+        }
+
+        $this->status = ReceiptStatus::DRAFT;
+        $this->lastRereadFailed = $lastRereadFailed;
+        $this->changed();
+    }
+
+    /**
      * Whether the last re-read read nothing and the previous draft was kept (PD-238).
      */
     public function lastRereadFailed(): bool

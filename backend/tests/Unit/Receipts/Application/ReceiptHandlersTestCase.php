@@ -114,9 +114,22 @@ abstract class ReceiptHandlersTestCase extends TestCase
     protected function draft(string $actor = self::MARIA, string $supermarket = 'mercadona', ?string $listId = self::LIST): string
     {
         $receiptId = $this->upload($actor, $supermarket, listId: $listId);
-        (new ReadReceiptHandler($this->receipts, $this->photos, $this->reader, $this->lineLinker(), $this->ids, $this->clock))(new ReadReceiptCommand($receiptId));
+        $this->readByWorker($receiptId);
 
         return $receiptId;
+    }
+
+    /**
+     * The worker reads the receipt with what $this->reader answers.
+     */
+    protected function readByWorker(string $receiptId): void
+    {
+        $this->readHandler()(new ReadReceiptCommand($receiptId));
+    }
+
+    protected function readHandler(): ReadReceiptHandler
+    {
+        return new ReadReceiptHandler($this->receipts, $this->photos, $this->reader, $this->lineLinker(), $this->ids, $this->clock);
     }
 
     protected function updater(): ReceiptUpdater

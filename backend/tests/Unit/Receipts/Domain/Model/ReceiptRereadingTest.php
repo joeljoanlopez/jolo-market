@@ -101,6 +101,20 @@ final class ReceiptRereadingTest extends ReceiptTestCase
     }
 
     #[Test]
+    public function a_reread_that_was_not_queued_is_the_draft_it_was(): void
+    {
+        $receipt = self::failedReread();
+        $receipt->startRereading();
+
+        $receipt->rereadNotQueued(true);
+
+        self::assertSame(ReceiptStatus::DRAFT, $receipt->status());
+        self::assertSame(ReadBy::OCR, $receipt->readBy());
+        self::assertCount(1, $receipt->lines());
+        self::assertTrue($receipt->lastRereadFailed());
+    }
+
+    #[Test]
     public function a_new_draft_has_no_failed_reread(): void
     {
         self::assertFalse(self::readDraft()->lastRereadFailed());

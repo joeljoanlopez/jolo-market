@@ -16,6 +16,7 @@ use App\Receipts\Domain\ValueObject\ReadBy;
 use App\Receipts\Domain\ValueObject\ReceiptId;
 use App\Receipts\Domain\ValueObject\ReceiptStatus;
 use App\Receipts\Domain\ValueObject\SupermarketId;
+use App\Shared\Domain\ValueObject\UserId;
 use PHPUnit\Framework\Attributes\Test;
 
 final class ReadReceiptHandlerTest extends ReceiptHandlersTestCase
@@ -175,6 +176,141 @@ final class ReadReceiptHandlerTest extends ReceiptHandlersTestCase
 
         self::assertSame(ReadBy::NONE, $this->receipt($receiptId)->readBy());
         self::assertCount(1, $this->reader->reads());
+    }
+
+    // Re-reading (E28.4, PD-237, PD-242)
+
+    #[Test]
+    public function a_reread_that_reads_nothing_keeps_the_previous_draft_and_tells_it(): void
+    {
+        $receiptId = $this->upload();
+        $this->reader->willRead(new ReadReceiptData(ReadBy::OCR, '2026-11-13', 534, [new ReadLineData('product', 'LECHE ENT.', 'units', 6, 534)]));
+        $this->read($receiptId);
+        $before = $this->receipt($receiptId);
+        $this->startRereading($receiptId);
+        $this->reader->willRead(null);
+
+        $this->read($receiptId);
+
+        $receipt = $this->receipt($receiptId);
+        self::assertSame(ReceiptStatus::DRAFT, $receipt->status());
+        self::assertSame(ReadBy::OCR, $receipt->readBy());
+        self::assertSame('2026-11-13', $receipt->date()?->value());
+        self::assertSame(534, $receipt->total()?->cents());
+        self::assertEquals($before->lines(), $receipt->lines());
+        self::assertSame(self::MILK, $receipt->lines()[0]->suggestedProductId()?->value());
+        self::assertTrue($receipt->lastRereadFailed());
+    }
+
+    #[Test]
+    public function a_reread_of_an_empty_draft_that_reads_nothing_is_told_too(): void
+    {
+        $receiptId = $this->upload();
+        $this->read($receiptId);
+        $this->startRereading($receiptId);
+
+        $this->read($receiptId);
+
+        $receipt = $this->receipt($receiptId);
+        self::assertSame(ReadBy::NONE, $receipt->readBy());
+        self::assertTrue($receipt->lastRereadFailed());
+    }
+
+    #[Test]
+    public function a_first_reading_that_reads_nothing_is_not_told_as_a_failed_reread(): void
+    {
+        $receiptId = $this->upload();
+
+        $this->read($receiptId);
+
+        self::assertFalse($this->receipt($receiptId)->lastRereadFailed());
+    }
+
+    #[Test]
+    public function a_reread_that_reads_replaces_the_draft_and_links_or_suggests_the_new_lines(): void
+    {
+        $this->memory->remember(SupermarketId::fromString('mercadona'), LineText::fromString('PAN MOLDE'), ProductId::fromString(self::BREAD));
+        $receiptId = $this->upload();
+        $this->reader->willRead(new ReadReceiptData(ReadBy::OCR, '2026-11-13', null, [new ReadLineData('product', 'DETERGENTE', 'units', 1, 399)]));
+        $this->read($receiptId);
+        $this->startRereading($receiptId);
+        $this->reader->willRead(new ReadReceiptData(ReadBy::AI, '2026-11-14', 669, [
+            new ReadLineData('product', 'PAN MOLDE', 'units', 1, 135),
+            new ReadLineData('product', 'LECHE ENT.', 'units', 6, 534),
+        ]));
+
+        $this->read($receiptId);
+
+        $receipt = $this->receipt($receiptId);
+        self::assertSame(ReceiptStatus::DRAFT, $receipt->status());
+        self::assertSame(ReadBy::AI, $receipt->readBy());
+        self::assertSame('2026-11-14', $receipt->date()?->value());
+        self::assertSame(669, $receipt->total()?->cents());
+        [$bread, $milk] = $receipt->lines();
+        self::assertCount(2, $receipt->lines());
+        self::assertSame(self::BREAD, $bread->linkedProductId()?->value());
+        self::assertSame(self::MILK, $milk->suggestedProductId()?->value());
+        self::assertFalse($receipt->lastRereadFailed());
+    }
+
+    #[Test]
+    public function a_receipt_deleted_while_it_is_reread_is_skipped(): void
+    {
+        $receiptId = $this->upload();
+        $this->read($receiptId);
+        $this->startRereading($receiptId);
+        $this->receipts->beforeNextSave(static fn ($receipts) => $receipts->remove(ReceiptId::fromString($receiptId)));
+
+        $this->read($receiptId);
+
+        self::assertSame(0, $this->receipts->count());
+    }
+
+    #[Test]
+    public function a_reading_is_applied_again_when_the_receipt_changed_meanwhile(): void
+    {
+        $receiptId = $this->upload();
+        $this->reader->willRead(new ReadReceiptData(ReadBy::OCR, '2026-11-14', 534, [new ReadLineData('product', 'LECHE ENT.', 'units', 6, 534)]));
+        $this->receipts->beforeNextSave(function () use ($receiptId): void {
+            $this->join(self::PEDRO, $receiptId);
+        });
+
+        $this->read($receiptId);
+
+        $receipt = $this->receipt($receiptId);
+        self::assertSame(ReceiptStatus::DRAFT, $receipt->status());
+        self::assertSame(534, $receipt->total()?->cents());
+        self::assertSame(self::MILK, $receipt->lines()[0]->suggestedProductId()?->value());
+        self::assertTrue($receipt->isFollowedBy(UserId::fromString(self::PEDRO)));
+        self::assertCount(1, $this->reader->reads());
+    }
+
+    #[Test]
+    public function a_failed_reread_is_applied_again_when_the_receipt_changed_meanwhile(): void
+    {
+        $receiptId = $this->upload();
+        $this->reader->willRead(new ReadReceiptData(ReadBy::OCR, '2026-11-14', 534, []));
+        $this->read($receiptId);
+        $this->startRereading($receiptId);
+        $this->reader->willRead(null);
+        $this->receipts->beforeNextSave(function () use ($receiptId): void {
+            $this->join(self::PEDRO, $receiptId);
+        });
+
+        $this->read($receiptId);
+
+        $receipt = $this->receipt($receiptId);
+        self::assertSame(ReceiptStatus::DRAFT, $receipt->status());
+        self::assertSame(534, $receipt->total()?->cents());
+        self::assertTrue($receipt->lastRereadFailed());
+        self::assertCount(2, $this->reader->reads());
+    }
+
+    private function startRereading(string $receiptId): void
+    {
+        $receipt = $this->receipt($receiptId);
+        $receipt->startRereading();
+        $this->receipts->save($receipt);
     }
 
     private function read(string $receiptId): void
