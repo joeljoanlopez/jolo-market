@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { Button } from '@/shared/ui/atoms/Button/Button';
 import { Text } from '@/shared/ui/atoms/Text/Text';
@@ -20,6 +20,8 @@ interface SharingActionsProps {
   pending: boolean;
   /** When it cannot be duplicated right now, such as a receipt still being read (PD-186). */
   duplicateDisabled?: boolean;
+  /** Another action shown right after "Duplicar", such as reading a receipt again (PD-239). */
+  afterDuplicate?: ReactNode;
   onDuplicate: () => void;
   onDelete: () => void;
   onLeave: () => void;
@@ -36,6 +38,7 @@ export function SharingActions({
   canLeave,
   pending,
   duplicateDisabled = false,
+  afterDuplicate = null,
   onDuplicate,
   onDelete,
   onLeave,
@@ -76,6 +79,7 @@ export function SharingActions({
       <Button variant="secondary" disabled={pending || duplicateDisabled} onClick={onDuplicate}>
         {copy.duplicate}
       </Button>
+      {afterDuplicate}
       {canLeave ? (
         <Button variant="secondary" disabled={pending} onClick={onLeave}>
           {copy.leave}

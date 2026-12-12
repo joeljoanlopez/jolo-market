@@ -549,8 +549,14 @@
         "removeRecipient": "No se ha podido quitar a esa persona. Inténtalo de nuevo.",
         "delete": "No se ha podido borrar el ticket. Inténtalo de nuevo.",
         "leave": "No se ha podido dejar de seguir el ticket. Inténtalo de nuevo.",
-        "duplicate": "No se ha podido duplicar el ticket. Inténtalo de nuevo."
+        "duplicate": "No se ha podido duplicar el ticket. Inténtalo de nuevo.",
+        "reread": "No se ha podido volver a leer el ticket. Inténtalo de nuevo."
       }
+    },
+    "reread": {
+      "action": "Volver a leer",
+      "confirmText": "¿Volver a leer el ticket? La fecha, el total y las líneas se sustituirán por lo que se lea de la foto.",
+      "failed": "No se ha podido leer el ticket de nuevo. Se ha mantenido el borrador anterior."
     },
     "join": {
       "joining": "Abriendo el ticket…",

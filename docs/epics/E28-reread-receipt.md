@@ -46,9 +46,10 @@ Out of scope: re-reading a confirmed receipt, re-reading without the receipt AI,
 
 ### Frontend (UI)
 
-- [ ] E28.11 On `/receipts/:id`, show "Volver a leer" in the side panel actions next to "Duplicar" (and so in the "⋯" sheet on a phone, PD-219, PD-220) only on a draft and only when `receiptAiEnabled` (PD-239). Pressing it asks for confirmation; accepting calls the re-read and the page shows "Leyendo…" and refreshes every 5 s until the reading ends (PD-237). When the call fails, the page shows the error of PD-236 and the draft stays.
-- [ ] E28.12 On `/receipts/:id`, show the notice of PD-238 while `lastRereadFailed` is true.
-- [ ] E28.13 Add the new copy to `frontend/src/shared/i18n/locales/es.json` (PD-8): "Volver a leer", its confirmation (PD-239), the notice (PD-238) and the error (PD-236).
+- [x] E28.11 On `/receipts/:id`, show "Volver a leer" in the side panel actions next to "Duplicar" (and so in the "⋯" sheet on a phone, PD-219, PD-220) only on a draft and only when `receiptAiEnabled` (PD-239). Pressing it asks for confirmation; accepting calls the re-read and the page shows "Leyendo…" and refreshes every 5 s until the reading ends (PD-237). When the call fails, the page shows the error of PD-236 and the draft stays.
+  - Note: on a phone the "⋯" sheet closes once the re-read has started, so "Leyendo…" is in view (the sheet stays open when the call fails, with the error). The confirmation reuses "Volver a leer" and "Cancelar" as its buttons.
+- [x] E28.12 On `/receipts/:id`, show the notice of PD-238 while `lastRereadFailed` is true.
+- [x] E28.13 Add the new copy to `frontend/src/shared/i18n/locales/es.json` (PD-8): "Volver a leer", its confirmation (PD-239), the notice (PD-238) and the error (PD-236).
 
 ### End to end
 
