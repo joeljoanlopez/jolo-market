@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Receipts\Application\ReadReceipt;
 
 use App\Receipts\Application\LineLinker;
+use App\Receipts\Application\ReceiptUpdater;
 use App\Receipts\Domain\Model\ReadResult;
 use App\Receipts\Domain\Model\Receipt;
 use App\Receipts\Domain\Model\ReceiptLine;
@@ -27,7 +28,8 @@ use App\Shared\Domain\ValueObject\Money;
 /**
  * Run by the worker (PD-65): reads the photo and turns the receipt into a draft with what was
  * read, then links the lines the memory knows and suggests a product for the others (PD-67).
- * When reading fails the draft is empty. A receipt deleted meanwhile is skipped (PD-129).
+ * When reading fails the draft is empty, or, on a re-read, the previous draft stays (PD-237). A receipt deleted
+ * meanwhile is skipped (PD-129); one changed otherwise gets the same reading on a fresh copy (PD-242).
  */
 final readonly class ReadReceiptHandler
 {
@@ -43,20 +45,50 @@ final readonly class ReadReceiptHandler
 
     public function __invoke(ReadReceiptCommand $command): void
     {
-        $receipt = $this->receipts->findById(ReceiptId::fromString($command->receiptId));
+        $id = ReceiptId::fromString($command->receiptId);
+        $receipt = $this->receipts->findById($id);
         if (null === $receipt || ReceiptStatus::READING !== $receipt->status()) {
             return;
         }
+        $result = $this->resultFor($receipt);
 
-        $receipt->completeReading($this->resultFor($receipt), $this->clock->now());
-        foreach ($receipt->lines() as $line) {
-            $this->linker->apply($receipt, $line->id());
+        for ($attempt = 1;; ++$attempt) {
+            $this->apply($receipt, $result);
+            try {
+                $this->receipts->save($receipt);
+
+                return;
+            } catch (ReceiptChangedConcurrently $changed) {
+                // PD-242: somebody joined, linked a list or regenerated the link meanwhile; the same reading
+                // goes on a fresh copy, unless it was deleted (PD-129).
+                $receipt = $this->receipts->findById($id);
+                if (null === $receipt || ReceiptStatus::READING !== $receipt->status()) {
+                    return;
+                }
+                if ($attempt >= ReceiptUpdater::MAX_ATTEMPTS) {
+                    throw $changed;
+                }
+            }
+        }
+    }
+
+    /**
+     * A receipt read before is being re-read (it keeps what it had while reading): when nothing is read, its
+     * previous draft stays (PD-237). A first reading that reads nothing is an empty draft (PD-65).
+     */
+    private function apply(Receipt $receipt, ReadResult $result): void
+    {
+        if (ReadBy::NONE === $result->readBy && null !== $receipt->readBy()) {
+            $receipt->rereadFailed();
+
+            return;
         }
 
-        try {
-            $this->receipts->save($receipt);
-        } catch (ReceiptChangedConcurrently) {
-            // Only deleting changes a receipt that is being read, so there is nothing left to save.
+        // Fresh lines on every attempt: the linker changes them.
+        $lines = array_map(static fn (ReceiptLine $line): ReceiptLine => clone $line, $result->lines);
+        $receipt->completeReading(ReadBy::NONE === $result->readBy ? $result : ReadResult::read($result->readBy, $result->date, $result->total, $lines), $this->clock->now());
+        foreach ($receipt->lines() as $line) {
+            $this->linker->apply($receipt, $line->id());
         }
     }
 

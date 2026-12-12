@@ -27,6 +27,7 @@ services:
     App\Receipts\Application\ReceiptSupermarkets: '@App\Receipts\Infrastructure\Catalog\CatalogReceiptSupermarkets'
     App\Receipts\Application\ReceiptUserDirectory: '@App\Receipts\Infrastructure\Identity\IdentityReceiptUserDirectory'
     App\Receipts\Application\ReceiptReadingQueue: '@App\Receipts\Infrastructure\Messenger\MessengerReceiptReadingQueue'
+    App\Receipts\Application\ReceiptAiAvailability: '@App\Receipts\Infrastructure\Reading\Ai\ConfiguredReceiptAiAvailability'
     # The AI first, the OCR of the receipt's chain as fallback (PD-112, PD-153).
     App\Receipts\Application\ReadReceipt\ReceiptReader: '@App\Receipts\Infrastructure\Reading\AiThenOcrReceiptReader'
     App\Receipts\Infrastructure\Reading\AiThenOcrReceiptReader:

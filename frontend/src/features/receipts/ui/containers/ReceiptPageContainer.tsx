@@ -16,6 +16,7 @@ import { useIsDesktop } from '@/shared/ui/viewport/useIsDesktop';
 
 import { useReceiptsApi } from '../../application/receiptsApiContext';
 import { useReceipt } from '../../application/useReceipt';
+import { useReceiptAiEnabled } from '../../application/useReceiptAiEnabled';
 import { useReceiptEditing, type ReceiptEditing } from '../../application/useReceiptEditing';
 import { useReceiptLinks } from '../../application/useReceiptLinks';
 import { useReceiptManagement } from '../../application/useReceiptManagement';
@@ -32,6 +33,7 @@ import { ProductPicker, type PickerResults } from '../components/ProductPicker';
 import { ReceiptFieldsForm } from '../components/ReceiptFieldsForm';
 import { ReceiptLineRow } from '../components/ReceiptLineRow';
 import { ReceiptNotFound } from '../components/ReceiptNotFound';
+import { RereadAction } from '../components/RereadAction';
 import { useUserLists } from './useUserLists';
 
 /** `/receipts/:receiptId`: the review of a receipt (PD-65 to PD-67) and its sharing (PD-182 to PD-186). */
@@ -109,6 +111,7 @@ function ReceiptReview({ receipt }: { receipt: Receipt }) {
             alt={t('receipts.review.photo')}
             className="max-h-screen w-full max-w-md rounded-lg border border-border object-contain"
           />
+          {receipt.lastRereadFailed ? <Alert>{t('receipts.reread.failed')}</Alert> : null}
           {receipt.status === 'reading' ? (
             <div role="status">
               <Text tone="muted">{t('receipts.review.reading')}</Text>
@@ -132,9 +135,9 @@ function ReceiptReview({ receipt }: { receipt: Receipt }) {
 
 /**
  * The side panel, sharing and actions: the link, recipients and lists for the owner; duplicate,
- * leave or delete. On the right from `md` up and in the "⋯" sheet below it (PD-219); its state
- * lives with the page, so closing the sheet keeps it. `leave` closes the sheet before an action
- * opens another page (PD-220).
+ * read again, leave or delete. On the right from `md` up and in the "⋯" sheet below it (PD-219);
+ * its state lives with the page, so closing the sheet keeps it. `leave` closes the sheet before an
+ * action opens another page (PD-220), and once a re-read starts, so "Leyendo…" shows (PD-237).
  */
 function useReceiptPanel(
   receipt: Receipt,
@@ -146,6 +149,8 @@ function useReceiptPanel(
   const links = useReceiptLinks(receipt.id);
   const userLists = useUserLists();
   const shareLink = useShareLink(receipt);
+  // Only a draft is read again, and only with the receipt AI (PD-234, PD-236, PD-239).
+  const canReread = useReceiptAiEnabled() && receipt.status === 'draft';
   const goToReceipts = () => {
     void navigate(receiptsPath(listId));
   };
@@ -212,6 +217,21 @@ function useReceiptPanel(
         pending={management.pending}
         // A receipt still being read has nothing to copy yet (PD-186).
         duplicateDisabled={receipt.status === 'reading'}
+        afterDuplicate={
+          canReread ? (
+            <RereadAction
+              pending={management.pending}
+              onReread={() => {
+                management.reread(leave);
+              }}
+              copy={{
+                action: t('receipts.reread.action'),
+                confirmText: t('receipts.reread.confirmText'),
+                cancel: t('receipts.actions.cancel'),
+              }}
+            />
+          ) : null
+        }
         onDuplicate={() => {
           management.duplicate((copyId) => {
             leave();

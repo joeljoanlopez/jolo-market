@@ -9,6 +9,7 @@ use App\Identity\Application\Login\FindSessionUserQuery;
 use App\Identity\Application\Login\SessionUser;
 use App\Identity\Infrastructure\Security\ProgrammaticLoginAuthenticator;
 use App\Identity\Infrastructure\Security\SecurityUser;
+use App\Receipts\Application\Availability\GetReceiptsAvailabilityHandler;
 use App\Suggestions\Application\Availability\GetSuggestionsAvailabilityHandler;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,8 +19,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  */
 final readonly class SessionLogin
 {
-    public function __construct(private Security $security, private GetSuggestionsAvailabilityHandler $suggestionsAvailability)
-    {
+    public function __construct(
+        private Security $security,
+        private GetSuggestionsAvailabilityHandler $suggestionsAvailability,
+        private GetReceiptsAvailabilityHandler $receiptsAvailability,
+    ) {
     }
 
     public function logIn(SessionUser $user): JsonResponse
@@ -40,7 +44,8 @@ final readonly class SessionLogin
     }
 
     /**
-     * The session the SPA reads, with what it may show: suggestions, voice notes and the issue rewrite (PD-205, PD-207, PD-227).
+     * The session the SPA reads, with what it may show: suggestions, voice notes and the issue rewrite (PD-205, PD-207,
+     * PD-227), and the re-read of a receipt (PD-236).
      */
     public function currentUserResponse(string $id, string $username, string $role): JsonResponse
     {
@@ -53,6 +58,7 @@ final readonly class SessionLogin
             'suggestionsEnabled' => $suggestions->suggestionsEnabled,
             'voiceNotesEnabled' => $suggestions->voiceNotesEnabled,
             'issueRewriteEnabled' => $suggestions->issueRewriteEnabled,
+            'receiptAiEnabled' => ($this->receiptsAvailability)()->receiptAiEnabled,
         ]);
     }
 }

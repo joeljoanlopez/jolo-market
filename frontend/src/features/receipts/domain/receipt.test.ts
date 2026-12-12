@@ -37,6 +37,7 @@ function receipt(differenceCents: number | null): Receipt {
     shareToken: null,
     recipients: [],
     linkedLists: [],
+    lastRereadFailed: false,
   };
 }
 

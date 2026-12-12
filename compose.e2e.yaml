@@ -1,11 +1,14 @@
 # Override for the end-to-end stack (README → End-to-end tests), used locally and in CI.
-# - The receipt journey must read with the OCR, never with the AI a developer may have set in
-#   backend/.env.local (PD-113, E10.37).
-# - Suggestions talk to fake-services, a fake GitHub, transcription AI and issue AI with canned
+# - Receipts talk to the fake receipt AI of fake-services, never to the AI a developer may have set in
+#   backend/.env.local (PD-113). It fails every Mercadona reading, so the receipt journey of E10.37 reads with the
+#   OCR, and fails only the first reading of each other photo, so a re-read gets its canned reading (PD-240, PD-241).
+# - Suggestions talk to fake-services too, a fake GitHub, transcription AI and issue AI with canned
 #   answers, so no journey reaches the network (PD-213).
 # An environment variable that is set, even empty, wins over the .env files.
 x-e2e-environment: &e2e-environment
-  RECEIPT_AI_BASE_URL: ""
+  RECEIPT_AI_BASE_URL: http://fake-services:8080/v1
+  RECEIPT_AI_MODEL: e2e-fake-model
+  RECEIPT_AI_API_KEY: ""
   SUGGESTIONS_GITHUB_TOKEN: e2e-fake-token
   SUGGESTIONS_GITHUB_REPOSITORY: e2e/jolo-market
   SUGGESTIONS_GITHUB_API_URL: http://fake-services:8080

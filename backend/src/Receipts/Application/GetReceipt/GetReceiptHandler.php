@@ -73,6 +73,7 @@ final readonly class GetReceiptHandler
             $isOwner ? $receipt->shareToken()->value() : null,
             $isOwner ? array_map(static fn (Recipient $recipient): ReceiptUserView => ReceiptViews::user($recipient->userId, $usernames), $receipt->recipients()) : [],
             $isOwner ? $this->access->listsThrough($receipt, $actor) : [],
+            $receipt->lastRereadFailed(),
         );
     }
 

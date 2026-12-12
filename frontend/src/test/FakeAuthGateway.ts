@@ -10,23 +10,24 @@ import {
 } from '@/shared/http/errors';
 
 /** Suggestions are not configured unless a test turns them on (PD-205). */
-const withoutSuggestions = {
+const withoutOptionalServices = {
   suggestionsEnabled: false,
   voiceNotesEnabled: false,
   issueRewriteEnabled: false,
+  receiptAiEnabled: false,
 } as const;
 
 export const maria: CurrentUser = {
   id: 'user-maria',
   username: 'maria',
   role: 'USER',
-  ...withoutSuggestions,
+  ...withoutOptionalServices,
 };
 export const admin: CurrentUser = {
   id: 'user-admin',
   username: 'admin',
   role: 'ADMIN',
-  ...withoutSuggestions,
+  ...withoutOptionalServices,
 };
 
 /**
@@ -56,7 +57,7 @@ export const pedro: CurrentUser = {
   id: 'user-pedro',
   username: 'pedro',
   role: 'USER',
-  ...withoutSuggestions,
+  ...withoutOptionalServices,
 };
 
 /**
@@ -185,7 +186,7 @@ export class FakeAuthGateway implements AuthGateway {
     this.setupRequired = false;
     const token = `activation-token-of-${username}-0123456789abcdef`;
     this.activations.set(token, {
-      user: { id: `user-${username}`, username, role: 'ADMIN', ...withoutSuggestions },
+      user: { id: `user-${username}`, username, role: 'ADMIN', ...withoutOptionalServices },
       expiresAt: new Date('2026-11-13T10:00:00Z'),
       passwordSet: false,
     });

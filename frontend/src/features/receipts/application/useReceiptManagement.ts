@@ -3,14 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { receiptKeys } from './queryKeys';
 import { useReceiptsApi } from './receiptsApiContext';
 
-export type ReceiptAction = 'regenerateLink' | 'removeRecipient' | 'delete' | 'leave' | 'duplicate';
+export type ReceiptAction =
+  'regenerateLink' | 'removeRecipient' | 'delete' | 'leave' | 'duplicate' | 'reread';
 
 type ReceiptCommand =
   | { action: 'regenerateLink' }
   | { action: 'removeRecipient'; userId: string }
   | { action: 'delete' }
   | { action: 'leave' }
-  | { action: 'duplicate' };
+  | { action: 'duplicate' }
+  | { action: 'reread' };
 
 export interface ReceiptManagement {
   /** Owner: a new secret link; the old one stops working, recipients stay (PD-184). */
@@ -23,11 +25,13 @@ export interface ReceiptManagement {
   leaveReceipt: (onDone: () => void) => void;
   /** Anyone who reaches it (PD-186); `onDone` gets the id of the copy. */
   duplicate: (onDone: (copyId: string) => void) => void;
+  /** Whoever can edit a draft has its photo read again (PD-234, PD-235); `onDone` runs once it is being read. */
+  reread: (onDone: () => void) => void;
   pending: boolean;
   failedAction: ReceiptAction | null;
 }
 
-/** Sharing and lifetime of a receipt: link, recipients, delete, leave and duplicate. One at a time. */
+/** Sharing and lifetime of a receipt: link, recipients, delete, leave, duplicate and re-read. One at a time. */
 export function useReceiptManagement(receiptId: string): ReceiptManagement {
   const api = useReceiptsApi();
   const queryClient = useQueryClient();
@@ -50,6 +54,9 @@ export function useReceiptManagement(receiptId: string): ReceiptManagement {
           return null;
         case 'duplicate':
           return api.duplicateReceipt(receiptId);
+        case 'reread':
+          await api.rereadReceipt(receiptId);
+          return null;
       }
     },
     onSettled: (_result, _error, command) =>
@@ -93,6 +100,9 @@ export function useReceiptManagement(receiptId: string): ReceiptManagement {
           onDone(copyId);
         }
       });
+    },
+    reread: (onDone) => {
+      run({ action: 'reread' }, onDone);
     },
     pending: mutation.isPending,
     failedAction: mutation.isError ? mutation.variables.action : null,

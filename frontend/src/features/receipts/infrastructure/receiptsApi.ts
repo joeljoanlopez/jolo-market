@@ -119,6 +119,10 @@ export function createReceiptsApi(http: HttpClient): ReceiptsApi {
     async duplicateReceipt(receiptId) {
       return idOf(await http.post(receiptPath(receiptId, '/duplicate')));
     },
+
+    async rereadReceipt(receiptId) {
+      await http.post(receiptPath(receiptId, '/reread'));
+    },
   };
 }
 
@@ -167,6 +171,7 @@ function toReceipt(body: unknown): Receipt {
     shareToken: nullable(json.shareToken, (token) => string(token, 'receipt.shareToken')),
     recipients: list(json.recipients, 'receipt.recipients').map(toUser),
     linkedLists: list(json.linkedLists, 'receipt.linkedLists').map(toListRef),
+    lastRereadFailed: boolean(json.lastRereadFailed, 'receipt.lastRereadFailed'),
   };
 }
 

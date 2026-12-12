@@ -55,6 +55,8 @@ export interface StoredReceipt {
   recipients: ReceiptUser[];
   linkedListIds: string[];
   duplicatedFrom: string | null;
+  /** The last re-read read nothing (PD-238); any edit clears it. */
+  lastRereadFailed: boolean;
 }
 
 function problem(status: number) {
@@ -67,7 +69,8 @@ const notFound = () => new NotFoundError(problem(404));
  * In-memory receipts that follow the API rules the SPA relies on (PD-182 to PD-186): the owner,
  * the recipients and the members of a linked list reach a receipt (404 otherwise), owner-only
  * actions answer 404 to the rest, only a recipient by link can leave (409), a receipt being read
- * answers 409 to edits and duplication, and confirming needs a date and a total (422). It shares
+ * answers 409 to edits and duplication, and confirming needs a date and a total (422). A re-read
+ * answers 404 without the receipt AI and 409 unless it is a draft (PD-234 to PD-236). It shares
  * the user and the lists of a `FakeShoppingLists`. `finishReading` plays the worker.
  */
 export class FakeReceiptsApi implements ReceiptsApi {
@@ -79,6 +82,8 @@ export class FakeReceiptsApi implements ReceiptsApi {
   /** When set, every read rejects with it. */
   readError: Error | null = null;
   reads = 0;
+  /** The session's `receiptAiEnabled`: without it a re-read is not found (PD-236). */
+  receiptAiEnabled = true;
   private issued = 0;
 
   constructor(readonly lists: FakeShoppingLists = new FakeShoppingLists()) {}
@@ -108,16 +113,19 @@ export class FakeReceiptsApi implements ReceiptsApi {
       recipients: [],
       linkedListIds: [],
       duplicatedFrom: null,
+      lastRereadFailed: false,
       ...overrides,
     };
     this.receipts.set(id, receipt);
     return receipt;
   }
 
-  finishReading(receiptId: string): void {
+  /** The worker ends; `readNothing` on a re-read keeps the draft and tells it (PD-237, PD-238). */
+  finishReading(receiptId: string, { readNothing = false } = {}): void {
     const receipt = this.receipts.get(receiptId);
     if (receipt !== undefined) {
       receipt.status = 'draft';
+      receipt.lastRereadFailed = readNothing;
     }
   }
 
@@ -384,6 +392,20 @@ export class FakeReceiptsApi implements ReceiptsApi {
     });
   }
 
+  rereadReceipt(receiptId: string): Promise<void> {
+    return this.change(`reread ${receiptId}`, () => {
+      const receipt = this.reachable(receiptId);
+      if (!this.receiptAiEnabled) {
+        throw notFound();
+      }
+      if (receipt.status !== 'draft') {
+        throw new ConflictError(problem(409));
+      }
+      receipt.status = 'reading';
+      receipt.lastRereadFailed = false;
+    });
+  }
+
   private summary(receipt: StoredReceipt): ReceiptSummary {
     const mine = this.userLists();
     return {
@@ -405,6 +427,7 @@ export class FakeReceiptsApi implements ReceiptsApi {
       shareToken: owner ? receipt.shareToken : null,
       recipients: owner ? [...receipt.recipients] : [],
       linkedLists: owner ? receipt.linkedListIds.map((listId) => this.listRef(listId)) : [],
+      lastRereadFailed: receipt.lastRereadFailed,
     };
   }
 
@@ -447,6 +470,7 @@ export class FakeReceiptsApi implements ReceiptsApi {
         throw new ConflictError(problem(409));
       }
       apply(receipt);
+      receipt.lastRereadFailed = false;
     });
   }
 

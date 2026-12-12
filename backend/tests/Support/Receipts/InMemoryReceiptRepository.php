@@ -62,6 +62,7 @@ final class InMemoryReceiptRepository implements ReceiptRepository
             $copy->total(),
             $copy->lines(),
             $copy->version(),
+            $copy->lastRereadFailed(),
         );
     }
 
